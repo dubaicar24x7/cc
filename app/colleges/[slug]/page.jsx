@@ -1,5 +1,9 @@
 'use client';
 
+'use client';
+
+export const dynamic = 'force-dynamic';
+
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -37,7 +41,12 @@ const STREAM_HIGHLIGHTS = {
 
 export default function CollegeDetailPage() {
   const params = useParams();
-  const slug = typeof params?.slug === 'string' ? params.slug : 'iit-bombay';
+  const slug =
+    typeof params?.slug === 'string'
+      ? params.slug
+      : Array.isArray(params?.slug)
+        ? params.slug[0]
+        : 'iit-bombay';
 
   const [colleges, setColleges] = useState(COLLEGES_SEED);
   const [brochureOpen, setBrochureOpen] = useState(false);
