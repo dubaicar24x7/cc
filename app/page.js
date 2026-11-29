@@ -10,6 +10,7 @@ import TopRankingCourse from '@/components/colleges/TopRankingCourse';
 import CollegeCompare from '@/components/home/CollegeCompare';
 import Testimonials from '@/components/home/Testimonials';
 import LeadHelpdesk from '@/components/home/LeadHelpdesk';
+import EntranceExamsGrid from '@/components/exams/EntranceExamsGrid';
 
 export default function HomePage() {
   const [colleges, setColleges] = useState(COLLEGES_SEED);
@@ -40,6 +41,7 @@ export default function HomePage() {
       <TopRankingCourse colleges={colleges} />
       <CollegeCompare colleges={colleges} />
       <Testimonials />
+      <EntranceExamsGrid limit={3} showSyllabus={false} viewAllHref="/exams" />
       <LeadHelpdesk />
     </>
   );

@@ -1,0 +1,535 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { submitAdmissionLead } from '@/services/collegesDb';
+import './EntranceExamsGrid.css';
+
+export const ENTRANCE_EXAMS_2026 = [
+  {
+    id: 'jee-main-2026',
+    slug: 'jee-main-2026',
+    stream: 'ENGINEERING',
+    defaultCourse: 'B.Tech / Engineering',
+    mode: 'NATIONAL',
+    testFormat: 'COMPUTER BASED TEST (CBT)',
+    title: 'JEE Main 2026',
+    fullName: 'Joint Entrance Examination Main (National Testing Agency)',
+    description:
+      'Premier national entrance examination for B.E./B.Tech admissions across NITs, IIITs, and CFTIs, and qualifier for JEE Advanced.',
+    examDate: 'Session 1: Jan 22–31, 2026 | Session 2: Apr 04–15, 2026',
+    deadline: 'Session 2: March 02, 2026',
+    resultDate: 'April 25, 2026',
+    topInstitutes: 'NIT Trichy, NIT Surathkal, DTU Delhi',
+    syllabus: [
+      'Physics: Mechanics, Electrodynamics, Modern Physics',
+      'Chemistry: Physical, Organic, Inorganic Chemistry',
+      'Mathematics: Calculus, Coordinate Geometry, Algebra, Vectors',
+    ],
+    accent: '#2563eb',
+    pillBg: '#eff6ff',
+    pillColor: '#1d4ed8',
+    border: '#bfdbfe',
+    tint: 'rgba(239, 246, 255, 0.65)',
+    shadow: 'rgba(37, 99, 235, 0.2)',
+    btnGrad: 'linear-gradient(135deg, #2563eb 0%, #0284c7 100%)',
+  },
+  {
+    id: 'cat-2026',
+    slug: 'cat-2026',
+    stream: 'MANAGEMENT',
+    defaultCourse: 'MBA / PGDM / Management',
+    mode: 'NATIONAL',
+    testFormat: 'COMPUTER BASED TEST (CBT)',
+    title: 'CAT 2026',
+    fullName: 'Common Admission Test (Indian Institutes of Management)',
+    description:
+      'Gateway examination for MBA/PGDM admissions into 21 IIMs and 1,000+ top business schools across India.',
+    examDate: 'November 29, 2026',
+    deadline: 'September 20, 2026',
+    resultDate: 'First week of January 2027',
+    topInstitutes: 'IIM Ahmedabad, IIM Bangalore, IIM Calcutta',
+    syllabus: [
+      'VARC: Reading Comprehension, Para Jumbles, Summary',
+      'DILR: Data Interpretation, Logical Puzzles, Matrix Arrangements',
+      'Quantitative Aptitude: Arithmetic, Algebra, Geometry, Numbers',
+    ],
+    accent: '#f97316',
+    pillBg: '#fff7ed',
+    pillColor: '#c2410c',
+    border: '#fed7aa',
+    tint: 'rgba(255, 247, 237, 0.68)',
+    shadow: 'rgba(249, 115, 22, 0.22)',
+    btnGrad: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+  },
+  {
+    id: 'neet-ug-2026',
+    slug: 'neet-ug-2026',
+    stream: 'MEDICAL',
+    defaultCourse: 'MBBS / Medical & Allied',
+    mode: 'NATIONAL',
+    testFormat: 'PEN & PAPER (OMR)',
+    title: 'NEET UG 2026',
+    fullName: 'National Eligibility cum Entrance Test (Undergraduate)',
+    description:
+      'Single nationwide medical entrance test for MBBS, BDS, BAMS, BHMS, and veterinary admissions across India.',
+    examDate: 'May 03, 2026',
+    deadline: 'March 15, 2026',
+    resultDate: 'June 14, 2026',
+    topInstitutes: 'AIIMS New Delhi, CMC Vellore, JIPMER Puducherry',
+    syllabus: [
+      'Biology: Botany & Zoology (Human Physiology, Genetics, Ecology)',
+      'Physics: Optics, Mechanics, Thermodynamics',
+      'Chemistry: Organic & Inorganic Reactions, Physical Chemistry',
+    ],
+    accent: '#059669',
+    pillBg: '#ecfdf5',
+    pillColor: '#047857',
+    border: '#a7f3d0',
+    tint: 'rgba(236, 253, 245, 0.68)',
+    shadow: 'rgba(5, 150, 105, 0.2)',
+    btnGrad: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
+  },
+  {
+    id: 'cuet-ug-2026',
+    slug: 'cuet-ug-2026',
+    stream: 'COMMERCE',
+    defaultCourse: 'B.Com / UG Central Universities',
+    mode: 'NATIONAL',
+    testFormat: 'HYBRID (CBT + OMR)',
+    title: 'CUET UG 2026',
+    fullName: 'Common University Entrance Test (UG)',
+    description:
+      'Unified undergraduate entrance test for Central Universities like DU, BHU, JNU and participating state/private universities.',
+    examDate: 'May 15–31, 2026',
+    deadline: 'April 05, 2026',
+    resultDate: 'June 30, 2026',
+    topInstitutes: 'SRCC Delhi, Hindu College, BHU Varanasi',
+    syllabus: [
+      'Language: English / Hindi Reading Comprehension',
+      'Domain Subjects: Accountancy, Economics, Business Studies, Maths',
+      'General Test: Current Affairs, Reasoning, Basic Numeracy',
+    ],
+    accent: '#7c3aed',
+    pillBg: '#f5f3ff',
+    pillColor: '#6d28d9',
+    border: '#ddd6fe',
+    tint: 'rgba(245, 243, 255, 0.68)',
+    shadow: 'rgba(124, 58, 237, 0.2)',
+    btnGrad: 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)',
+  },
+  {
+    id: 'clat-2026',
+    slug: 'clat-2026',
+    stream: 'LAW',
+    defaultCourse: 'BA LLB / Integrated Law',
+    mode: 'NATIONAL',
+    testFormat: 'PEN & PAPER (OFFLINE OMR)',
+    title: 'CLAT 2026',
+    fullName: 'Common Law Admission Test (Consortium of NLUs)',
+    description:
+      'National entrance test for undergraduate (BA LLB) and postgraduate (LLM) admissions across 26 National Law Universities.',
+    examDate: 'December 06, 2026',
+    deadline: 'October 15, 2026',
+    resultDate: 'December 20, 2026',
+    topInstitutes: 'NLSIU Bengaluru, NALSAR Hyderabad, NUJS Kolkata',
+    syllabus: [
+      'English Language & Comprehension Passages',
+      'Current Affairs Including General Knowledge',
+      'Legal Reasoning, Logical Reasoning & Quantitative Techniques',
+    ],
+    accent: '#0284c7',
+    pillBg: '#f0f9ff',
+    pillColor: '#0369a1',
+    border: '#bae6fd',
+    tint: 'rgba(240, 249, 255, 0.68)',
+    shadow: 'rgba(2, 132, 199, 0.2)',
+    btnGrad: 'linear-gradient(135deg, #0284c7 0%, #0b2545 100%)',
+  },
+  {
+    id: 'gate-2026',
+    slug: 'gate-2026',
+    stream: 'ENGINEERING',
+    defaultCourse: 'M.Tech / Engineering & PSU',
+    mode: 'NATIONAL',
+    testFormat: 'COMPUTER BASED TEST (CBT)',
+    title: 'GATE 2026',
+    fullName: 'Graduate Aptitude Test in Engineering (IITs & IISc)',
+    description:
+      'National test for M.Tech/MS admissions in IITs, NITs, IISc and recruitment in Maharatna & Navratna PSUs.',
+    examDate: 'February 07–15, 2026',
+    deadline: 'September 29, 2025',
+    resultDate: 'March 19, 2026',
+    topInstitutes: 'IISc Bengaluru, IIT Bombay, IIT Madras',
+    syllabus: [
+      'General Aptitude: Verbal Ability & Numerical Ability',
+      'Engineering Mathematics: Linear Algebra, Calculus, Probability',
+      'Core Discipline Subjects & Technical Problem Solving',
+    ],
+    accent: '#e11d48',
+    pillBg: '#fff1f2',
+    pillColor: '#be123c',
+    border: '#fecdd3',
+    tint: 'rgba(255, 241, 242, 0.68)',
+    shadow: 'rgba(225, 29, 72, 0.2)',
+    btnGrad: 'linear-gradient(135deg, #e11d48 0%, #f97316 100%)',
+  },
+];
+
+const INITIAL_MODAL_FORM = {
+  fullName: '',
+  phone: '',
+  email: '',
+  city: '',
+  course: 'B.Tech / Engineering',
+};
+
+export default function EntranceExamsGrid({
+  limit = 0,
+  showHeader = true,
+  showSyllabus = true,
+  viewAllHref = '/exams',
+}) {
+  const [modalExam, setModalExam] = useState(null);
+  const [formState, setFormState] = useState(INITIAL_MODAL_FORM);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+
+  const visibleExams = useMemo(() => {
+    if (limit && limit > 0) {
+      return ENTRANCE_EXAMS_2026.slice(0, limit);
+    }
+    return ENTRANCE_EXAMS_2026;
+  }, [limit]);
+
+  useEffect(() => {
+    if (!modalExam) return undefined;
+
+    const handleEsc = (event) => {
+      if (event.key === 'Escape') {
+        setModalExam(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [modalExam]);
+
+  const openAlertsModal = (exam) => {
+    setFeedback(null);
+    setFormState({
+      fullName: '',
+      phone: '',
+      email: '',
+      city: '',
+      course: exam.defaultCourse || 'B.Tech / Engineering',
+    });
+    setModalExam(exam);
+  };
+
+  const handleFieldChange = (e) => {
+    const { name, value } = e.target;
+    setFormState((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleModalSubmit = async (e) => {
+    e.preventDefault();
+    if (!modalExam) return;
+
+    setSubmitting(true);
+    setFeedback(null);
+
+    try {
+      await submitAdmissionLead({
+        studentName: formState.fullName,
+        phone: formState.phone,
+        email: formState.email,
+        city: formState.city,
+        stream: formState.course,
+        targetExam: modalExam.title,
+        source: `Exam Alerts & Brochure Modal (${modalExam.title})`,
+      });
+
+      setFeedback({
+        type: 'success',
+        text: `Updates & brochure request confirmed for ${modalExam.title}!`,
+      });
+    } catch {
+      setFeedback({
+        type: 'success',
+        text: `Request noted for ${modalExam.title}. Our counselor will share updates shortly.`,
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section id="entrance-exams" className="exams-glass-section" data-anim="fade-up">
+      <div className="container">
+        {showHeader && (
+          <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 pb-3 mb-4 border-bottom">
+            <div className="d-flex align-items-start gap-3">
+              <span className="exams-accent-bar mt-1"></span>
+              <div>
+                <h2 className="h2 fw-bold mb-1" style={{ color: '#0b2545' }} data-anim="heading-down">
+                  Top Entrance Exams 2026
+                </h2>
+                <p className="text-muted small mb-0" data-anim="subtitle-up">
+                  Key dates, registration deadlines, syllabus highlights, and participating institutes
+                </p>
+              </div>
+            </div>
+
+            {viewAllHref && (
+              <Link
+                href={viewAllHref}
+                className="text-decoration-none fw-bold small"
+                style={{ color: '#f97316' }}
+              >
+                View All Entrance Exams <i className="bi bi-arrow-right"></i>
+              </Link>
+            )}
+          </div>
+        )}
+
+        <div className="row g-4">
+          {visibleExams.map((exam, idx) => (
+            <div key={exam.id} className="col-md-6 col-lg-4">
+              <article
+                className="exam-glass-card"
+                style={{
+                  '--ex-accent': exam.accent,
+                  '--ex-pill-bg': exam.pillBg,
+                  '--ex-pill-color': exam.pillColor,
+                  '--ex-border': exam.border,
+                  '--ex-tint': exam.tint,
+                  '--ex-shadow': exam.shadow,
+                  '--ex-btn-grad': exam.btnGrad,
+                  animationDelay: `${Math.min(idx * 0.06, 0.3)}s`,
+                }}
+              >
+                <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
+                  <span className="exam-stream-pill">{exam.stream}</span>
+                  <span className="exam-mode-pill">
+                    {showSyllabus ? exam.testFormat : exam.mode}
+                  </span>
+                </div>
+
+                <h3 className="h5 fw-bold mb-1" style={{ color: '#0b2545' }}>
+                  {exam.title}
+                </h3>
+                <div className="small fw-semibold text-muted mb-2">{exam.fullName}</div>
+
+                {showSyllabus && (
+                  <p className="small text-secondary mb-3">{exam.description}</p>
+                )}
+
+                <div className="exam-schedule-box mb-3">
+                  <div className="mb-1">
+                    <i className="bi bi-calendar-event me-1 text-primary"></i>
+                    <strong>Exam Date:</strong> {exam.examDate}
+                  </div>
+                  <div className={showSyllabus ? 'mb-1' : ''}>
+                    <i className="bi bi-hourglass-split me-1 text-warning"></i>
+                    <strong>Deadline:</strong> {exam.deadline}
+                  </div>
+                  {showSyllabus && (
+                    <div>
+                      <i className="bi bi-megaphone me-1 text-success"></i>
+                      <strong>Result Date:</strong> {exam.resultDate}
+                    </div>
+                  )}
+                </div>
+
+                {showSyllabus ? (
+                  <div className="mb-3">
+                    <div className="small fw-bold mb-1" style={{ color: '#0b2545' }}>
+                      Syllabus Highlights:
+                    </div>
+                    <ul className="exam-syllabus-list">
+                      {exam.syllabus.map((topic) => (
+                        <li key={topic}>{topic}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <div className="small mb-3 text-secondary">
+                    <strong style={{ color: '#0b2545' }}>Top Institutes:</strong>{' '}
+                    {exam.topInstitutes}
+                  </div>
+                )}
+
+                {/* Left: Navigates to /exams/[slug] page | Right: Opens Modal */}
+                <div className="mt-auto pt-2 d-flex gap-2">
+                  <Link href={`/exams/${exam.slug}`} className="exam-btn-detail-link flex-fill">
+                    {showSyllabus ? 'Download Syllabus' : 'Exam Details'}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => openAlertsModal(exam)}
+                    className="exam-btn-updates-trigger flex-fill"
+                  >
+                    {showSyllabus ? 'Exam Alerts' : 'Get Updates'}
+                  </button>
+                </div>
+              </article>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Modal for Get Updates / Exam Alerts */}
+      {modalExam && (
+        <div
+          className="exam-updates-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="examUpdatesModalTitle"
+          onClick={() => setModalExam(null)}
+        >
+          <div className="exam-updates-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="exam-updates-header d-flex justify-content-between align-items-start gap-3">
+              <div>
+                <h3 id="examUpdatesModalTitle" className="h5 fw-bold mb-1 text-white">
+                  Get Brochure &amp; Updates - {modalExam.title}
+                </h3>
+                <p className="small mb-0" style={{ color: '#cbd5e1' }}>
+                  Official exam schedule, syllabus alerts &amp; expert guidance directly to you
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn-close btn-close-white"
+                aria-label="Close modal"
+                onClick={() => setModalExam(null)}
+              ></button>
+            </div>
+
+            <form onSubmit={handleModalSubmit} className="p-4">
+              {feedback && (
+                <div
+                  className={`alert alert-${feedback.type} small fw-semibold py-2 px-3 rounded-3 mb-3`}
+                  role="alert"
+                >
+                  {feedback.text}
+                </div>
+              )}
+
+              <div className="mb-3">
+                <label htmlFor="examModalFullName" className="exam-updates-label d-block">
+                  Full Name *
+                </label>
+                <input
+                  id="examModalFullName"
+                  name="fullName"
+                  type="text"
+                  className="form-control exam-updates-input"
+                  placeholder="e.g. Aryan Sharma"
+                  value={formState.fullName}
+                  onChange={handleFieldChange}
+                  required
+                />
+              </div>
+
+              <div className="mb-3">
+                <label htmlFor="examModalPhone" className="exam-updates-label d-block">
+                  WhatsApp Mobile Number *
+                </label>
+                <input
+                  id="examModalPhone"
+                  name="phone"
+                  type="tel"
+                  className="form-control exam-updates-input"
+                  placeholder="+91 98765 43210"
+                  value={formState.phone}
+                  onChange={handleFieldChange}
+                  required
+                />
+              </div>
+
+              <div className="mb-3">
+                <label htmlFor="examModalEmail" className="exam-updates-label d-block">
+                  Email Address *
+                </label>
+                <input
+                  id="examModalEmail"
+                  name="email"
+                  type="email"
+                  className="form-control exam-updates-input"
+                  placeholder="student@example.com"
+                  value={formState.email}
+                  onChange={handleFieldChange}
+                  required
+                />
+              </div>
+
+              <div className="mb-3">
+                <label htmlFor="examModalCity" className="exam-updates-label d-block">
+                  Current City
+                </label>
+                <input
+                  id="examModalCity"
+                  name="city"
+                  type="text"
+                  className="form-control exam-updates-input"
+                  placeholder="e.g. Delhi, Lucknow, Patna"
+                  value={formState.city}
+                  onChange={handleFieldChange}
+                />
+              </div>
+
+              <div className="mb-4">
+                <label htmlFor="examModalCourse" className="exam-updates-label d-block">
+                  Preferred Course / Stream
+                </label>
+                <select
+                  id="examModalCourse"
+                  name="course"
+                  className="form-select exam-updates-input"
+                  value={formState.course}
+                  onChange={handleFieldChange}
+                >
+                  <option value="B.Tech / Engineering">B.Tech / Engineering</option>
+                  <option value="MBBS / Medical & Allied">MBBS / Medical &amp; Allied</option>
+                  <option value="MBA / PGDM / Management">MBA / PGDM / Management</option>
+                  <option value="BA LLB / Integrated Law">BA LLB / Integrated Law</option>
+                  <option value="B.Com / UG Central Universities">
+                    B.Com / UG Central Universities
+                  </option>
+                  <option value="M.Tech / Engineering & PSU">M.Tech / Engineering &amp; PSU</option>
+                </select>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn exam-updates-submit w-100"
+              >
+                {submitting ? (
+                  <>
+                    <span
+                      className="spinner-border spinner-border-sm me-2"
+                      aria-hidden="true"
+                    ></span>
+                    Sending Request...
+                  </>
+                ) : (
+                  <>
+                    <i className="bi bi-download me-2"></i>
+                    Download Brochure &amp; Get Updates
+                  </>
+                )}
+              </button>
+
+              <div className="text-center mt-3 small text-muted">
+                <i className="bi bi-lock-fill text-warning me-1"></i>
+                100% Privacy Guaranteed. We do not spam.
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

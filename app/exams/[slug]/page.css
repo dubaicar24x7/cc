@@ -1,0 +1,106 @@
+.exam-detail-page {
+  min-height: 100vh;
+  padding: 40px 0 78px;
+  background:
+    radial-gradient(circle at 10% 14%, rgba(29, 78, 216, 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 90% 18%, rgba(249, 115, 22, 0.13) 0%, transparent 42%),
+    radial-gradient(circle at 50% 94%, rgba(16, 185, 129, 0.1) 0%, transparent 45%),
+    #f8fafc;
+}
+
+@keyframes examHeroReveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.exam-detail-hero {
+  background: linear-gradient(135deg, #0b2545 0%, #173b6c 55%, #1d4ed8 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 4px solid #f97316;
+  border-radius: 24px;
+  padding: 30px 28px;
+  color: #ffffff;
+  box-shadow: 0 20px 46px rgba(11, 37, 69, 0.18);
+  animation: examHeroReveal 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.exam-detail-glass-box {
+  background: rgba(255, 255, 255, 0.93);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(11, 37, 69, 0.1);
+  border-top: 4px solid var(--detail-accent, #1d4ed8);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 12px 30px rgba(11, 37, 69, 0.07);
+  animation: examHeroReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.exam-date-tile {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid var(--tile-color, #1d4ed8);
+  border-radius: 14px;
+  padding: 14px 16px;
+  height: 100%;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.exam-date-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 22px rgba(11, 37, 69, 0.08);
+}
+
+.exam-syllabus-card-item {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.exam-syllabus-card-item:hover {
+  border-color: var(--detail-accent, #2563eb);
+  transform: translateX(4px);
+}
+
+.exam-syllabus-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--detail-accent, #1d4ed8);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.exam-sidebar-cta-btn {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  font-weight: 800;
+  padding: 12px 18px;
+  box-shadow: 0 10px 22px rgba(249, 115, 22, 0.3);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.exam-sidebar-cta-btn:hover {
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(249, 115, 22, 0.4);
+}
