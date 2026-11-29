@@ -1,563 +1,397 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { TOP_RANKED_COLLEGES } from '@/components/colleges/TopRankingCourse';
-import './CollegeDetail.css';
+import BrochureModal from '@/components/colleges/BrochureModal';
+import { COLLEGES_SEED, resolveCollegesList } from '@/data/collegesData';
+import { getCollegesFromDb } from '@/services/collegesDb';
 
-const EXTRA_COLLEGE_DETAILS = {
-  'iit-bombay': {
-    established: '1958',
-    about:
-      'IIT Bombay is recognized globally as a premier institution for engineering, technology, design, and management education. Spread across a lush campus near Powai Lake in Mumbai, it offers undergraduate, postgraduate, and doctoral programmes with strong industry and research collaborations.',
-    accreditationFull: 'Institute of National Importance (NIRF & NAAC A++)',
-    facilities:
-      'Wi-Fi Campus • Central Library • Hostels • Sports Complex • Gymnasium • Innovation Labs • Hospital • Auditorium',
-    website: 'https://www.iitb.ac.in',
-    courses: [
-      {
-        name: 'B.Tech Computer Science and Engineering',
-        duration: '4 Years',
-        fees: '₹2.28 Lakhs',
-        eligibility: '10+2 with 75% + JEE Advanced',
-      },
-      {
-        name: 'B.Tech Electrical Engineering',
-        duration: '4 Years',
-        fees: '₹2.28 Lakhs',
-        eligibility: '10+2 with 75% + JEE Advanced',
-      },
-      {
-        name: 'B.Tech Mechanical Engineering',
-        duration: '4 Years',
-        fees: '₹2.28 Lakhs',
-        eligibility: '10+2 with 75% + JEE Advanced',
-      },
-      {
-        name: 'M.Tech Artificial Intelligence & Data Science',
-        duration: '2 Years',
-        fees: '₹75,000',
-        eligibility: 'B.Tech/BE with 60% + GATE',
-      },
-    ],
-    recruiters: [
-      'Google',
-      'Microsoft',
-      'Qualcomm',
-      'Apple',
-      'Goldman Sachs',
-      'Uber',
-      'Texas Instruments',
-      'NVIDIA',
-    ],
-    reviewsList: [
-      {
-        student: 'Rohan Deshmukh',
-        course: 'B.Tech CSE, Batch 2025',
-        rating: '4.9',
-        comment:
-          'Outstanding peer group, coding culture, and top-tier placement drives across product and quant companies.',
-      },
-      {
-        student: 'Ananya Nair',
-        course: 'M.Tech AI, Batch 2026',
-        rating: '4.8',
-        comment:
-          'Research labs, faculty mentorship, and campus life near Powai make it an unmatched technical institute.',
-      },
-    ],
-  },
+const STREAM_HIGHLIGHTS = {
+  Engineering: [
+    'Modern labs, research centers & coding/robotics clubs',
+    'Strong campus placements across core & software recruiters',
+    'National entrance rank & counseling-based admission process',
+  ],
+  Medical: [
+    'Attached teaching hospital & clinical rotation training',
+    'NMC/statutory compliance & lab-intensive curriculum',
+    'All-India & state quota counseling merit admission',
+  ],
+  Management: [
+    'Case-study pedagogy, live industry projects & summer internships',
+    'Dedicated corporate relations & leadership placement cell',
+    'Aptitude test score, GD/PI & academic profile evaluation',
+  ],
+  Law: [
+    'Moot court practice, legal aid clinics & research journals',
+    'Internships with law firms, chambers, corporates & policy bodies',
+    'National law entrance merit & counseling seat allotment',
+  ],
+  Commerce: [
+    'Analytics, finance, taxation & entrepreneurship electives',
+    'Industry certifications, live simulations & placement drives',
+    'Entrance test merit & academic eligibility verification',
+  ],
 };
-
-function buildCollegeDetail(slug) {
-  const base =
-    TOP_RANKED_COLLEGES.find((c) => c.id === slug) || TOP_RANKED_COLLEGES[0];
-  const extra = EXTRA_COLLEGE_DETAILS[base.id] || {
-    established: '1961',
-    about: `${base.name} is a leading institution in ${base.city}, ${base.state} known for academic excellence, strong placement outcomes, and modern campus infrastructure across ${base.streamLabel}.`,
-    accreditationFull: base.accreditation,
-    facilities:
-      'High-Speed Wi-Fi • Digital Library • Smart Classrooms • Hostels • Sports Arena • Career Cell',
-    website: 'https://www.education.gov.in',
-    courses: [
-      {
-        name: `${base.streamLabel} — Core Honours`,
-        duration: '4 Years',
-        fees: base.firstYearFees,
-        eligibility: `Merit / ${base.exams}`,
-      },
-      {
-        name: `${base.streamLabel} — Specialization Track`,
-        duration: '3–4 Years',
-        fees: base.firstYearFees,
-        eligibility: `10+2 / Graduation + ${base.exams}`,
-      },
-      {
-        name: 'Postgraduate Research & Analytics',
-        duration: '2 Years',
-        fees: '₹1.45 Lakhs',
-        eligibility: 'Relevant Bachelor Degree + Entrance Score',
-      },
-    ],
-    recruiters: [
-      'Google',
-      'Microsoft',
-      'McKinsey & Co.',
-      'Deloitte',
-      'Goldman Sachs',
-      'Tata Sons',
-    ],
-    reviewsList: [
-      {
-        student: 'Siddharth Verma',
-        course: `${base.streamLabel}, Alumni`,
-        rating: base.rating,
-        comment:
-          'Strong corporate connections, supportive faculty, and practical industry exposure throughout the programme.',
-      },
-    ],
-  };
-
-  return { ...base, ...extra };
-}
 
 export default function CollegeDetailPage() {
   const params = useParams();
   const slug = typeof params?.slug === 'string' ? params.slug : 'iit-bombay';
-  const college = useMemo(() => buildCollegeDetail(slug), [slug]);
 
-  const [activeTab, setActiveTab] = useState('Overview');
-  const [brochureNotice, setBrochureNotice] = useState(false);
+  const [colleges, setColleges] = useState(COLLEGES_SEED);
+  const [brochureOpen, setBrochureOpen] = useState(false);
 
-  const [studentName, setStudentName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [interestedCourse, setInterestedCourse] = useState(college.streamLabel);
-  const [submitted, setSubmitted] = useState(false);
+  useEffect(() => {
+    let active = true;
+    getCollegesFromDb()
+      .then((dbColleges) => {
+        if (active && Array.isArray(dbColleges) && dbColleges.length > 0) {
+          setColleges(resolveCollegesList(dbColleges));
+        }
+      })
+      .catch(() => {
+        // Fallback to COLLEGES_SEED
+      });
 
-  function handleCounselingSubmit(e) {
-    e.preventDefault();
-    if (!studentName.trim() || phone.trim().length < 10) return;
-    setSubmitted(true);
-    setStudentName('');
-    setPhone('');
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const allColleges = useMemo(() => resolveCollegesList(colleges), [colleges]);
+
+  const college = useMemo(() => {
+    const normalizedSlug = String(slug).toLowerCase();
+    return (
+      allColleges.find(
+        (item) =>
+          String(item.id || '').toLowerCase() === normalizedSlug ||
+          String(item.slug || '').toLowerCase() === normalizedSlug
+      ) || allColleges[0]
+    );
+  }, [allColleges, slug]);
+
+  const relatedColleges = useMemo(() => {
+    if (!college) return [];
+    const sameStream = allColleges.filter(
+      (item) => item.id !== college.id && item.streamKey === college.streamKey
+    );
+    const fallback = allColleges.filter((item) => item.id !== college.id);
+    return (sameStream.length > 0 ? sameStream : fallback).slice(0, 3);
+  }, [allColleges, college]);
+
+  if (!college) {
+    return (
+      <section className="py-5" style={{ backgroundColor: '#f8fafc', minHeight: '60vh' }}>
+        <div className="container text-center py-5">
+          <h1 className="h4 fw-bold mb-2" style={{ color: '#0b2545' }}>
+            Institute Details Unavailable
+          </h1>
+          <p className="text-muted mb-4">
+            We could not load this college right now. Please browse our full colleges directory.
+          </p>
+          <Link
+            href="/colleges"
+            className="btn fw-bold px-4 py-2 rounded-pill text-white"
+            style={{ background: 'linear-gradient(135deg, #0b2545 0%, #1d4ed8 100%)' }}
+          >
+            Back to Colleges Directory
+          </Link>
+        </div>
+      </section>
+    );
   }
 
+  const streamBullets =
+    STREAM_HIGHLIGHTS[college.streamKey] || STREAM_HIGHLIGHTS.Engineering;
+
   return (
-    <div className="college-detail-page">
-      {/* Top Banner */}
-      <div
-        className="college-banner-hero"
-        style={{ backgroundImage: `url('${college.image}')` }}
-      >
-        <div className="college-banner-overlay"></div>
-      </div>
-
+    <section
+      className="py-4 py-md-5"
+      style={{
+        background:
+          'radial-gradient(circle at 10% 10%, rgba(37, 99, 235, 0.09) 0%, transparent 42%), radial-gradient(circle at 90% 15%, rgba(249, 115, 22, 0.1) 0%, transparent 40%), #f8fafc',
+        minHeight: '75vh',
+      }}
+    >
       <div className="container">
-        {/* Main College Header Card */}
-        <div className="college-header-card mb-4">
-          <div className="row align-items-center g-3">
-            <div className="col-lg-7">
-              <div className="d-flex align-items-start gap-3">
-                <div className="college-thumb-box">
-                  <img src={college.image} alt={college.name} />
-                </div>
+        {/* Breadcrumb */}
+        <nav aria-label="breadcrumb" className="mb-3">
+          <ol className="breadcrumb small mb-0">
+            <li className="breadcrumb-item">
+              <Link href="/" className="text-decoration-none fw-semibold" style={{ color: '#1d4ed8' }}>
+                Home
+              </Link>
+            </li>
+            <li className="breadcrumb-item">
+              <Link
+                href="/colleges"
+                className="text-decoration-none fw-semibold"
+                style={{ color: '#1d4ed8' }}
+              >
+                Colleges
+              </Link>
+            </li>
+            <li className="breadcrumb-item active text-truncate" aria-current="page">
+              {college.name}
+            </li>
+          </ol>
+        </nav>
 
-                <div>
-                  <div className="d-flex flex-wrap gap-2 mb-2">
-                    <span className="college-pill-nirf">
-                      <i className="bi bi-trophy-fill me-1"></i>
-                      {college.nirfBadge} RANK
-                    </span>
-                    <span className="college-pill-verified">
-                      <i className="bi bi-patch-check-fill me-1"></i>
-                      VERIFIED INSTITUTE
-                    </span>
-                    <span className="college-pill-naac">{college.accreditation}</span>
-                  </div>
-
-                  <h1 className="h4 fw-bold mb-1" style={{ color: '#0b2545' }}>
-                    {college.name}
-                  </h1>
-
-                  <div className="small text-muted">
-                    <i className="bi bi-geo-alt-fill text-danger me-1"></i>
-                    {college.city}, {college.state} • Estd {college.established} •{' '}
-                    <strong style={{ color: '#1d4ed8' }}>{college.type}</strong>
-                  </div>
-                </div>
-              </div>
+        {/* Hero Overview Card */}
+        <div
+          className="card border-0 mb-4 overflow-hidden"
+          style={{
+            borderRadius: '22px',
+            boxShadow: '0 16px 38px rgba(11, 37, 69, 0.08)',
+            background: 'rgba(255, 255, 255, 0.94)',
+            backdropFilter: 'blur(12px)',
+          }}
+        >
+          <div
+            className="p-4 p-md-5 text-white"
+            style={{
+              background: 'linear-gradient(135deg, #0b2545 0%, #1e3a8a 60%, #1d4ed8 100%)',
+              borderBottom: '4px solid #f97316',
+            }}
+          >
+            <div className="d-flex flex-wrap gap-2 mb-2">
+              <span
+                className="badge rounded-pill px-3 py-1"
+                style={{ backgroundColor: 'rgba(234, 179, 8, 0.2)', color: '#fde047' }}
+              >
+                {college.nirfBadge || `NIRF #${college.rank}`}
+              </span>
+              <span
+                className="badge rounded-pill px-3 py-1"
+                style={{ backgroundColor: 'rgba(255, 255, 255, 0.16)', color: '#ffffff' }}
+              >
+                {college.streamKey} • {college.type || 'Premier Institute'}
+              </span>
             </div>
 
-            <div className="col-lg-5">
-              <div className="d-flex flex-wrap justify-content-lg-end gap-2">
-                <Link href="/compare" className="college-btn-compare">
-                  + Add to Compare
-                </Link>
+            <div className="row align-items-center g-4">
+              <div className="col-lg-8">
+                <h1 className="h2 fw-bold mb-2 text-white">{college.name}</h1>
+                <p className="mb-3" style={{ color: '#dbeafe' }}>
+                  <i className="bi bi-geo-alt-fill me-1" style={{ color: '#fb923c' }}></i>
+                  {college.city}, {college.state}
+                  {college.exam ? ` • Accepts: ${college.exam}` : ''}
+                </p>
+                <p className="mb-0 small" style={{ color: '#eff6ff', maxWidth: '720px' }}>
+                  {college.description ||
+                    `${college.name} is a leading ${college.streamKey.toLowerCase()} institution in ${college.city}, offering strong academics, industry exposure, and competitive placement outcomes.`}
+                </p>
+              </div>
+
+              <div className="col-lg-4 d-flex flex-column flex-sm-row flex-lg-column gap-2 justify-content-lg-end">
                 <button
                   type="button"
-                  onClick={() => setBrochureNotice(true)}
-                  className="college-btn-brochure"
+                  onClick={() => setBrochureOpen(true)}
+                  className="btn fw-bold py-2 px-4 rounded-3 text-white"
+                  style={{
+                    background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+                    boxShadow: '0 8px 20px rgba(249, 115, 22, 0.35)',
+                  }}
                 >
-                  <i className="bi bi-download me-1"></i>Download Brochure
+                  <i className="bi bi-file-earmark-arrow-down me-2"></i>
+                  Download Brochure
                 </button>
-                <Link href="/counseling" className="college-btn-apply">
-                  Apply Now 2026
+                <Link
+                  href="/counseling"
+                  className="btn fw-bold py-2 px-4 rounded-3"
+                  style={{ backgroundColor: '#ffffff', color: '#0b2545' }}
+                >
+                  <i className="bi bi-chat-dots-fill me-2"></i>
+                  Book Free Counseling
                 </Link>
               </div>
-              {brochureNotice && (
-                <div className="small text-success fw-semibold mt-2 text-lg-end">
-                  <i className="bi bi-check-circle-fill me-1"></i>
-                  Brochure request ready for {college.name}.
+            </div>
+          </div>
+
+          {/* Key Metrics Strip */}
+          <div className="p-4 bg-white">
+            <div className="row g-3">
+              <div className="col-6 col-md-3">
+                <div
+                  className="p-3 rounded-3 h-100"
+                  style={{ backgroundColor: '#eff6ff', border: '1px solid #bfdbfe' }}
+                >
+                  <div className="text-muted fw-bold" style={{ fontSize: '0.7rem' }}>
+                    1ST YEAR FEES
+                  </div>
+                  <div className="h5 fw-bold mb-0 mt-1" style={{ color: '#1d4ed8' }}>
+                    {college.firstYearFees}
+                  </div>
                 </div>
-              )}
+              </div>
+
+              <div className="col-6 col-md-3">
+                <div
+                  className="p-3 rounded-3 h-100"
+                  style={{ backgroundColor: '#fff7ed', border: '1px solid #fed7aa' }}
+                >
+                  <div className="text-muted fw-bold" style={{ fontSize: '0.7rem' }}>
+                    AVERAGE PACKAGE
+                  </div>
+                  <div className="h5 fw-bold mb-0 mt-1" style={{ color: '#c2410c' }}>
+                    {college.avgPackage}
+                  </div>
+                </div>
+              </div>
+
+              <div className="col-6 col-md-3">
+                <div
+                  className="p-3 rounded-3 h-100"
+                  style={{ backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0' }}
+                >
+                  <div className="text-muted fw-bold" style={{ fontSize: '0.7rem' }}>
+                    HIGHEST PACKAGE
+                  </div>
+                  <div className="h5 fw-bold mb-0 mt-1" style={{ color: '#047857' }}>
+                    {college.highestPackage || 'Competitive CTC'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="col-6 col-md-3">
+                <div
+                  className="p-3 rounded-3 h-100"
+                  style={{ backgroundColor: '#f5f3ff', border: '1px solid #ddd6fe' }}
+                >
+                  <div className="text-muted fw-bold" style={{ fontSize: '0.7rem' }}>
+                    EST. CUTOFF SCORE
+                  </div>
+                  <div className="h5 fw-bold mb-0 mt-1" style={{ color: '#6d28d9' }}>
+                    {college.minScore ? `${college.minScore}+` : 'Merit Based'}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* 5-Column Quick Stats Bar */}
-        <div className="college-stat-strip mb-4">
-          <div className="row g-0">
-            <div className="col-6 col-md college-stat-cell">
-              <div className="college-stat-label">Highest Package</div>
-              <div className="fw-bold fs-6 text-success">{college.highestPackage}</div>
-            </div>
-            <div className="col-6 col-md college-stat-cell">
-              <div className="college-stat-label">Average Package</div>
-              <div className="fw-bold fs-6" style={{ color: '#1d4ed8' }}>
-                {college.avgPackage}
-              </div>
-            </div>
-            <div className="col-6 col-md college-stat-cell">
-              <div className="college-stat-label">1st Year Fees</div>
-              <div className="fw-bold fs-6" style={{ color: '#0b2545' }}>
-                {college.firstYearFees}
-              </div>
-            </div>
-            <div className="col-6 col-md college-stat-cell">
-              <div className="college-stat-label">Placement %</div>
-              <div className="fw-bold fs-6" style={{ color: '#7c3aed' }}>
-                {college.placementRate}
-              </div>
-            </div>
-            <div className="col-12 col-md college-stat-cell">
-              <div className="college-stat-label">Student Rating</div>
-              <div className="fw-bold fs-6" style={{ color: '#ea580c' }}>
-                <i className="bi bi-star-fill me-1"></i>
-                {college.rating} ({college.reviews})
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Main Content + Right Counseling Form */}
-        <div className="row g-4 align-items-start">
+        {/* Highlights & Quick Actions */}
+        <div className="row g-4 mb-5">
           <div className="col-lg-8">
-            {/* Tabs */}
-            <div className="college-tabs-bar">
-              {['Overview', 'Courses & Fees', 'Placements', 'Reviews'].map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setActiveTab(tab)}
-                  className={`college-tab-btn ${activeTab === tab ? 'active' : ''}`}
+            <div
+              className="card border-0 p-4 h-100"
+              style={{
+                borderRadius: '18px',
+                boxShadow: '0 10px 28px rgba(11, 37, 69, 0.06)',
+                backgroundColor: '#ffffff',
+              }}
+            >
+              <h2 className="h5 fw-bold mb-3" style={{ color: '#0b2545' }}>
+                <i className="bi bi-award-fill me-2" style={{ color: '#f97316' }}></i>
+                Key Academic &amp; Placement Highlights
+              </h2>
+              <ul className="list-unstyled mb-0 d-flex flex-column gap-2">
+                {streamBullets.map((point) => (
+                  <li key={point} className="d-flex align-items-start gap-2 small text-secondary">
+                    <i className="bi bi-check-circle-fill text-success mt-1"></i>
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="col-lg-4">
+            <div
+              className="card border-0 p-4 h-100"
+              style={{
+                borderRadius: '18px',
+                boxShadow: '0 10px 28px rgba(11, 37, 69, 0.06)',
+                backgroundColor: '#ffffff',
+              }}
+            >
+              <h2 className="h5 fw-bold mb-2" style={{ color: '#0b2545' }}>
+                Next Admission Steps
+              </h2>
+              <p className="small text-muted mb-3">
+                Compare fees and ROI with other institutes or check your admission chance before applying.
+              </p>
+              <div className="d-grid gap-2 mt-auto">
+                <Link
+                  href="/compare"
+                  className="btn fw-bold py-2 rounded-3"
+                  style={{
+                    backgroundColor: '#eff6ff',
+                    color: '#1d4ed8',
+                    border: '1px solid #bfdbfe',
+                  }}
                 >
-                  {tab}
-                </button>
+                  Compare in Ranking Lab
+                </Link>
+                <Link
+                  href="/predictor"
+                  className="btn fw-bold py-2 rounded-3 text-white"
+                  style={{ background: 'linear-gradient(135deg, #0b2545 0%, #1d4ed8 100%)' }}
+                >
+                  Check Cutoff Chances
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Similar Institutes */}
+        {relatedColleges.length > 0 && (
+          <div>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <h2 className="h5 fw-bold mb-0" style={{ color: '#0b2545' }}>
+                More {college.streamKey} Institutes
+              </h2>
+              <Link href="/colleges" className="small fw-bold text-decoration-none" style={{ color: '#f97316' }}>
+                View All <i className="bi bi-arrow-right"></i>
+              </Link>
+            </div>
+            <div className="row g-3">
+              {relatedColleges.map((item) => (
+                <div key={item.id} className="col-md-4">
+                  <div
+                    className="card border-0 p-3 h-100"
+                    style={{
+                      borderRadius: '16px',
+                      boxShadow: '0 8px 22px rgba(11, 37, 69, 0.06)',
+                      backgroundColor: '#ffffff',
+                    }}
+                  >
+                    <span className="small fw-bold text-primary" style={{ fontSize: '0.72rem' }}>
+                      {item.nirfBadge || `NIRF #${item.rank}`} • {item.city}
+                    </span>
+                    <h3 className="h6 fw-bold mt-1 mb-2" style={{ color: '#0b2545' }}>
+                      {item.name}
+                    </h3>
+                    <div className="d-flex justify-content-between small text-muted mb-3">
+                      <span>Fees: <strong style={{ color: '#0b2545' }}>{item.firstYearFees}</strong></span>
+                      <span>Avg: <strong style={{ color: '#1d4ed8' }}>{item.avgPackage}</strong></span>
+                    </div>
+                    <Link
+                      href={`/colleges/${item.id}`}
+                      className="btn btn-sm fw-bold mt-auto rounded-3"
+                      style={{
+                        backgroundColor: '#f8fafc',
+                        color: '#0b2545',
+                        border: '1px solid #cbd5e1',
+                      }}
+                    >
+                      Explore Institute
+                    </Link>
+                  </div>
+                </div>
               ))}
             </div>
-
-            {/* Tab 1: Overview */}
-            {activeTab === 'Overview' && (
-              <div key="overview" className="college-content-card">
-                <h2 className="h5 fw-bold mb-3" style={{ color: '#0b2545' }}>
-                  About {college.name}
-                </h2>
-                <p className="text-secondary mb-4" style={{ lineHeight: 1.7 }}>
-                  {college.about}
-                </p>
-
-                <h3 className="h6 fw-bold mb-3" style={{ color: '#0b2545' }}>
-                  Key Institute Highlights
-                </h3>
-                <div className="table-responsive">
-                  <table className="table table-bordered align-middle mb-0 small">
-                    <tbody>
-                      <tr>
-                        <th className="bg-light w-35" style={{ color: '#0b2545' }}>
-                          Institute Type
-                        </th>
-                        <td>{college.type}</td>
-                      </tr>
-                      <tr>
-                        <th className="bg-light" style={{ color: '#0b2545' }}>
-                          NIRF Ranking
-                        </th>
-                        <td>
-                          <span className="badge bg-warning text-dark fw-bold">
-                            {college.nirfBadge} (INDIA OVERALL)
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <th className="bg-light" style={{ color: '#0b2545' }}>
-                          Accreditation
-                        </th>
-                        <td>{college.accreditationFull}</td>
-                      </tr>
-                      <tr>
-                        <th className="bg-light" style={{ color: '#0b2545' }}>
-                          Accepted Entrance Exams
-                        </th>
-                        <td className="fw-semibold" style={{ color: '#1d4ed8' }}>
-                          {college.exams}
-                        </td>
-                      </tr>
-                      <tr>
-                        <th className="bg-light" style={{ color: '#0b2545' }}>
-                          Campus Facilities
-                        </th>
-                        <td>{college.facilities}</td>
-                      </tr>
-                      <tr>
-                        <th className="bg-light" style={{ color: '#0b2545' }}>
-                          Official Website
-                        </th>
-                        <td>
-                          <a
-                            href={college.website}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-decoration-none fw-semibold"
-                          >
-                            {college.website}{' '}
-                            <i className="bi bi-box-arrow-up-right ms-1"></i>
-                          </a>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-
-            {/* Tab 2: Courses & Fees */}
-            {activeTab === 'Courses & Fees' && (
-              <div key="courses" className="college-content-card">
-                <h2 className="h5 fw-bold mb-3" style={{ color: '#0b2545' }}>
-                  Courses, Fees &amp; Eligibility Criteria
-                </h2>
-                <div className="table-responsive">
-                  <table className="table table-hover align-middle mb-0 small">
-                    <thead className="table-light">
-                      <tr>
-                        <th>Course Name</th>
-                        <th>Duration</th>
-                        <th>1st Year Fees</th>
-                        <th>Eligibility</th>
-                        <th className="text-end">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {college.courses.map((course) => (
-                        <tr key={course.name}>
-                          <td className="fw-bold" style={{ color: '#0b2545' }}>
-                            {course.name}
-                          </td>
-                          <td>{course.duration}</td>
-                          <td className="fw-bold text-success">{course.fees}</td>
-                          <td className="text-secondary">{course.eligibility}</td>
-                          <td className="text-end">
-                            <Link
-                              href="/counseling"
-                              className="btn btn-sm fw-bold text-white px-3"
-                              style={{ backgroundColor: '#f97316' }}
-                            >
-                              Apply
-                            </Link>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-
-            {/* Tab 3: Placements */}
-            {activeTab === 'Placements' && (
-              <div key="placements" className="college-content-card">
-                <h2 className="h5 fw-bold mb-3" style={{ color: '#0b2545' }}>
-                  Placements &amp; Compensation Report
-                </h2>
-                <div className="row g-3 mb-4">
-                  <div className="col-md-4">
-                    <div className="placement-box-highest">
-                      <div className="small fw-bold text-uppercase text-success mb-1">
-                        Highest Package
-                      </div>
-                      <div className="h5 fw-bold text-success mb-0">
-                        {college.highestPackage}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="col-md-4">
-                    <div className="placement-box-avg">
-                      <div className="small fw-bold text-uppercase text-primary mb-1">
-                        Average Package
-                      </div>
-                      <div className="h5 fw-bold text-primary mb-0">
-                        {college.avgPackage}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="col-md-4">
-                    <div className="placement-box-rate">
-                      <div
-                        className="small fw-bold text-uppercase mb-1"
-                        style={{ color: '#7e22ce' }}
-                      >
-                        Placement Rate
-                      </div>
-                      <div className="h5 fw-bold mb-0" style={{ color: '#7e22ce' }}>
-                        {college.placementRate}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <h3 className="h6 fw-bold mb-3" style={{ color: '#0b2545' }}>
-                  Major Visiting Recruiters
-                </h3>
-                <div className="d-flex flex-wrap gap-2">
-                  {college.recruiters.map((rec) => (
-                    <span key={rec} className="recruiter-chip-pill">
-                      <i className="bi bi-building text-primary"></i>
-                      {rec}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Tab 4: Reviews */}
-            {activeTab === 'Reviews' && (
-              <div key="reviews" className="college-content-card">
-                <h2 className="h5 fw-bold mb-3" style={{ color: '#0b2545' }}>
-                  Verified Student &amp; Alumni Reviews
-                </h2>
-                <div className="d-flex flex-column gap-3">
-                  {college.reviewsList.map((rev, idx) => (
-                    <div
-                      key={`${rev.student}-${idx}`}
-                      className="p-3 rounded-3 border bg-light"
-                    >
-                      <div className="d-flex justify-content-between align-items-center mb-1">
-                        <div>
-                          <strong style={{ color: '#0b2545' }}>{rev.student}</strong>
-                          <span className="small text-muted ms-2">{rev.course}</span>
-                        </div>
-                        <span className="badge bg-success">
-                          <i className="bi bi-star-fill me-1"></i>
-                          {rev.rating}
-                        </span>
-                      </div>
-                      <p className="small text-secondary mb-0">{rev.comment}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
-
-          {/* Right Sidebar: Free Admission Counseling */}
-          <div className="col-lg-4">
-            <div className="counseling-sidebar-card sticky-lg-top" style={{ top: '24px' }}>
-              <div className="text-center mb-3">
-                <div className="counseling-avatar-badge mx-auto mb-2">
-                  <i className="bi bi-person-check-fill"></i>
-                </div>
-                <h2 className="h5 fw-bold mb-1" style={{ color: '#0b2545' }}>
-                  Free Admission Counseling
-                </h2>
-                <p className="small text-muted mb-0">
-                  Get cutoff analysis, scholarship tips &amp; direct admission guidance.
-                </p>
-              </div>
-
-              {submitted ? (
-                <div className="alert alert-success small mb-0">
-                  <strong>Request Received!</strong> Our counseling desk will reach out shortly with
-                  details for <strong>{college.name}</strong>.
-                  <button
-                    type="button"
-                    onClick={() => setSubmitted(false)}
-                    className="btn btn-link btn-sm d-block p-0 mt-2 fw-bold"
-                  >
-                    Submit Another Query
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleCounselingSubmit}>
-                  <div className="mb-3">
-                    <label className="form-label small fw-bold" style={{ color: '#0b2545' }}>
-                      Student Name
-                    </label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      placeholder="Your Full Name"
-                      value={studentName}
-                      onChange={(e) => setStudentName(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="mb-3">
-                    <label className="form-label small fw-bold" style={{ color: '#0b2545' }}>
-                      Phone Number (WhatsApp)
-                    </label>
-                    <input
-                      type="tel"
-                      className="form-control"
-                      placeholder="10-digit Mobile Number"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="mb-3">
-                    <label className="form-label small fw-bold" style={{ color: '#0b2545' }}>
-                      Interested Course
-                    </label>
-                    <select
-                      className="form-select"
-                      value={interestedCourse}
-                      onChange={(e) => setInterestedCourse(e.target.value)}
-                    >
-                      <option value={college.streamLabel}>{college.streamLabel}</option>
-                      <option value="B.Tech / Engineering">B.Tech / Engineering</option>
-                      <option value="MBA / PGDM">MBA / PGDM</option>
-                      <option value="MBBS / Pharmacy">MBBS / Pharmacy</option>
-                      <option value="BA LLB / Law">BA LLB / Law</option>
-                    </select>
-                  </div>
-
-                  <button type="submit" className="w-100 counseling-submit-btn">
-                    Request Free Callback <i className="bi bi-telephone-outbound-fill ms-1"></i>
-                  </button>
-
-                  <div className="text-center mt-3 small text-muted" style={{ fontSize: '0.72rem' }}>
-                    <i className="bi bi-star-fill text-warning me-1"></i>
-                    4.9/5 Student Trust Score • 100% Free Service
-                  </div>
-                </form>
-              )}
-            </div>
-          </div>
-        </div>
+        )}
       </div>
-    </div>
+
+      <BrochureModal
+        college={brochureOpen ? college : null}
+        onClose={() => setBrochureOpen(false)}
+      />
+    </section>
   );
 }
