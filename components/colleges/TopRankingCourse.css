@@ -1,0 +1,244 @@
+.ranked-colleges-section {
+  position: relative;
+  padding: 68px 0;
+  background:
+    radial-gradient(circle at 10% 15%, rgba(67, 56, 202, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 92% 85%, rgba(249, 115, 22, 0.1) 0%, transparent 42%);
+}
+
+.ranked-section-bar {
+  border-left: 4px solid #f97316;
+  padding-left: 12px;
+}
+
+.ranked-nav-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0b2545;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(11, 37, 69, 0.06);
+  transition: all 0.2s ease;
+}
+
+.ranked-nav-btn:hover {
+  background: #0b2545;
+  color: #ffffff;
+  border-color: #0b2545;
+  transform: translateY(-1px);
+}
+
+.ranked-filter-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 6px;
+}
+
+.ranked-filter-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.ranked-stream-pill {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(10px);
+  border: 1px solid #dbeafe;
+  color: #0b2545;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 15px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.ranked-stream-pill:hover {
+  border-color: #f97316;
+  color: #ea580c;
+  transform: translateY(-1px);
+}
+
+.ranked-stream-pill.active {
+  background: linear-gradient(135deg, #0b2545 0%, #1e3a8a 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 8px 18px rgba(11, 37, 69, 0.18);
+}
+
+.ranked-carousel-viewport {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding: 6px 2px 14px;
+}
+
+.ranked-carousel-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes rankedCardReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ranked-college-card {
+  width: 318px;
+  min-width: 318px;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(11, 37, 69, 0.1);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(11, 37, 69, 0.06);
+  display: flex;
+  flex-direction: column;
+  animation: rankedCardReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+}
+
+.ranked-college-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(249, 115, 22, 0.45);
+  box-shadow: 0 18px 36px rgba(11, 37, 69, 0.12);
+}
+
+.ranked-media-box {
+  position: relative;
+  height: 154px;
+  overflow: hidden;
+  background: var(--card-grad, linear-gradient(135deg, #0b2545 0%, #2563eb 100%));
+}
+
+.ranked-media-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.ranked-college-card:hover .ranked-media-box img {
+  transform: scale(1.05);
+}
+
+.ranked-nirf-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(11, 37, 69, 0.88);
+  color: #facc15;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.3px;
+}
+
+.ranked-pkg-chip {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: linear-gradient(135deg, #f97316 0%, #eab308 100%);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.ranked-rating-strip {
+  background: linear-gradient(135deg, rgba(238, 242, 255, 0.85) 0%, rgba(255, 247, 237, 0.85) 100%);
+  border: 1px solid rgba(11, 37, 69, 0.08);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ranked-score-box {
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+
+.ranked-metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  padding: 10px 0;
+  border-top: 1px dashed #e2e8f0;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.ranked-metric-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748b;
+  letter-spacing: 0.3px;
+}
+
+.ranked-metric-val {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #0b2545;
+}
+
+.ranked-btn-brochure {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.ranked-btn-brochure:hover {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.ranked-btn-details {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: #ffffff;
+  border: none;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-decoration: none;
+  text-align: center;
+  box-shadow: 0 6px 14px rgba(249, 115, 22, 0.24);
+  transition: all 0.2s ease;
+}
+
+.ranked-btn-details:hover {
+  color: #ffffff;
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}

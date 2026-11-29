@@ -1,0 +1,57 @@
+.uni-top-bar {
+  background-color: #0b2545;
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  padding: 6px 0;
+}
+
+.uni-top-link {
+  color: #e2e8f0;
+  text-decoration: none;
+}
+
+.uni-top-link:hover {
+  color: #facc15;
+}
+
+.uni-main-nav {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 2px 12px rgba(11, 37, 69, 0.06);
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+}
+
+.uni-crest {
+  width: 42px;
+  height: 42px;
+  background-color: #0b2545;
+  color: #facc15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  border: 2px solid #facc15;
+  flex-shrink: 0;
+}
+
+.uni-nav-link {
+  color: #0f172a !important;
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding: 8px 12px !important;
+  white-space: nowrap;
+}
+
+.uni-nav-link:hover,
+.uni-nav-link.active {
+  color: #0b2545 !important;
+  border-bottom: 2px solid #eab308;
+}
+
+.uni-search-drawer {
+  background-color: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  padding: 10px 0;
+}

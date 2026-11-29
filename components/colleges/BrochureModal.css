@@ -1,0 +1,108 @@
+.brochure-backdrop-custom {
+  position: fixed;
+  inset: 0;
+  z-index: 1085;
+  background: rgba(11, 37, 69, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: brochureFadeIn 0.2s ease-out both;
+}
+
+.brochure-modal-card {
+  width: 100%;
+  max-width: 490px;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(11, 37, 69, 0.14);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(11, 37, 69, 0.28);
+  animation: brochureSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.brochure-modal-header {
+  background: linear-gradient(135deg, #0b2545 0%, #163a68 100%);
+  color: #ffffff;
+  padding: 18px 22px;
+  position: relative;
+  border-bottom: 3px solid #f97316;
+}
+
+.brochure-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.brochure-close-btn:hover {
+  background: rgba(249, 115, 22, 0.9);
+  border-color: #f97316;
+  transform: rotate(90deg);
+}
+
+.brochure-input {
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  padding: 10px 13px;
+  font-size: 0.9rem;
+  color: #0b2545;
+  background-color: #ffffff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.brochure-input:focus {
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.16);
+}
+
+.brochure-submit-btn {
+  width: 100%;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  box-shadow: 0 10px 22px rgba(249, 115, 22, 0.28);
+  transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+.brochure-submit-btn:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px rgba(249, 115, 22, 0.34);
+}
+
+@keyframes brochureFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes brochureSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

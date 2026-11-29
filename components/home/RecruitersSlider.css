@@ -1,0 +1,190 @@
+.recruiters-slider-section {
+  position: relative;
+  padding: 28px 0;
+}
+
+.recruiters-fluid-shell {
+  background:
+    radial-gradient(circle at 12% 15%, rgba(59, 130, 246, 0.08) 0%, transparent 35%),
+    radial-gradient(circle at 88% 85%, rgba(249, 115, 22, 0.09) 0%, transparent 35%),
+    rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(11, 37, 69, 0.08);
+  border-bottom: 1px solid rgba(11, 37, 69, 0.08);
+  padding: 22px 0;
+  box-shadow: 0 10px 28px rgba(11, 37, 69, 0.05);
+  overflow: hidden;
+}
+
+.recruiters-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.recruiters-kicker {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0b2545;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.recruiters-stat-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #0b2545;
+  background: linear-gradient(135deg, #fde047 0%, #eab308 100%);
+  padding: 5px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(234, 179, 8, 0.25);
+}
+
+.recruiters-viewport {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000000 4%,
+    #000000 96%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000000 4%,
+    #000000 96%,
+    transparent 100%
+  );
+}
+
+.recruiters-track {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  width: max-content;
+  padding: 6px 4px 10px;
+  animation: recruiterFluidSlide 32s linear infinite;
+}
+
+.recruiters-viewport:hover .recruiters-track {
+  animation-play-state: paused;
+}
+
+.recruiter-color-card {
+  width: 214px;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(11, 37, 69, 0.09);
+  border-radius: 14px;
+  padding: 14px 16px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(11, 37, 69, 0.06);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.recruiter-color-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--card-tint, linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(168, 85, 247, 0.06)));
+  opacity: 0.75;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.recruiter-color-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--card-accent, linear-gradient(90deg, #2563eb, #7c3aed));
+}
+
+.recruiter-color-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(11, 37, 69, 0.2);
+  box-shadow: 0 14px 28px rgba(11, 37, 69, 0.12);
+}
+
+.recruiter-color-card:hover::before {
+  opacity: 1;
+}
+
+.recruiter-card-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.recruiter-icon-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--card-accent, linear-gradient(135deg, #2563eb, #7c3aed));
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+}
+
+.recruiter-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0b2545;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recruiter-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #475569;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes recruiterFluidSlide {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recruiters-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .recruiters-viewport {
+    -webkit-mask-image: none;
+    mask-image: none;
+    overflow: visible;
+  }
+}

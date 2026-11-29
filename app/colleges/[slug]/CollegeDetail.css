@@ -1,0 +1,295 @@
+.college-detail-page {
+  background:
+    radial-gradient(circle at 8% 12%, rgba(37, 99, 235, 0.08) 0%, transparent 38%),
+    radial-gradient(circle at 92% 18%, rgba(249, 115, 22, 0.09) 0%, transparent 40%),
+    #f8fafc;
+  padding-bottom: 72px;
+}
+
+.college-banner-hero {
+  position: relative;
+  height: 250px;
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+
+.college-banner-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 37, 69, 0.45) 0%,
+    rgba(11, 37, 69, 0.85) 100%
+  );
+}
+
+.college-header-card {
+  margin-top: -64px;
+  position: relative;
+  z-index: 5;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(11, 37, 69, 0.1);
+  border-radius: 18px;
+  padding: 22px 24px;
+  box-shadow: 0 14px 34px rgba(11, 37, 69, 0.08);
+  animation: detailFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.college-thumb-box {
+  width: 78px;
+  height: 78px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #e2e8f0;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(11, 37, 69, 0.08);
+}
+
+.college-thumb-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.college-pill-nirf {
+  background: linear-gradient(135deg, #fef08a 0%, #eab308 100%);
+  color: #0b2545;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.college-pill-verified {
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.college-pill-naac {
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.college-btn-compare {
+  background: #ffffff;
+  color: #0b2545;
+  border: 1px solid #cbd5e1;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 9px 14px;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.college-btn-compare:hover {
+  background: #f1f5f9;
+  color: #0b2545;
+}
+
+.college-btn-brochure {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #93c5fd;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 9px 14px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.college-btn-brochure:hover {
+  background: #dbeafe;
+}
+
+.college-btn-apply {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: #ffffff;
+  border: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 9px 16px;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px rgba(249, 115, 22, 0.25);
+  transition: all 0.2s ease;
+}
+
+.college-btn-apply:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.college-stat-strip {
+  background: #ffffff;
+  border: 1px solid rgba(11, 37, 69, 0.09);
+  border-radius: 14px;
+  box-shadow: 0 8px 22px rgba(11, 37, 69, 0.05);
+  overflow: hidden;
+}
+
+.college-stat-cell {
+  padding: 16px 18px;
+  border-right: 1px solid #eef2f6;
+}
+
+.college-stat-cell:last-child {
+  border-right: none;
+}
+
+.college-stat-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748b;
+  letter-spacing: 0.4px;
+  margin-bottom: 4px;
+}
+
+.college-tabs-bar {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.college-tabs-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.college-tab-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: #475569;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 10px 18px;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.college-tab-btn:hover {
+  color: #0b2545;
+}
+
+.college-tab-btn.active {
+  color: #ea580c;
+  font-weight: 700;
+  border-bottom-color: #f97316;
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.06) 0%, transparent 100%);
+}
+
+.college-content-card {
+  background: #ffffff;
+  border: 1px solid rgba(11, 37, 69, 0.09);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 10px 26px rgba(11, 37, 69, 0.05);
+  animation: detailFadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.placement-box-highest {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.placement-box-avg {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.placement-box-rate {
+  background: #fdf4ff;
+  border: 1px solid #f5d0fe;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.recruiter-chip-pill {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #0b2545;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.counseling-sidebar-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(11, 37, 69, 0.1);
+  border-top: 4px solid #f97316;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 14px 32px rgba(11, 37, 69, 0.08);
+}
+
+.counseling-avatar-badge {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border: 2px solid #f59e0b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.75rem;
+  color: #0b2545;
+}
+
+.counseling-submit-btn {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: #ffffff;
+  border: none;
+  font-weight: 700;
+  padding: 11px 16px;
+  border-radius: 10px;
+  box-shadow: 0 8px 18px rgba(249, 115, 22, 0.25);
+  transition: all 0.2s ease;
+}
+
+.counseling-submit-btn:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+@keyframes detailFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 991.98px) {
+  .college-stat-cell {
+    border-right: none;
+    border-bottom: 1px solid #eef2f6;
+  }
+  .college-stat-cell:last-child {
+    border-bottom: none;
+  }
+}
