@@ -67,7 +67,7 @@ export default function Footer() {
         </div>
 
         <div className="pt-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small text-muted">
-          <div>© {new Date().getFullYear()} CareerCounselor India. All rights reserved.</div>
+          <div>  CareerCounselor India. All rights reserved.</div>
           <div>DPDP Act 2023 Compliant • 256-Bit Encrypted Inquiries</div>
         </div>
       </div>
