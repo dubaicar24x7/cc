@@ -1,7 +1,5 @@
 'use client';
 
-'use client';
-
 export const dynamic = 'force-dynamic';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -41,11 +39,12 @@ const STREAM_HIGHLIGHTS = {
 
 export default function CollegeDetailPage() {
   const params = useParams();
+  const rawSlug = params?.slug;
   const slug =
-    typeof params?.slug === 'string'
-      ? params.slug
-      : Array.isArray(params?.slug)
-        ? params.slug[0]
+    typeof rawSlug === 'string'
+      ? rawSlug
+      : Array.isArray(rawSlug)
+        ? rawSlug[0]
         : 'iit-bombay';
 
   const [colleges, setColleges] = useState(COLLEGES_SEED);
@@ -53,15 +52,14 @@ export default function CollegeDetailPage() {
 
   useEffect(() => {
     let active = true;
+
     getCollegesFromDb()
       .then((dbColleges) => {
         if (active && Array.isArray(dbColleges) && dbColleges.length > 0) {
           setColleges(resolveCollegesList(dbColleges));
         }
       })
-      .catch(() => {
-        // Fallback to COLLEGES_SEED
-      });
+      .catch(() => {});
 
     return () => {
       active = false;
@@ -71,13 +69,13 @@ export default function CollegeDetailPage() {
   const allColleges = useMemo(() => resolveCollegesList(colleges), [colleges]);
 
   const college = useMemo(() => {
-    const normalizedSlug = String(slug).toLowerCase();
+    const normalizedSlug = String(slug || '').toLowerCase();
     return (
       allColleges.find(
         (item) =>
-          String(item.id || '').toLowerCase() === normalizedSlug ||
-          String(item.slug || '').toLowerCase() === normalizedSlug
-      ) || allColleges[0]
+          String(item?.id || '').toLowerCase() === normalizedSlug ||
+          String(item?.slug || '').toLowerCase() === normalizedSlug
+      ) || allColleges[0] || null
     );
   }, [allColleges, slug]);
 
@@ -125,7 +123,6 @@ export default function CollegeDetailPage() {
       }}
     >
       <div className="container">
-        {/* Breadcrumb */}
         <nav aria-label="breadcrumb" className="mb-3">
           <ol className="breadcrumb small mb-0">
             <li className="breadcrumb-item">
@@ -148,7 +145,6 @@ export default function CollegeDetailPage() {
           </ol>
         </nav>
 
-        {/* Hero Overview Card */}
         <div
           className="card border-0 mb-4 overflow-hidden"
           style={{
@@ -219,7 +215,6 @@ export default function CollegeDetailPage() {
             </div>
           </div>
 
-          {/* Key Metrics Strip */}
           <div className="p-4 bg-white">
             <div className="row g-3">
               <div className="col-6 col-md-3">
@@ -281,7 +276,6 @@ export default function CollegeDetailPage() {
           </div>
         </div>
 
-        {/* Highlights & Quick Actions */}
         <div className="row g-4 mb-5">
           <div className="col-lg-8">
             <div
@@ -346,14 +340,17 @@ export default function CollegeDetailPage() {
           </div>
         </div>
 
-        {/* Similar Institutes */}
         {relatedColleges.length > 0 && (
           <div>
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h2 className="h5 fw-bold mb-0" style={{ color: '#0b2545' }}>
                 More {college.streamKey} Institutes
               </h2>
-              <Link href="/colleges" className="small fw-bold text-decoration-none" style={{ color: '#f97316' }}>
+              <Link
+                href="/colleges"
+                className="small fw-bold text-decoration-none"
+                style={{ color: '#f97316' }}
+              >
                 View All <i className="bi bi-arrow-right"></i>
               </Link>
             </div>
@@ -375,8 +372,12 @@ export default function CollegeDetailPage() {
                       {item.name}
                     </h3>
                     <div className="d-flex justify-content-between small text-muted mb-3">
-                      <span>Fees: <strong style={{ color: '#0b2545' }}>{item.firstYearFees}</strong></span>
-                      <span>Avg: <strong style={{ color: '#1d4ed8' }}>{item.avgPackage}</strong></span>
+                      <span>
+                        Fees: <strong style={{ color: '#0b2545' }}>{item.firstYearFees}</strong>
+                      </span>
+                      <span>
+                        Avg: <strong style={{ color: '#1d4ed8' }}>{item.avgPackage}</strong>
+                      </span>
                     </div>
                     <Link
                       href={`/colleges/${item.id}`}
