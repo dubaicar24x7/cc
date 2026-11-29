@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { INITIAL_COLLEGES } from '@/data/colleges';
+import { COLLEGES_SEED, resolveCollegesList } from '@/data/collegesData';
 import { getCollegesFromDb } from '@/services/collegesDb';
 import HeroSection from '@/components/home/HeroSection';
 import CutoffMatcher from '@/components/home/CutoffMatcher';
@@ -12,18 +12,19 @@ import Testimonials from '@/components/home/Testimonials';
 import LeadHelpdesk from '@/components/home/LeadHelpdesk';
 
 export default function HomePage() {
-  const [colleges, setColleges] = useState(INITIAL_COLLEGES);
+  const [colleges, setColleges] = useState(COLLEGES_SEED);
 
   useEffect(() => {
     let active = true;
+
     getCollegesFromDb()
       .then((dbColleges) => {
-        if (active && dbColleges.length > 0) {
-          setColleges(dbColleges);
+        if (active && Array.isArray(dbColleges) && dbColleges.length > 0) {
+          setColleges(resolveCollegesList(dbColleges));
         }
       })
       .catch(() => {
-        // Fallback to INITIAL_COLLEGES if DB is empty or unreachable
+        // Fallback to COLLEGES_SEED if DB is empty or unreachable
       });
 
     return () => {
@@ -36,7 +37,7 @@ export default function HomePage() {
       <HeroSection />
       <CutoffMatcher colleges={colleges} />
       <ServicesGrid />
-      <TopRankingCourse />
+      <TopRankingCourse colleges={colleges} />
       <CollegeCompare colleges={colleges} />
       <Testimonials />
       <LeadHelpdesk />
