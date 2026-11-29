@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import './exams.css';
+import './exam.css';
 
 const EXAMS_2026 = [
   {
