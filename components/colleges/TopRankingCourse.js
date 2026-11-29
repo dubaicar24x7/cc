@@ -190,7 +190,7 @@ export default function TopRankingCourse({ colleges = [] }) {
 
   return (
     <section className="ranked-colleges-section" data-anim="fade-up">
-      <div className="container">
+      <div className="container-fluid">
         <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
           <div className="ranked-section-bar">
             <h2 className="fw-bold mb-1" style={{ color: '#0b2545' }} data-anim="heading-down">
