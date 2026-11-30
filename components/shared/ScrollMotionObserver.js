@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 
-export default function ScrollMotionObserver() {
+function ScrollMotionObserverInner() {
   const pathname = usePathname();
 
   useEffect(() => {
@@ -70,4 +70,12 @@ export default function ScrollMotionObserver() {
   }, [pathname]);
 
   return null;
+}
+
+export default function ScrollMotionObserver() {
+  return (
+    <Suspense fallback={null}>
+      <ScrollMotionObserverInner />
+    </Suspense>
+  );
 }

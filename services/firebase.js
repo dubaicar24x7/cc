@@ -14,11 +14,9 @@ const firebaseConfig = {
 const hasRequiredFirebaseConfig = Boolean(
   firebaseConfig.projectId && firebaseConfig.databaseURL
 );
-
 let app = null;
 let db = null;
 let auth = null;
-
 if (hasRequiredFirebaseConfig) {
   app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   db = getDatabase(app);
