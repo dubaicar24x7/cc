@@ -24,6 +24,7 @@ export const TOP_RANKED_COLLEGES = [
     placementRate: '96%',
     exams: 'JEE Advanced, GATE, CEED',
     grad: 'linear-gradient(135deg, #1d4ed8 0%, #0ea5e9 100%)',
+    glow: 'rgba(56, 189, 248, 0.25)',
     image:
       'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=900&q=80',
   },
@@ -45,6 +46,7 @@ export const TOP_RANKED_COLLEGES = [
     placementRate: '95%',
     exams: 'JEE Advanced, GATE, CAT',
     grad: 'linear-gradient(135deg, #0d9488 0%, #2563eb 100%)',
+    glow: 'rgba(45, 212, 191, 0.25)',
     image:
       'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=900&q=80',
   },
@@ -66,6 +68,7 @@ export const TOP_RANKED_COLLEGES = [
     placementRate: '100%',
     exams: 'CAT, GMAT',
     grad: 'linear-gradient(135deg, #7c3aed 0%, #f97316 100%)',
+    glow: 'rgba(167, 139, 250, 0.26)',
     image:
       'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=80',
   },
@@ -87,6 +90,7 @@ export const TOP_RANKED_COLLEGES = [
     placementRate: '99%',
     exams: 'NEET UG, INI-CET',
     grad: 'linear-gradient(135deg, #e11d48 0%, #f97316 100%)',
+    glow: 'rgba(251, 113, 133, 0.26)',
     image:
       'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=900&q=80',
   },
@@ -108,6 +112,7 @@ export const TOP_RANKED_COLLEGES = [
     placementRate: '97%',
     exams: 'CLAT UG, CLAT PG',
     grad: 'linear-gradient(135deg, #0f766e 0%, #0284c7 100%)',
+    glow: 'rgba(34, 211, 238, 0.25)',
     image:
       'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80',
   },
@@ -158,6 +163,7 @@ function normalizeColleges(sourceColleges) {
       placementRate: item.placementRate || fallback.placementRate,
       exams: item.exams || fallback.exams,
       grad: item.grad || fallback.grad,
+      glow: item.glow || fallback.glow,
       image: item.image || fallback.image,
     };
   });
@@ -167,7 +173,10 @@ export default function TopRankingCourse({ colleges = [] }) {
   const [activeStream, setActiveStream] = useState('All');
   const [compareIds, setCompareIds] = useState([]);
   const [selectedBrochureCollege, setSelectedBrochureCollege] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+
   const trackRef = useRef(null);
+  const dragState = useRef({ active: false, startX: 0, scrollLeft: 0 });
 
   const items = useMemo(() => normalizeColleges(colleges), [colleges]);
 
@@ -178,7 +187,7 @@ export default function TopRankingCourse({ colleges = [] }) {
 
   function slideTrack(direction) {
     if (!trackRef.current) return;
-    const distance = direction === 'next' ? 340 : -340;
+    const distance = direction === 'next' ? 344 : -344;
     trackRef.current.scrollBy({ left: distance, behavior: 'smooth' });
   }
 
@@ -188,16 +197,65 @@ export default function TopRankingCourse({ colleges = [] }) {
     );
   }
 
+  // 3D Tilt + Cursor Spotlight on each card
+  function handleCardMouseMove(e) {
+    if (dragState.current.active) return;
+    const card = e.currentTarget;
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const rotateX = ((y / rect.height) - 0.5) * -7;
+    const rotateY = ((x / rect.width) - 0.5) * 7;
+
+    card.style.setProperty('--mx', `${x}px`);
+    card.style.setProperty('--my', `${y}px`);
+    card.style.setProperty('--rx', `${rotateX.toFixed(2)}deg`);
+    card.style.setProperty('--ry', `${rotateY.toFixed(2)}deg`);
+  }
+
+  function handleCardMouseLeave(e) {
+    const card = e.currentTarget;
+    card.style.setProperty('--rx', '0deg');
+    card.style.setProperty('--ry', '0deg');
+  }
+
+  // Mouse Click-and-Drag Horizontal Carousel
+  function handleTrackMouseDown(e) {
+    if (e.target.closest('button, a, input, label')) return;
+    const track = trackRef.current;
+    if (!track) return;
+    dragState.current = {
+      active: true,
+      startX: e.pageX - track.offsetLeft,
+      scrollLeft: track.scrollLeft,
+    };
+    setIsDragging(true);
+  }
+
+  function handleTrackMouseMove(e) {
+    if (!dragState.current.active || !trackRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - trackRef.current.offsetLeft;
+    const walk = (x - dragState.current.startX) * 1.4;
+    trackRef.current.scrollLeft = dragState.current.scrollLeft - walk;
+  }
+
+  function stopTrackDrag() {
+    if (!dragState.current.active) return;
+    dragState.current.active = false;
+    setIsDragging(false);
+  }
+
   return (
     <section className="ranked-colleges-section" data-anim="fade-up">
-      <div className="container-fluid">
+      <div className="container-fluid position-relative" style={{ zIndex: 1 }}>
         <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
           <div className="ranked-section-bar">
-            <h2 className="fw-bold mb-1" style={{ color: '#0b2545' }} data-anim="heading-down">
+            <h2 className="fw-bold mb-1 text-white" data-anim="heading-down">
               Top Ranked Colleges in India
             </h2>
-            <p className="text-muted small mb-0" data-anim="subtitle-up">
-              Slide to explore top institutions, placements, fees &amp; entrance exams
+            <p className="small mb-0" style={{ color: '#94a3b8' }} data-anim="subtitle-up">
+              Hover cards for 3D preview or drag horizontally to explore top institutions, placements &amp; fees
             </p>
           </div>
 
@@ -206,7 +264,7 @@ export default function TopRankingCourse({ colleges = [] }) {
               <Link
                 href="/compare"
                 className="btn btn-sm rounded-pill px-3 fw-bold"
-                style={{ backgroundColor: '#eab308', color: '#0b2545' }}
+                style={{ backgroundColor: '#facc15', color: '#090d16' }}
               >
                 Compare ({compareIds.length})
               </Link>
@@ -230,7 +288,7 @@ export default function TopRankingCourse({ colleges = [] }) {
             <Link
               href="/colleges"
               className="text-decoration-none fw-bold small ms-2"
-              style={{ color: '#1d4ed8', whiteSpace: 'nowrap' }}
+              style={{ color: '#fb923c', whiteSpace: 'nowrap' }}
             >
               View All Colleges &gt;
             </Link>
@@ -251,20 +309,32 @@ export default function TopRankingCourse({ colleges = [] }) {
           ))}
         </div>
 
-        <div ref={trackRef} className="ranked-carousel-viewport">
+        <div
+          ref={trackRef}
+          onMouseDown={handleTrackMouseDown}
+          onMouseMove={handleTrackMouseMove}
+          onMouseUp={stopTrackDrag}
+          onMouseLeave={stopTrackDrag}
+          className={`ranked-carousel-viewport ${isDragging ? 'is-dragging' : ''}`}
+        >
           {filteredColleges.map((col, idx) => {
             const isChecked = compareIds.includes(col.id);
             return (
               <article
                 key={`${activeStream}-${col.id}`}
+                onMouseMove={handleCardMouseMove}
+                onMouseLeave={handleCardMouseLeave}
                 className="ranked-college-card"
-                style={{ animationDelay: `${Math.min(idx * 0.06, 0.25)}s` }}
+                style={{
+                  '--card-glow': col.glow,
+                  animationDelay: `${Math.min(idx * 0.06, 0.25)}s`,
+                }}
               >
                 <div
                   className="ranked-media-box"
                   style={{ '--card-grad': col.grad }}
                 >
-                  <img src={col.image} alt={col.name} loading="lazy" />
+                  <img src={col.image} alt={col.name} loading="lazy" draggable="false" />
                   <span className="ranked-nirf-badge">{col.nirfBadge}</span>
                   <span className="ranked-pkg-chip">
                     <i className="bi bi-lightning-charge-fill me-1"></i>
@@ -272,19 +342,18 @@ export default function TopRankingCourse({ colleges = [] }) {
                   </span>
                 </div>
 
-                <div className="p-3 d-flex flex-column flex-grow-1">
-                  <div className="small text-muted mb-1" style={{ fontSize: '0.73rem' }}>
-                    <i className="bi bi-geo-alt-fill text-danger me-1"></i>
+                <div className="p-3 d-flex flex-column flex-grow-1 position-relative" style={{ zIndex: 3 }}>
+                  <div className="small mb-1" style={{ fontSize: '0.73rem', color: '#94a3b8' }}>
+                    <i className="bi bi-geo-alt-fill me-1" style={{ color: '#fb7185' }}></i>
                     {col.city}, {col.state} •{' '}
-                    <span className="fw-semibold" style={{ color: '#1d4ed8' }}>
+                    <span className="fw-semibold" style={{ color: '#60a5fa' }}>
                       {col.type}
                     </span>
                   </div>
 
                   <h6
-                    className="fw-bold mb-2"
+                    className="fw-bold mb-2 text-white"
                     style={{
-                      color: '#0b2545',
                       minHeight: '40px',
                       display: '-webkit-box',
                       WebkitLineClamp: 2,
@@ -301,13 +370,13 @@ export default function TopRankingCourse({ colleges = [] }) {
                         <i className="bi bi-star-fill me-1"></i>
                         {col.rating}
                       </span>
-                      <span className="small text-muted" style={{ fontSize: '0.72rem' }}>
+                      <span className="small" style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
                         ({col.reviews})
                       </span>
                     </div>
                     <span
                       className="fw-bold text-uppercase text-end"
-                      style={{ fontSize: '0.64rem', color: '#1e40af', maxWidth: '120px' }}
+                      style={{ fontSize: '0.63rem', color: '#93c5fd', maxWidth: '124px' }}
                     >
                       {col.accreditation}
                     </span>
@@ -320,11 +389,13 @@ export default function TopRankingCourse({ colleges = [] }) {
                     </div>
                     <div>
                       <div className="ranked-metric-label">Avg Package</div>
-                      <div className="ranked-metric-val text-success">{col.avgPackage}</div>
+                      <div className="ranked-metric-val" style={{ color: '#34d399' }}>
+                        {col.avgPackage}
+                      </div>
                     </div>
                     <div>
                       <div className="ranked-metric-label">Highest Package</div>
-                      <div className="ranked-metric-val" style={{ color: '#ea580c' }}>
+                      <div className="ranked-metric-val" style={{ color: '#fb923c' }}>
                         {col.highestPackage}
                       </div>
                     </div>
@@ -334,23 +405,23 @@ export default function TopRankingCourse({ colleges = [] }) {
                     </div>
                   </div>
 
-                  <div className="small text-muted mb-2 text-truncate" style={{ fontSize: '0.72rem' }}>
-                    <i className="bi bi-journal-text me-1 text-primary"></i>
-                    <strong>Exams:</strong> {col.exams}
+                  <div className="small mb-2 text-truncate" style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                    <i className="bi bi-journal-text me-1" style={{ color: '#60a5fa' }}></i>
+                    <strong className="text-light">Exams:</strong> {col.exams}
                   </div>
 
                   <div className="form-check mb-3">
                     <input
                       id={`cmp-${col.id}`}
                       type="checkbox"
-                      className="form-check-input"
+                      className="form-check-input ranked-compare-check"
                       checked={isChecked}
                       onChange={() => toggleCompare(col.id)}
                     />
                     <label
                       htmlFor={`cmp-${col.id}`}
-                      className="form-check-label small text-secondary"
-                      style={{ fontSize: '0.76rem' }}
+                      className="form-check-label small"
+                      style={{ fontSize: '0.76rem', color: '#cbd5e1', cursor: 'pointer' }}
                     >
                       Add to Compare
                     </label>

@@ -26,12 +26,13 @@ export const ENTRANCE_EXAMS_2026 = [
       'Chemistry: Physical, Organic, Inorganic Chemistry',
       'Mathematics: Calculus, Coordinate Geometry, Algebra, Vectors',
     ],
-    accent: '#2563eb',
-    pillBg: '#eff6ff',
-    pillColor: '#1d4ed8',
-    border: '#bfdbfe',
-    tint: 'rgba(239, 246, 255, 0.65)',
-    shadow: 'rgba(37, 99, 235, 0.2)',
+    accent: '#3b82f6',
+    pillBg: 'rgba(59, 130, 246, 0.16)',
+    pillColor: '#93c5fd',
+    border: 'rgba(96, 165, 250, 0.36)',
+    tint: 'rgba(37, 99, 235, 0.14)',
+    glow: 'rgba(59, 130, 246, 0.28)',
+    shadow: 'rgba(37, 99, 235, 0.26)',
     btnGrad: 'linear-gradient(135deg, #2563eb 0%, #0284c7 100%)',
   },
   {
@@ -55,11 +56,12 @@ export const ENTRANCE_EXAMS_2026 = [
       'Quantitative Aptitude: Arithmetic, Algebra, Geometry, Numbers',
     ],
     accent: '#f97316',
-    pillBg: '#fff7ed',
-    pillColor: '#c2410c',
-    border: '#fed7aa',
-    tint: 'rgba(255, 247, 237, 0.68)',
-    shadow: 'rgba(249, 115, 22, 0.22)',
+    pillBg: 'rgba(249, 115, 22, 0.16)',
+    pillColor: '#fdba74',
+    border: 'rgba(251, 146, 60, 0.38)',
+    tint: 'rgba(249, 115, 22, 0.14)',
+    glow: 'rgba(249, 115, 22, 0.28)',
+    shadow: 'rgba(249, 115, 22, 0.28)',
     btnGrad: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
   },
   {
@@ -82,12 +84,13 @@ export const ENTRANCE_EXAMS_2026 = [
       'Physics: Optics, Mechanics, Thermodynamics',
       'Chemistry: Organic & Inorganic Reactions, Physical Chemistry',
     ],
-    accent: '#059669',
-    pillBg: '#ecfdf5',
-    pillColor: '#047857',
-    border: '#a7f3d0',
-    tint: 'rgba(236, 253, 245, 0.68)',
-    shadow: 'rgba(5, 150, 105, 0.2)',
+    accent: '#10b981',
+    pillBg: 'rgba(16, 185, 129, 0.16)',
+    pillColor: '#6ee7b7',
+    border: 'rgba(52, 211, 153, 0.36)',
+    tint: 'rgba(16, 185, 129, 0.14)',
+    glow: 'rgba(16, 185, 129, 0.26)',
+    shadow: 'rgba(16, 185, 129, 0.25)',
     btnGrad: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
   },
   {
@@ -110,12 +113,13 @@ export const ENTRANCE_EXAMS_2026 = [
       'Domain Subjects: Accountancy, Economics, Business Studies, Maths',
       'General Test: Current Affairs, Reasoning, Basic Numeracy',
     ],
-    accent: '#7c3aed',
-    pillBg: '#f5f3ff',
-    pillColor: '#6d28d9',
-    border: '#ddd6fe',
-    tint: 'rgba(245, 243, 255, 0.68)',
-    shadow: 'rgba(124, 58, 237, 0.2)',
+    accent: '#8b5cf6',
+    pillBg: 'rgba(139, 92, 246, 0.16)',
+    pillColor: '#c4b5fd',
+    border: 'rgba(167, 139, 250, 0.36)',
+    tint: 'rgba(139, 92, 246, 0.14)',
+    glow: 'rgba(139, 92, 246, 0.28)',
+    shadow: 'rgba(139, 92, 246, 0.26)',
     btnGrad: 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)',
   },
   {
@@ -138,13 +142,14 @@ export const ENTRANCE_EXAMS_2026 = [
       'Current Affairs Including General Knowledge',
       'Legal Reasoning, Logical Reasoning & Quantitative Techniques',
     ],
-    accent: '#0284c7',
-    pillBg: '#f0f9ff',
-    pillColor: '#0369a1',
-    border: '#bae6fd',
-    tint: 'rgba(240, 249, 255, 0.68)',
-    shadow: 'rgba(2, 132, 199, 0.2)',
-    btnGrad: 'linear-gradient(135deg, #0284c7 0%, #0b2545 100%)',
+    accent: '#06b6d4',
+    pillBg: 'rgba(6, 182, 212, 0.16)',
+    pillColor: '#67e8f9',
+    border: 'rgba(34, 211, 238, 0.36)',
+    tint: 'rgba(6, 182, 212, 0.14)',
+    glow: 'rgba(6, 182, 212, 0.28)',
+    shadow: 'rgba(6, 182, 212, 0.25)',
+    btnGrad: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
   },
   {
     id: 'gate-2026',
@@ -166,12 +171,13 @@ export const ENTRANCE_EXAMS_2026 = [
       'Engineering Mathematics: Linear Algebra, Calculus, Probability',
       'Core Discipline Subjects & Technical Problem Solving',
     ],
-    accent: '#e11d48',
-    pillBg: '#fff1f2',
-    pillColor: '#be123c',
-    border: '#fecdd3',
-    tint: 'rgba(255, 241, 242, 0.68)',
-    shadow: 'rgba(225, 29, 72, 0.2)',
+    accent: '#f43f5e',
+    pillBg: 'rgba(244, 63, 94, 0.16)',
+    pillColor: '#fda4af',
+    border: 'rgba(251, 113, 133, 0.36)',
+    tint: 'rgba(244, 63, 94, 0.14)',
+    glow: 'rgba(244, 63, 94, 0.28)',
+    shadow: 'rgba(244, 63, 94, 0.26)',
     btnGrad: 'linear-gradient(135deg, #e11d48 0%, #f97316 100%)',
   },
 ];
@@ -273,14 +279,17 @@ export default function EntranceExamsGrid({
     <section id="entrance-exams" className="exams-glass-section" data-anim="fade-up">
       <div className="container">
         {showHeader && (
-          <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 pb-3 mb-4 border-bottom">
+          <div
+            className="d-flex flex-wrap justify-content-between align-items-end gap-3 pb-3 mb-4"
+            style={{ borderBottom: '1px solid rgba(148, 163, 184, 0.16)' }}
+          >
             <div className="d-flex align-items-start gap-3">
               <span className="exams-accent-bar mt-1"></span>
               <div>
-                <h2 className="h2 fw-bold mb-1" style={{ color: '#0b2545' }} data-anim="heading-down">
+                <h2 className="h2 fw-bold mb-1 text-white" data-anim="heading-down">
                   Top Entrance Exams 2026
                 </h2>
-                <p className="text-muted small mb-0" data-anim="subtitle-up">
+                <p className="small mb-0" style={{ color: '#94a3b8' }} data-anim="subtitle-up">
                   Key dates, registration deadlines, syllabus highlights, and participating institutes
                 </p>
               </div>
@@ -290,7 +299,7 @@ export default function EntranceExamsGrid({
               <Link
                 href={viewAllHref}
                 className="text-decoration-none fw-bold small"
-                style={{ color: '#f97316' }}
+                style={{ color: '#fb923c' }}
               >
                 View All Entrance Exams <i className="bi bi-arrow-right"></i>
               </Link>
@@ -309,6 +318,7 @@ export default function EntranceExamsGrid({
                   '--ex-pill-color': exam.pillColor,
                   '--ex-border': exam.border,
                   '--ex-tint': exam.tint,
+                  '--ex-glow': exam.glow,
                   '--ex-shadow': exam.shadow,
                   '--ex-btn-grad': exam.btnGrad,
                   animationDelay: `${Math.min(idx * 0.06, 0.3)}s`,
@@ -321,35 +331,33 @@ export default function EntranceExamsGrid({
                   </span>
                 </div>
 
-                <h3 className="h5 fw-bold mb-1" style={{ color: '#0b2545' }}>
-                  {exam.title}
-                </h3>
-                <div className="small fw-semibold text-muted mb-2">{exam.fullName}</div>
+                <h3 className="h5 fw-bold mb-1 exam-title">{exam.title}</h3>
+                <div className="small fw-semibold mb-2 exam-subtitle">{exam.fullName}</div>
 
                 {showSyllabus && (
-                  <p className="small text-secondary mb-3">{exam.description}</p>
+                  <p className="small mb-3 exam-desc">{exam.description}</p>
                 )}
 
                 <div className="exam-schedule-box mb-3">
                   <div className="mb-1">
-                    <i className="bi bi-calendar-event me-1 text-primary"></i>
+                    <i className="bi bi-calendar-event me-1" style={{ color: '#60a5fa' }}></i>
                     <strong>Exam Date:</strong> {exam.examDate}
                   </div>
                   <div className={showSyllabus ? 'mb-1' : ''}>
-                    <i className="bi bi-hourglass-split me-1 text-warning"></i>
+                    <i className="bi bi-hourglass-split me-1" style={{ color: '#fbbf24' }}></i>
                     <strong>Deadline:</strong> {exam.deadline}
                   </div>
                   {showSyllabus && (
                     <div>
-                      <i className="bi bi-megaphone me-1 text-success"></i>
+                      <i className="bi bi-megaphone me-1" style={{ color: '#34d399' }}></i>
                       <strong>Result Date:</strong> {exam.resultDate}
                     </div>
                   )}
                 </div>
 
                 {showSyllabus ? (
-                  <div className="mb-3">
-                    <div className="small fw-bold mb-1" style={{ color: '#0b2545' }}>
+                  <div className="mb-3 exam-syllabus-wrap">
+                    <div className="small fw-bold mb-1 exam-syllabus-heading">
                       Syllabus Highlights:
                     </div>
                     <ul className="exam-syllabus-list">
@@ -359,9 +367,11 @@ export default function EntranceExamsGrid({
                     </ul>
                   </div>
                 ) : (
-                  <div className="small mb-3 text-secondary">
-                    <strong style={{ color: '#0b2545' }}>Top Institutes:</strong>{' '}
-                    {exam.topInstitutes}
+                  <div
+                    className="small mb-3 exam-syllabus-wrap"
+                    style={{ color: '#cbd5e1' }}
+                  >
+                    <strong className="text-white">Top Institutes:</strong> {exam.topInstitutes}
                   </div>
                 )}
 
@@ -397,7 +407,7 @@ export default function EntranceExamsGrid({
                 <h3 id="examUpdatesModalTitle" className="h5 fw-bold mb-1 text-white">
                   Get Brochure &amp; Updates - {modalExam.title}
                 </h3>
-                <p className="small mb-0" style={{ color: '#cbd5e1' }}>
+                <p className="small mb-0" style={{ color: '#dbeafe' }}>
                   Official exam schedule, syllabus alerts &amp; expert guidance directly to you
                 </p>
               </div>
@@ -526,8 +536,8 @@ export default function EntranceExamsGrid({
                 )}
               </button>
 
-              <div className="text-center mt-3 small text-muted">
-                <i className="bi bi-lock-fill text-warning me-1"></i>
+              <div className="text-center mt-3 small" style={{ color: '#94a3b8' }}>
+                <i className="bi bi-lock-fill me-1" style={{ color: '#fb923c' }}></i>
                 100% Privacy Guaranteed. We do not spam.
               </div>
             </form>

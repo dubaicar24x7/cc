@@ -1,24 +1,172 @@
 .glass-footer {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(238, 242, 255, 0.92) 100%
-  );
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-top: 1px solid rgba(255, 255, 255, 0.8);
+  position: relative;
+  overflow: hidden;
+  color: #f8fafc;
+  background:
+    radial-gradient(circle at 12% 15%, rgba(99, 102, 241, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 88% 20%, rgba(249, 115, 22, 0.18) 0%, transparent 42%),
+    radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.14) 0%, transparent 46%),
+    linear-gradient(180deg, #050814 0%, #090f20 55%, #040711 100%);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+/* Top Neon Accent Glow Strip */
+.glass-footer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #6366f1 25%, #38bdf8 50%, #f97316 75%, transparent 100%);
+  opacity: 0.85;
+}
+
+/* Subtle Coordinate Grid Overlay */
+.glass-footer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 85%);
+  pointer-events: none;
+}
+
+.footer-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.footer-brand-gradient {
+  background: linear-gradient(90deg, #818cf8 0%, #38bdf8 52%, #fb923c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.footer-heading {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  color: #f1f5f9;
+  margin-bottom: 1rem;
+}
+
+.footer-contact-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 13px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: #e2e8f0;
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 500;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.footer-contact-pill:hover {
+  color: #ffffff;
+  border-color: rgba(129, 140, 248, 0.5);
+  transform: translateX(4px);
+  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.22);
 }
 
 .footer-link {
-  color: #475569;
+  color: #94a3b8;
   text-decoration: none;
-  font-size: 0.92rem;
-  display: inline-block;
-  padding: 3px 0;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
   transition: color 0.2s ease, transform 0.2s ease;
 }
 
+.footer-link::before {
+  content: '›';
+  color: #6366f1;
+  font-weight: 800;
+  opacity: 0.6;
+  transition: transform 0.2s ease, opacity 0.2s ease, color 0.2s ease;
+}
+
 .footer-link:hover {
-  color: #6d4aff;
-  transform: translateX(3px);
+  color: #f8fafc;
+  transform: translateX(4px);
+}
+
+.footer-link:hover::before {
+  opacity: 1;
+  color: #fb923c;
+  transform: translateX(2px);
+}
+
+/* Dark Frosted Quick Desk Card */
+.footer-desk-box {
+  background: linear-gradient(
+    165deg,
+    rgba(22, 31, 56, 0.84) 0%,
+    rgba(12, 18, 36, 0.94) 100%
+  );
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.footer-btn-counseling {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #ec4899 100%);
+  color: #ffffff;
+  border: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 8px 22px rgba(99, 102, 241, 0.38);
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.footer-btn-counseling:hover {
+  color: #ffffff;
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.footer-btn-whatsapp {
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.footer-btn-whatsapp:hover {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  border-color: transparent;
+  transform: translateY(-2px);
+}
+
+.footer-divider {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.footer-security-pill {
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.76rem;
 }

@@ -125,33 +125,48 @@ const CATEGORY_TABS = [
   { key: 'Medical', label: 'Medical' },
 ];
 
-function buildLeaderboardList(colleges) {
-  if (!Array.isArray(colleges) || colleges.length === 0) {
-    return LEADERBOARD_SEED;
+function getShortMonogram(name = '') {
+  const parenMatch = name.match(/\(([^)]+)\)/);
+  if (parenMatch?.[1]) {
+    return parenMatch[1].trim().split(/\s+/).slice(0, 2).join('').slice(0, 4).toUpperCase();
   }
+  const words = name.replace(/[^a-zA-Z\s]/g, '').trim().split(/\s+/);
+  return words.slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || 'CLG';
+}
+
+function inferCategoryAndStream(collegeName = '', stream = '', fallbackSeed) {
+  const combined = `${collegeName} ${stream}`.toLowerCase();
+  if (combined.includes('iit') || combined.includes('eng') || combined.includes('b.tech')) {
+    return { category: 'Engineering', streamLabel: stream || 'B.Tech / Engineering' };
+  }
+  if (combined.includes('iim') || combined.includes('mba') || combined.includes('pgdm') || combined.includes('management')) {
+    return { category: 'Management', streamLabel: stream || 'MBA / PGDM' };
+  }
+  if (combined.includes('aiims') || combined.includes('med') || combined.includes('mbbs')) {
+    return { category: 'Medical', streamLabel: stream || 'MBBS / Medical' };
+  }
+  return { category: fallbackSeed.category, streamLabel: stream || fallbackSeed.streamLabel };
+}
+
+function buildLeaderboardList(colleges) {
+  if (!Array.isArray(colleges) || colleges.length === 0) return LEADERBOARD_SEED;
 
   return colleges.map((c, idx) => {
     const seed = LEADERBOARD_SEED[idx % LEADERBOARD_SEED.length];
-    const streamText = c.stream || seed.streamLabel;
-    let category = seed.category;
-    if (streamText.toLowerCase().includes('eng') || streamText.toLowerCase().includes('b.tech')) {
-      category = 'Engineering';
-    } else if (streamText.toLowerCase().includes('mba') || streamText.toLowerCase().includes('law')) {
-      category = 'Management';
-    } else if (streamText.toLowerCase().includes('med') || streamText.toLowerCase().includes('mbbs')) {
-      category = 'Medical';
-    }
-
+    const name = c.name || seed.name;
+    const { category, streamLabel } = inferCategoryAndStream(name, c.stream, seed);
     const numericScore = Number(c.nirfScore) || Number((92.5 - idx * 1.9).toFixed(2));
+
     return {
       id: c.id || `lb-${idx}`,
       rank: c.rank || idx + 1,
-      name: c.name || seed.name,
+      name,
+      monogram: getShortMonogram(name),
       city: c.city || seed.city,
       state: c.state || seed.state,
       type: c.type || seed.type,
       category,
-      streamLabel: streamText,
+      streamLabel,
       nirfScore: numericScore.toFixed(2),
       nirfPercent: Math.min(98, Math.max(65, Math.round(numericScore))),
       firstYearFees: c.annualFee || seed.firstYearFees,
@@ -162,9 +177,35 @@ function buildLeaderboardList(colleges) {
       placementRate: c.placementRate || seed.placementRate,
       accreditation: c.accreditation || seed.accreditation,
       scholarship: c.scholarship || seed.scholarship,
-      image: c.image || seed.image,
+      image: c.image || seed.image || '',
     };
   });
+}
+
+function getRankClass(rank) {
+  if (rank === 1) return 'rank-1';
+  if (rank === 2) return 'rank-2';
+  if (rank === 3) return 'rank-3';
+  return 'rank-other';
+}
+
+function CollegeAvatar({ item, brokenMap, onBroken }) {
+  const isBroken = Boolean(brokenMap[item.id]) || !item.image;
+  if (isBroken) {
+    return (
+      <span className="lb-monogram d-inline-flex align-items-center justify-content-center shadow-sm">
+        {item.monogram || getShortMonogram(item.name)}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={item.image}
+      alt={item.name}
+      className="lb-thumb"
+      onError={() => onBroken(item.id)}
+    />
+  );
 }
 
 export default function CollegeCompare({ colleges = [] }) {
@@ -172,6 +213,7 @@ export default function CollegeCompare({ colleges = [] }) {
   const [selectedIds, setSelectedIds] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [brochureCollege, setBrochureCollege] = useState(null);
+  const [brokenImages, setBrokenImages] = useState({});
 
   const list = useMemo(() => buildLeaderboardList(colleges), [colleges]);
 
@@ -180,93 +222,105 @@ export default function CollegeCompare({ colleges = [] }) {
     return list.filter((item) => item.category === activeCategory);
   }, [list, activeCategory]);
 
-  const comparedColleges = useMemo(() => {
-    return list.filter((item) => selectedIds.includes(item.id));
-  }, [list, selectedIds]);
+  const comparedColleges = useMemo(
+    () => selectedIds.map((id) => list.find((item) => item.id === id)).filter(Boolean),
+    [list, selectedIds]
+  );
 
   useEffect(() => {
     if (!isModalOpen) return;
-    function onKeyDown(e) {
-      if (e.key === 'Escape') setIsModalOpen(false);
-    }
+    const onKeyDown = (e) => e.key === 'Escape' && setIsModalOpen(false);
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isModalOpen]);
 
+  function markImageBroken(id) {
+    setBrokenImages((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  }
+
   function handleToggleCompare(id) {
     setSelectedIds((prev) => {
-      if (prev.includes(id)) {
-        return prev.filter((item) => item !== id);
-      }
+      if (prev.includes(id)) return prev.filter((item) => item !== id);
       if (prev.length >= 2) {
-        const next = [prev[1], id];
         setIsModalOpen(true);
-        return next;
+        return [prev[1], id];
       }
       const next = [...prev, id];
-      if (next.length === 2) {
-        setIsModalOpen(true);
-      }
+      if (next.length === 2) setIsModalOpen(true);
       return next;
     });
   }
 
-  function getRankBadgeClass(rank) {
-    if (rank === 1) return 'rank-medal-badge rank-medal-1';
-    if (rank === 2) return 'rank-medal-badge rank-medal-2';
-    if (rank === 3) return 'rank-medal-badge rank-medal-3';
-    return 'rank-medal-badge rank-medal-other';
+  function handleOpenModal() {
+    if (selectedIds.length === 0 && list.length >= 2) {
+      setSelectedIds([list[0].id, list[1].id]);
+    }
+    setIsModalOpen(true);
   }
 
-  const colA = comparedColleges[0] || list[0];
-  const colB = comparedColleges[1] || list[1] || list[0];
+  const colA = comparedColleges[0] || null;
+  const colB = comparedColleges[1] || list.find((item) => item.id !== colA?.id) || null;
+  const winNirfA = colA && colB && Number(colA.nirfScore) > Number(colB.nirfScore);
+  const winNirfB = colA && colB && Number(colB.nirfScore) > Number(colA.nirfScore);
 
   return (
-    <section id="compare" className="leaderboard-compare-section" data-anim="fade-up">
-      <div className="container-fluid">
-        <div className="leaderboard-glass-shell">
-          <div className="leaderboard-navy-header">
+    <section id="compare" className="lb-section m-0 p-0 my-2">
+      <div className="container-fluid m-0 p-0">
+        <div className="lb-glass-shell m-0">
+          {/* Header */}
+          <div className="lb-header text-white p-3 p-md-4">
             <div className="d-flex flex-wrap justify-content-between align-items-end gap-3">
               <div>
-                <span className="leaderboard-official-tag">Ministry of Education Official</span>
-                <h2 className="h4 fw-bold mb-1 text-white" data-anim="heading-down">
+                <span className="badge rounded-pill text-bg-danger fw-bold mb-2">
+                  Ministry of Education Official
+                </span>
+                <h2 className="h4 fw-bold mb-1 text-white">
                   NIRF 2026 India Rankings Leaderboard
                 </h2>
-                <p className="small text-light opacity-75 mb-0" data-anim="subtitle-up">
-                  Verified ranking metrics, scores, salary stats, and 1-click comparison
+                <p className="small text-white-50 mb-0">
+                  Verified ranking metrics, scores, salary stats, and 1-click comparison (select up to 2)
                 </p>
               </div>
 
               <div className="d-flex flex-wrap align-items-center gap-2">
-                {CATEGORY_TABS.map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setActiveCategory(tab.key)}
-                    className={`leaderboard-filter-btn ${activeCategory === tab.key ? 'active' : ''}`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+                <div className="lb-pill-bar rounded-pill p-1 d-flex flex-wrap gap-1" role="tablist">
+                  {CATEGORY_TABS.map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeCategory === tab.key}
+                      onClick={() => setActiveCategory(tab.key)}
+                      className={`btn btn-sm rounded-pill px-3 lb-tab border-0 ${
+                        activeCategory === tab.key ? 'active' : ''
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
 
                 {selectedIds.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setIsModalOpen(true)}
-                    className="btn btn-sm rounded-pill px-3 fw-bold"
-                    style={{ backgroundColor: '#f97316', color: '#ffffff' }}
+                    onClick={handleOpenModal}
+                    className="btn btn-sm btn-danger rounded-pill px-3 py-2 fw-bold"
                   >
                     <i className="bi bi-bar-chart-steps me-1"></i>
-                    Compare ({selectedIds.length})
+                    Compare ({selectedIds.length}/2)
                   </button>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="table-responsive">
-            <div style={{ minWidth: '960px' }}>
-              <div className="lb-grid-row leaderboard-col-head">
+          {/* Desktop Grid (lg and up) */}
+          <div className="d-none d-lg-block overflow-x-auto m-0 p-0">
+            <div style={{ minWidth: '980px' }}>
+              <div
+                className="lb-grid px-4 py-2 border-bottom fw-bold text-uppercase text-secondary"
+                style={{ fontSize: '0.68rem', letterSpacing: '0.06em', background: 'rgba(241, 245, 249, 0.8)' }}
+              >
                 <div>Rank</div>
                 <div>College &amp; Location</div>
                 <div>NIRF Score</div>
@@ -277,141 +331,237 @@ export default function CollegeCompare({ colleges = [] }) {
                 <div className="text-end">Action</div>
               </div>
 
-              <div>
-                {filteredList.map((item, idx) => {
-                  const isSelected = selectedIds.includes(item.id);
-                  return (
+              {filteredList.map((item, idx) => {
+                const isSelected = selectedIds.includes(item.id);
+                const displayRank = activeCategory === 'All' ? item.rank : idx + 1;
+
+                return (
+                  <div
+                    key={`d-${activeCategory}-${item.id}`}
+                    style={{ animationDelay: `${Math.min(idx * 0.05, 0.25)}s` }}
+                    className={`lb-grid px-4 py-3 lb-row-desktop mac-glide-in ${isSelected ? 'selected' : ''}`}
+                  >
+                    <div>
+                      <span
+                        className={`lb-rank rounded-3 d-inline-flex align-items-center justify-content-center fw-bold ${getRankClass(
+                          displayRank
+                        )}`}
+                      >
+                        {displayRank <= 3 ? <i className="bi bi-award-fill"></i> : `#${displayRank}`}
+                      </span>
+                    </div>
+
+                    <div className="d-flex align-items-center gap-3 overflow-hidden pe-2">
+                      <CollegeAvatar item={item} brokenMap={brokenImages} onBroken={markImageBroken} />
+                      <div className="overflow-hidden">
+                        <Link
+                          href={`/colleges/${item.id}`}
+                          className="fw-semibold text-decoration-none text-dark d-block text-truncate small"
+                          title={item.name}
+                        >
+                          {item.name}
+                        </Link>
+                        <div className="d-flex align-items-center gap-2 text-muted mt-1" style={{ fontSize: '0.72rem' }}>
+                          <span className="text-truncate" title={`${item.city}, ${item.state}`}>
+                            <i className="bi bi-geo-alt-fill text-danger me-1"></i>
+                            {item.city}, {item.state}
+                          </span>
+                          <span>•</span>
+                          <span className="fw-semibold text-primary flex-shrink-0">{item.type}</span>
+                          <span className="badge rounded-pill bg-primary-subtle text-primary flex-shrink-0">
+                            {item.streamLabel}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="small fw-bold text-dark">
+                        {item.nirfScore} <span className="text-muted fw-normal" style={{ fontSize: '0.7rem' }}>/ 100</span>
+                      </div>
+                      <div className="lb-progress rounded-pill overflow-hidden mt-1">
+                        <div className="lb-progress-bar" style={{ width: `${item.nirfPercent}%` }}></div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="small fw-bold text-dark">{item.firstYearFees}</div>
+                      <div className="text-muted" style={{ fontSize: '0.7rem' }}>{item.totalFeesSub}</div>
+                    </div>
+
+                    <div>
+                      <span className="badge rounded-2 bg-success-subtle text-success border border-success-subtle px-2 py-2 fw-bold">
+                        {item.highestPackage}
+                      </span>
+                    </div>
+
+                    <div>
+                      <div className="small fw-bold text-primary">{item.avgPackage}</div>
+                      <div className="text-muted" style={{ fontSize: '0.7rem' }}>Median: {item.medianPackage}</div>
+                    </div>
+
+                    <div>
+                      <span className="badge rounded-2 bg-success-subtle text-success border border-success-subtle px-2 py-1 fw-bold">
+                        {item.placementRate}
+                      </span>
+                    </div>
+
+                    <div className="d-flex align-items-center justify-content-end gap-2">
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => handleToggleCompare(item.id)}
+                        className={`btn btn-sm fw-semibold ${
+                          isSelected ? 'btn-primary' : 'btn-outline-primary'
+                        }`}
+                        style={{ fontSize: '0.74rem' }}
+                      >
+                        <i className={`bi ${isSelected ? 'bi-check2-square' : 'bi-plus-lg'} me-1`}></i>
+                        {isSelected ? 'Selected' : 'Compare'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setBrochureCollege(item)}
+                        className="btn btn-sm btn-outline-danger fw-semibold"
+                        style={{ fontSize: '0.74rem' }}
+                      >
+                        Brochure
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Pro Mobile Glass Cards (below lg, zero extra outer margin) */}
+          <div className="d-lg-none m-0 p-2">
+            <div className="row g-2 m-0">
+              {filteredList.map((item, idx) => {
+                const isSelected = selectedIds.includes(item.id);
+                const displayRank = activeCategory === 'All' ? item.rank : idx + 1;
+
+                return (
+                  <div key={`m-${activeCategory}-${item.id}`} className="col-12 col-md-6 p-1">
                     <div
-                      key={`${activeCategory}-${item.id}`}
-                      className="lb-grid-row leaderboard-row-card"
-                      style={{ animationDelay: `${Math.min(idx * 0.05, 0.25)}s` }}
+                      style={{ animationDelay: `${Math.min(idx * 0.06, 0.28)}s` }}
+                      className={`lb-mobile-card mac-glide-in p-3 h-100 d-flex flex-column justify-content-between ${
+                        isSelected ? 'selected' : ''
+                      }`}
                     >
                       <div>
-                        <span className={getRankBadgeClass(item.rank)}>
-                          {item.rank <= 3 ? (
-                            <i className="bi bi-award-fill"></i>
-                          ) : (
-                            `#${item.rank}`
-                          )}
-                        </span>
-                      </div>
-
-                      <div className="lb-college-col d-flex align-items-center gap-3 min-w-0">
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="leaderboard-thumb"
-                          loading="lazy"
-                        />
-                        <div className="min-w-0">
-                          <Link
-                            href={`/colleges/${item.id}`}
-                            className="fw-bold text-decoration-none d-block text-truncate"
-                            style={{ color: '#0b2545', fontSize: '0.9rem' }}
-                          >
-                            {item.name}
-                          </Link>
-                          <div className="small text-muted" style={{ fontSize: '0.74rem' }}>
-                            <i className="bi bi-geo-alt-fill text-danger me-1"></i>
-                            {item.city}, {item.state} •{' '}
-                            <span className="fw-semibold" style={{ color: '#2563eb' }}>
-                              {item.type}
+                        <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
+                          <div className="d-flex align-items-start gap-2 min-w-0">
+                            <span
+                              className={`lb-rank rounded-3 d-inline-flex align-items-center justify-content-center fw-bold ${getRankClass(
+                                displayRank
+                              )}`}
+                            >
+                              {displayRank <= 3 ? <i className="bi bi-award-fill"></i> : `#${displayRank}`}
                             </span>
+
+                            <CollegeAvatar item={item} brokenMap={brokenImages} onBroken={markImageBroken} />
+
+                            <div className="min-w-0">
+                              <Link
+                                href={`/colleges/${item.id}`}
+                                className="fw-bold text-decoration-none text-dark small d-block lh-sm"
+                              >
+                                {item.name}
+                              </Link>
+                              <div className="text-muted mt-1" style={{ fontSize: '0.72rem' }}>
+                                <i className="bi bi-geo-alt-fill text-danger me-1"></i>
+                                {item.city}, {item.state}
+                              </div>
+                            </div>
+                          </div>
+
+                          <span className="badge rounded-pill bg-primary-subtle text-primary flex-shrink-0">
+                            {item.streamLabel}
+                          </span>
+                        </div>
+
+                        <div className="lb-metric-strip p-2 mb-3">
+                          <div className="row g-2 small">
+                            <div className="col-6">
+                              <div className="text-muted" style={{ fontSize: '0.68rem' }}>NIRF Score</div>
+                              <div className="fw-bold text-dark">
+                                {item.nirfScore} <span className="text-muted fw-normal">/ 100</span>
+                              </div>
+                              <div className="lb-progress rounded-pill overflow-hidden mt-1">
+                                <div className="lb-progress-bar" style={{ width: `${item.nirfPercent}%` }}></div>
+                              </div>
+                            </div>
+
+                            <div className="col-6">
+                              <div className="text-muted" style={{ fontSize: '0.68rem' }}>1st Year Fees</div>
+                              <div className="fw-bold text-dark">{item.firstYearFees}</div>
+                              <div className="text-muted" style={{ fontSize: '0.66rem' }}>{item.totalFeesSub}</div>
+                            </div>
+
+                            <div className="col-6 pt-1 border-top border-light-subtle">
+                              <div className="text-muted" style={{ fontSize: '0.68rem' }}>Highest CTC</div>
+                              <div className="fw-bold text-success mt-0">{item.highestPackage}</div>
+                            </div>
+
+                            <div className="col-6 pt-1 border-top border-light-subtle">
+                              <div className="text-muted" style={{ fontSize: '0.68rem' }}>Avg Package</div>
+                              <div className="fw-bold text-primary">
+                                {item.avgPackage}{' '}
+                                <span className="badge bg-success-subtle text-success ms-1">{item.placementRate}</span>
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>
 
-                      <div>
-                        <div className="small fw-bold" style={{ color: '#0b2545' }}>
-                          {item.nirfScore}{' '}
-                          <span className="text-muted fw-normal" style={{ fontSize: '0.72rem' }}>
-                            / 100
-                          </span>
-                        </div>
-                        <div className="nirf-progress-track">
-                          <div
-                            className="nirf-progress-fill"
-                            style={{ width: `${item.nirfPercent}%` }}
-                          ></div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="small fw-bold" style={{ color: '#0b2545' }}>
-                          {item.firstYearFees}
-                        </div>
-                        <div className="text-muted" style={{ fontSize: '0.7rem' }}>
-                          {item.totalFeesSub}
-                        </div>
-                      </div>
-
-                      <div>
-                        <span className="ctc-highlight-chip">{item.highestPackage}</span>
-                      </div>
-
-                      <div>
-                        <div className="small fw-bold" style={{ color: '#1d4ed8' }}>
-                          {item.avgPackage}
-                        </div>
-                        <div className="text-muted" style={{ fontSize: '0.7rem' }}>
-                          Median: {item.medianPackage}
-                        </div>
-                      </div>
-
-                      <div>
-                        <span className="placement-rate-pill">{item.placementRate}</span>
-                      </div>
-
-                      <div className="leaderboard-action-cell">
-                        <label
-                          className="form-check small mb-0 d-inline-flex align-items-center gap-1"
-                          style={{ cursor: 'pointer' }}
+                      <div className="d-flex gap-2">
+                        <button
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => handleToggleCompare(item.id)}
+                          className={`btn btn-sm flex-fill fw-semibold ${
+                            isSelected ? 'btn-primary' : 'btn-outline-primary'
+                          }`}
                         >
-                          <input
-                            type="checkbox"
-                            className="form-check-input mt-0"
-                            checked={isSelected}
-                            onChange={() => handleToggleCompare(item.id)}
-                          />
-                          <span className="text-secondary fw-semibold" style={{ fontSize: '0.75rem' }}>
-                            Compare
-                          </span>
-                        </label>
+                          <i className={`bi ${isSelected ? 'bi-check2-circle' : 'bi-plus-lg'} me-1`}></i>
+                          {isSelected ? 'Selected' : 'Compare'}
+                        </button>
 
                         <button
                           type="button"
                           onClick={() => setBrochureCollege(item)}
-                          className="leaderboard-brochure-btn"
+                          className="btn btn-sm btn-outline-danger px-3 fw-semibold"
                         >
                           Brochure
                         </button>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
       </div>
 
+      {/* Comparison Modal */}
       {isModalOpen && colA && colB && (
         <div
-          className="compare-modal-backdrop"
+          className="lb-modal-backdrop d-flex align-items-center justify-content-center p-2 p-md-3"
           role="dialog"
           aria-modal="true"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsModalOpen(false);
-          }}
+          onClick={(e) => e.target === e.currentTarget && setIsModalOpen(false)}
         >
-          <div className="compare-modal-card">
-            <div className="compare-modal-top d-flex justify-content-between align-items-center gap-3">
+          <div className="lb-modal-card w-100 rounded-4 overflow-y-auto">
+            <div className="lb-header text-white p-3 p-md-4 d-flex justify-content-between align-items-center gap-2">
               <div>
                 <h5 className="fw-bold mb-0 text-white">
                   <i className="bi bi-bar-chart-steps text-warning me-2"></i>
                   Side-by-Side College Comparison
                 </h5>
-                <small className="text-light opacity-75">
+                <small className="text-white-50">
                   Comparing rankings, fees, highest &amp; average packages, and placement stats
                 </small>
               </div>
@@ -419,40 +569,42 @@ export default function CollegeCompare({ colleges = [] }) {
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="btn btn-sm btn-outline-light rounded-circle"
-                aria-label="Close comparison modal"
+                aria-label="Close modal"
               >
                 <i className="bi bi-x-lg"></i>
               </button>
             </div>
 
-            <div className="p-4">
-              <div className="table-responsive rounded-3 border">
+            <div className="p-3 p-md-4">
+              {selectedIds.length < 2 && (
+                <div className="alert alert-info py-2 px-3 small mb-3 rounded-3">
+                  Showing <strong>{colA.name}</strong> vs <strong>{colB.name}</strong>. Select another college to customize both columns.
+                </div>
+              )}
+
+              <div className="table-responsive rounded-3 border bg-white">
                 <table className="table table-bordered align-middle mb-0 small">
                   <thead className="table-light">
                     <tr>
-                      <th style={{ width: '26%', color: '#0b2545' }}>Metric</th>
-                      <th style={{ width: '37%', color: '#1d4ed8' }}>{colA.name}</th>
-                      <th style={{ width: '37%', color: '#ea580c' }}>{colB.name}</th>
+                      <th style={{ width: '24%' }}>Metric</th>
+                      <th style={{ width: '38%' }} className="text-primary">{colA.name}</th>
+                      <th style={{ width: '38%' }} className="text-danger">{colB.name}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td className="fw-bold text-secondary">NIRF Rank &amp; Score</td>
-                      <td className="fw-bold">
+                      <td className={winNirfA ? 'table-success fw-bold' : 'fw-bold'}>
                         #{colA.rank} ({colA.nirfScore}/100)
                       </td>
-                      <td className="fw-bold">
+                      <td className={winNirfB ? 'table-success fw-bold' : 'fw-bold'}>
                         #{colB.rank} ({colB.nirfScore}/100)
                       </td>
                     </tr>
                     <tr>
                       <td className="fw-bold text-secondary">Location</td>
-                      <td>
-                        {colA.city}, {colA.state}
-                      </td>
-                      <td>
-                        {colB.city}, {colB.state}
-                      </td>
+                      <td>{colA.city}, {colA.state}</td>
+                      <td>{colB.city}, {colB.state}</td>
                     </tr>
                     <tr>
                       <td className="fw-bold text-secondary">1st Year Fees</td>
@@ -461,12 +613,8 @@ export default function CollegeCompare({ colleges = [] }) {
                     </tr>
                     <tr>
                       <td className="fw-bold text-secondary">Highest CTC</td>
-                      <td>
-                        <span className="ctc-highlight-chip">{colA.highestPackage}</span>
-                      </td>
-                      <td>
-                        <span className="ctc-highlight-chip">{colB.highestPackage}</span>
-                      </td>
+                      <td><span className="badge bg-success-subtle text-success">{colA.highestPackage}</span></td>
+                      <td><span className="badge bg-success-subtle text-success">{colB.highestPackage}</span></td>
                     </tr>
                     <tr>
                       <td className="fw-bold text-secondary">Average Package</td>
@@ -475,12 +623,8 @@ export default function CollegeCompare({ colleges = [] }) {
                     </tr>
                     <tr>
                       <td className="fw-bold text-secondary">Placement Rate</td>
-                      <td>
-                        <span className="placement-rate-pill">{colA.placementRate}</span>
-                      </td>
-                      <td>
-                        <span className="placement-rate-pill">{colB.placementRate}</span>
-                      </td>
+                      <td><span className="badge bg-success-subtle text-success">{colA.placementRate}</span></td>
+                      <td><span className="badge bg-success-subtle text-success">{colB.placementRate}</span></td>
                     </tr>
                     <tr>
                       <td className="fw-bold text-secondary">Scholarship / Aid</td>
@@ -493,8 +637,7 @@ export default function CollegeCompare({ colleges = [] }) {
                         <Link
                           href="/counseling"
                           onClick={() => setIsModalOpen(false)}
-                          className="btn btn-sm fw-bold text-white rounded-pill px-3"
-                          style={{ backgroundColor: '#1d4ed8' }}
+                          className="btn btn-sm btn-primary fw-bold rounded-pill px-3"
                         >
                           Apply Now
                         </Link>
@@ -503,8 +646,7 @@ export default function CollegeCompare({ colleges = [] }) {
                         <Link
                           href="/counseling"
                           onClick={() => setIsModalOpen(false)}
-                          className="btn btn-sm fw-bold text-white rounded-pill px-3"
-                          style={{ backgroundColor: '#f97316' }}
+                          className="btn btn-sm btn-danger fw-bold rounded-pill px-3"
                         >
                           Apply Now
                         </Link>
@@ -517,16 +659,18 @@ export default function CollegeCompare({ colleges = [] }) {
               <div className="d-flex justify-content-end gap-2 mt-3">
                 <button
                   type="button"
-                  onClick={() => setSelectedIds([])}
-                  className="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                  onClick={() => {
+                    setSelectedIds([]);
+                    setIsModalOpen(false);
+                  }}
+                  className="btn btn-sm btn-outline-danger rounded-pill px-3"
                 >
-                  Clear Selection
+                  Clear &amp; Close
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="btn btn-sm fw-bold text-white rounded-pill px-4"
-                  style={{ backgroundColor: '#0b2545' }}
+                  className="btn btn-sm btn-primary fw-bold rounded-pill px-4"
                 >
                   Done
                 </button>
@@ -536,10 +680,7 @@ export default function CollegeCompare({ colleges = [] }) {
         </div>
       )}
 
-      <BrochureModal
-        college={brochureCollege}
-        onClose={() => setBrochureCollege(null)}
-      />
+      <BrochureModal college={brochureCollege} onClose={() => setBrochureCollege(null)} />
     </section>
   );
 }

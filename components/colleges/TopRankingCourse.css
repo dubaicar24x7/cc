@@ -1,36 +1,57 @@
 .ranked-colleges-section {
   position: relative;
-  padding: 68px 0;
+  padding: 76px 0;
+  color: #f8fafc;
   background:
-    radial-gradient(circle at 10% 15%, rgba(67, 56, 202, 0.08) 0%, transparent 40%),
-    radial-gradient(circle at 92% 85%, rgba(249, 115, 22, 0.1) 0%, transparent 42%);
+    radial-gradient(circle at 12% 16%, rgba(99, 102, 241, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(249, 115, 22, 0.2) 0%, transparent 44%),
+    radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.12) 0%, transparent 50%),
+    linear-gradient(180deg, #050814 0%, #0a1022 52%, #060b19 100%);
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  overflow: hidden;
+}
+
+/* Subtle Grid Texture */
+.ranked-colleges-section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  background-size: 38px 38px;
+  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 85%);
+  pointer-events: none;
 }
 
 .ranked-section-bar {
   border-left: 4px solid #f97316;
-  padding-left: 12px;
+  padding-left: 14px;
 }
 
 .ranked-nav-btn {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #0b2545;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(11, 37, 69, 0.06);
-  transition: all 0.2s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  transition: all 0.22s ease;
 }
 
 .ranked-nav-btn:hover {
-  background: #0b2545;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
   color: #ffffff;
-  border-color: #0b2545;
-  transform: translateY(-1px);
+  border-color: transparent;
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 10px 22px rgba(249, 115, 22, 0.38);
 }
 
 .ranked-filter-strip {
@@ -47,39 +68,49 @@
 }
 
 .ranked-stream-pill {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(10px);
-  border: 1px solid #dbeafe;
-  color: #0b2545;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #cbd5e1;
   font-size: 0.82rem;
   font-weight: 600;
-  padding: 7px 15px;
+  padding: 8px 16px;
   border-radius: 999px;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all 0.2s ease;
+  transition: all 0.22s ease;
 }
 
 .ranked-stream-pill:hover {
-  border-color: #f97316;
-  color: #ea580c;
+  border-color: rgba(251, 146, 60, 0.6);
+  color: #ffffff;
+  background: rgba(30, 41, 59, 0.9);
   transform: translateY(-1px);
 }
 
 .ranked-stream-pill.active {
-  background: linear-gradient(135deg, #0b2545 0%, #1e3a8a 100%);
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #f97316 100%);
   color: #ffffff;
   border-color: transparent;
-  box-shadow: 0 8px 18px rgba(11, 37, 69, 0.18);
+  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.35);
 }
 
+/* Draggable Viewport */
 .ranked-carousel-viewport {
   display: flex;
-  gap: 18px;
+  gap: 20px;
   overflow-x: auto;
   scroll-behavior: smooth;
   scrollbar-width: none;
-  padding: 6px 2px 14px;
+  padding: 10px 4px 18px;
+  cursor: grab;
+  user-select: none;
+}
+
+.ranked-carousel-viewport.is-dragging {
+  cursor: grabbing;
+  scroll-behavior: auto;
 }
 
 .ranked-carousel-viewport::-webkit-scrollbar {
@@ -97,75 +128,129 @@
   }
 }
 
+/* Interactive 3D Dark Glass Card */
 .ranked-college-card {
-  width: 318px;
-  min-width: 318px;
+  --mx: 50%;
+  --my: 50%;
+  --rx: 0deg;
+  --ry: 0deg;
+
+  position: relative;
+  width: 324px;
+  min-width: 324px;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(11, 37, 69, 0.1);
-  border-radius: 16px;
+  background: linear-gradient(
+    165deg,
+    rgba(22, 32, 58, 0.88) 0%,
+    rgba(12, 18, 36, 0.94) 60%,
+    rgba(9, 14, 28, 0.98) 100%
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 18px;
   overflow: hidden;
-  box-shadow: 0 10px 26px rgba(11, 37, 69, 0.06);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   animation: rankedCardReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-  transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.18s ease-out, box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+/* Cursor-Following Spotlight Layer */
+.ranked-college-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    260px circle at var(--mx) var(--my),
+    var(--card-glow, rgba(96, 165, 250, 0.22)),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ranked-college-card:hover::before {
+  opacity: 1;
 }
 
 .ranked-college-card:hover {
-  transform: translateY(-6px);
-  border-color: rgba(249, 115, 22, 0.45);
-  box-shadow: 0 18px 36px rgba(11, 37, 69, 0.12);
+  border-color: rgba(251, 146, 60, 0.55);
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.68),
+    0 0 28px var(--card-glow, rgba(59, 130, 246, 0.25));
 }
 
 .ranked-media-box {
   position: relative;
-  height: 154px;
+  height: 158px;
   overflow: hidden;
-  background: var(--card-grad, linear-gradient(135deg, #0b2545 0%, #2563eb 100%));
+  background: var(--card-grad, linear-gradient(135deg, #1d4ed8 0%, #0ea5e9 100%));
+}
+
+.ranked-media-box::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 11, 25, 0.12) 0%, rgba(12, 18, 36, 0.85) 100%);
+  pointer-events: none;
 }
 
 .ranked-media-box img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.4s ease;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ranked-college-card:hover .ranked-media-box img {
-  transform: scale(1.05);
+  transform: scale(1.08);
 }
 
 .ranked-nirf-badge {
   position: absolute;
   top: 10px;
   left: 10px;
-  background: rgba(11, 37, 69, 0.88);
+  z-index: 1;
+  background: rgba(6, 11, 25, 0.86);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(250, 204, 21, 0.45);
   color: #facc15;
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.71rem;
+  font-weight: 800;
   padding: 4px 10px;
-  border-radius: 6px;
-  letter-spacing: 0.3px;
+  border-radius: 7px;
+  letter-spacing: 0.4px;
 }
 
 .ranked-pkg-chip {
   position: absolute;
   bottom: 10px;
   right: 10px;
+  z-index: 1;
   background: linear-gradient(135deg, #f97316 0%, #eab308 100%);
-  color: #ffffff;
+  color: #090d16;
   font-size: 0.74rem;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 7px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
 }
 
 .ranked-rating-strip {
-  background: linear-gradient(135deg, rgba(238, 242, 255, 0.85) 0%, rgba(255, 247, 237, 0.85) 100%);
-  border: 1px solid rgba(11, 37, 69, 0.08);
+  background: linear-gradient(
+    135deg,
+    rgba(30, 41, 59, 0.75) 0%,
+    rgba(15, 23, 42, 0.9) 100%
+  );
+  border: 1px solid rgba(148, 163, 184, 0.18);
   border-radius: 10px;
   padding: 8px 10px;
   display: flex;
@@ -175,12 +260,13 @@
 }
 
 .ranked-score-box {
-  background: #16a34a;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 3px 7px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 3px 8px;
   border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
 }
 
 .ranked-metrics-grid {
@@ -188,57 +274,74 @@
   grid-template-columns: 1fr 1fr;
   gap: 10px 12px;
   padding: 10px 0;
-  border-top: 1px dashed #e2e8f0;
-  border-bottom: 1px dashed #e2e8f0;
+  border-top: 1px dashed rgba(148, 163, 184, 0.2);
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.2);
 }
 
 .ranked-metric-label {
-  font-size: 0.65rem;
+  font-size: 0.64rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: #64748b;
-  letter-spacing: 0.3px;
+  color: #94a3b8;
+  letter-spacing: 0.4px;
 }
 
 .ranked-metric-val {
   font-size: 0.86rem;
   font-weight: 700;
-  color: #0b2545;
+  color: #f8fafc;
+}
+
+.ranked-compare-check {
+  background-color: rgba(15, 23, 42, 0.9);
+  border-color: rgba(148, 163, 184, 0.35);
+  cursor: pointer;
+}
+
+.ranked-compare-check:checked {
+  background-color: #f97316;
+  border-color: #f97316;
 }
 
 .ranked-btn-brochure {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  position: relative;
+  z-index: 3;
+  background: rgba(30, 41, 59, 0.85);
+  color: #93c5fd;
+  border: 1px solid rgba(96, 165, 250, 0.35);
   font-size: 0.8rem;
   font-weight: 700;
-  border-radius: 8px;
+  border-radius: 9px;
   padding: 8px 10px;
   text-align: center;
   transition: all 0.2s ease;
 }
 
 .ranked-btn-brochure:hover {
-  background: #dbeafe;
-  color: #1e40af;
+  background: rgba(37, 99, 235, 0.24);
+  border-color: #60a5fa;
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 
 .ranked-btn-details {
+  position: relative;
+  z-index: 3;
   background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
   color: #ffffff;
   border: none;
   font-size: 0.8rem;
   font-weight: 700;
-  border-radius: 8px;
+  border-radius: 9px;
   padding: 8px 10px;
   text-decoration: none;
   text-align: center;
-  box-shadow: 0 6px 14px rgba(249, 115, 22, 0.24);
+  box-shadow: 0 8px 18px rgba(249, 115, 22, 0.32);
   transition: all 0.2s ease;
 }
 
 .ranked-btn-details:hover {
   color: #ffffff;
-  filter: brightness(1.05);
+  filter: brightness(1.08);
   transform: translateY(-1px);
 }

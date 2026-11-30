@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -10,55 +11,39 @@ const HELPDESK_CARDS = [
     subtitle: 'Response within 15–30 minutes during counseling hours',
     badge: 'Fast Reply',
     icon: 'bi-telephone-outbound-fill',
-    accent: '#2563eb',
-    tint: 'rgba(239, 246, 255, 0.72)',
-    border: '#bfdbfe',
-    shadow: 'rgba(37, 99, 235, 0.16)',
-    grad: 'linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%)',
-    badgeBg: '#dbeafe',
-    badgeColor: '#1d4ed8',
+    tile: 'border-primary',
+    iconBg: 'bg-primary',
+    badgeBg: 'bg-primary-subtle text-primary-emphasis',
   },
   {
-    id: 'fees-scholarships',
+    id: 'fees',
     title: 'Fees, Loans & Scholarships',
     subtitle: 'Transparent tuition breakdown, merit aid & education loan help',
     badge: 'Zero Hidden Cost',
     icon: 'bi-wallet2',
-    accent: '#f97316',
-    tint: 'rgba(255, 247, 237, 0.74)',
-    border: '#fed7aa',
-    shadow: 'rgba(249, 115, 22, 0.16)',
-    grad: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
-    badgeBg: '#ffedd5',
-    badgeColor: '#c2410c',
+    tile: 'border-warning',
+    iconBg: 'bg-warning',
+    badgeBg: 'bg-warning-subtle text-warning-emphasis',
   },
   {
-    id: 'choice-filling',
+    id: 'choice',
     title: 'Counseling & Choice Filling',
     subtitle: 'Round-wise preference order for Engineering, Medical, MBA & Law',
     badge: 'Expert Mentors',
     icon: 'bi-mortarboard-fill',
-    accent: '#059669',
-    tint: 'rgba(236, 253, 245, 0.74)',
-    border: '#a7f3d0',
-    shadow: 'rgba(5, 150, 105, 0.16)',
-    grad: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
-    badgeBg: '#d1fae5',
-    badgeColor: '#047857',
+    tile: 'border-success',
+    iconBg: 'bg-success',
+    badgeBg: 'bg-success-subtle text-success-emphasis',
   },
   {
-    id: 'forms-docs',
+    id: 'documents',
     title: 'Application & Document Checklist',
     subtitle: 'Avoid form rejections with verified eligibility & category guides',
     badge: 'Verified Guide',
     icon: 'bi-file-earmark-check-fill',
-    accent: '#7c3aed',
-    tint: 'rgba(245, 243, 255, 0.74)',
-    border: '#ddd6fe',
-    shadow: 'rgba(124, 58, 237, 0.16)',
-    grad: 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)',
-    badgeBg: '#ede9fe',
-    badgeColor: '#6d28d9',
+    tile: 'border-primary',
+    iconBg: 'bg-primary',
+    badgeBg: 'bg-primary-subtle text-primary-emphasis',
   },
 ];
 
@@ -88,12 +73,13 @@ export default function LeadHelpdesk() {
     if (!formData.studentName.trim() || !formData.phone.trim()) {
       setStatusMessage({
         type: 'danger',
-        text: 'Please enter your name and phone number so our counselor can reach you.',
+        text: 'Please enter your name and phone number.',
       });
       return;
     }
 
     setSubmitting(true);
+
     try {
       await submitAdmissionLead({
         ...formData,
@@ -104,12 +90,14 @@ export default function LeadHelpdesk() {
         type: 'success',
         text: 'Thank you! Your inquiry has been received. Our admission counselor will call you shortly.',
       });
+
       setFormData(INITIAL_FORM);
     } catch {
       setStatusMessage({
         type: 'warning',
         text: 'Inquiry recorded locally. Connect Firebase Realtime Database to sync leads to Admin.',
       });
+
       setFormData(INITIAL_FORM);
     } finally {
       setSubmitting(false);
@@ -117,93 +105,104 @@ export default function LeadHelpdesk() {
   };
 
   return (
-    <section id="helpdesk" className="helpdesk-vibrant-section" data-anim="fade-up">
+    <section id="helpdesk" className="helpdesk-section py-5">
       <div className="container">
-        <div className="text-center mx-auto mb-5" style={{ maxWidth: '680px' }}>
-          <span className="helpdesk-pill-badge mb-2">
-            <i className="bi bi-headset" style={{ color: '#f97316' }}></i>
-            2026–27 Admission Helpdesk &amp; Callback Request
+
+        {/* Section Heading */}
+        <div className="text-center mb-4 mx-auto" style={{ maxWidth: 680 }}>
+          <span className="badge rounded-pill bg-primary-subtle text-primary px-3 py-2 mb-2">
+            <i className="bi bi-headset me-1" />
+            2026–27 Admission Helpdesk
           </span>
-          <h2 className="h2 fw-bold mb-2" style={{ color: '#0b2545' }} data-anim="heading-down">
-            Need Help Choosing the{' '}
-            <span className="helpdesk-title-gradient">Right College &amp; Course?</span>
+
+          <h2 className="fw-bold mb-2 helpdesk-title">
+            Need Help Choosing the
+            <span className="text-primary"> Right College & Course?</span>
           </h2>
-          <p className="text-muted small mb-0" data-anim="subtitle-up">
-            Share your target stream, exam score, or fee/scholarship questions—our counselors will
-            guide you step by step.
+
+          <p className="text-secondary small mb-0">
+            Share your target stream, exam score, or fee/scholarship questions.
+            Our counselors will guide you step by step.
           </p>
         </div>
 
-        <div className="row g-4 align-items-stretch">
+        {/* Main Layout */}
+        <div className="row g-3 g-lg-4 align-items-start">
+
+          {/* Left Feature Cards */}
           <div className="col-lg-5">
-            <div className="d-flex flex-column gap-4 h-100 justify-content-between">
-              {HELPDESK_CARDS.map((card, idx) => (
+            <div className="d-flex flex-column gap-3">
+
+              {HELPDESK_CARDS.map((card) => (
                 <div
                   key={card.id}
-                  className="helpdesk-info-tile"
-                  style={{
-                    '--tile-accent': card.accent,
-                    '--tile-tint': card.tint,
-                    '--tile-border': card.border,
-                    '--tile-shadow': card.shadow,
-                    '--tile-grad': card.grad,
-                    animationDelay: `${idx * 0.08}s`,
-                  }}
+                  className={`card border-0 border-start border-4 ${card.tile} shadow-sm rounded-4 helpdesk-tile`}
                 >
-                  <div className="d-flex align-items-start gap-3">
-                    <div className="helpdesk-tile-icon">
-                      <i className={`bi ${card.icon}`}></i>
-                    </div>
-                    <div className="flex-grow-1">
-                      <div className="d-flex justify-content-between align-items-center gap-2 mb-1">
-                        <h3 className="h6 fw-bold mb-0" style={{ color: '#0b2545' }}>
-                          {card.title}
-                        </h3>
-                        <span
-                          className="badge rounded-pill"
-                          style={{
-                            backgroundColor: card.badgeBg,
-                            color: card.badgeColor,
-                            fontSize: '0.68rem',
-                          }}
-                        >
-                          {card.badge}
-                        </span>
+                  <div className="card-body p-3">
+                    <div className="d-flex align-items-center gap-3">
+
+                      <div
+                        className={`helpdesk-icon ${card.iconBg}`}
+                      >
+                        <i className={`bi ${card.icon}`} />
                       </div>
-                      <p className="small text-muted mb-0">{card.subtitle}</p>
+
+                      <div className="flex-grow-1 min-w-0">
+                        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                          <h6 className="fw-bold mb-0 text-dark">
+                            {card.title}
+                          </h6>
+
+                          <span className={`badge rounded-pill ${card.badgeBg}`}>
+                            {card.badge}
+                          </span>
+                        </div>
+
+                        <p className="small text-secondary mb-0">
+                          {card.subtitle}
+                        </p>
+                      </div>
+
                     </div>
                   </div>
                 </div>
               ))}
+
             </div>
           </div>
 
+          {/* Right Form */}
           <div className="col-lg-7">
-            <div className="helpdesk-glass-card overflow-hidden h-100 d-flex flex-column">
-              <div className="helpdesk-form-header">
-                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div className="card border-0 rounded-4 shadow-sm overflow-hidden">
+
+              {/* Form Header */}
+              <div className="helpdesk-form-header p-3 p-md-4">
+                <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+
                   <div>
-                    <h3 className="h5 fw-bold mb-1 text-white">
+                    <h4 className="fw-bold text-white mb-1 fs-5">
                       Request Free Admission Counseling
-                    </h3>
-                    <p className="small mb-0" style={{ color: '#dbeafe' }}>
-                      Direct support for cutoffs, fee structure, scholarships &amp; seat allotment.
+                    </h4>
+
+                    <p className="text-white-50 small mb-0">
+                      Direct support for cutoffs, fees, scholarships & seat allotment.
                     </p>
                   </div>
-                  <span
-                    className="badge rounded-pill px-3 py-2"
-                    style={{ backgroundColor: 'rgba(234, 179, 8, 0.22)', color: '#fde047' }}
-                  >
-                    <i className="bi bi-shield-check me-1"></i>
+
+                  <span className="badge rounded-pill bg-warning text-dark px-3 py-2">
+                    <i className="bi bi-shield-check me-1" />
                     100% Free Guidance
                   </span>
+
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="p-4 p-md-4 flex-grow-1 d-flex flex-column">
+              {/* Form Body */}
+              <form onSubmit={handleSubmit} className="p-3 p-md-4">
+
                 {statusMessage && (
                   <div
-                    className={`alert alert-${statusMessage.type} small fw-semibold py-2 px-3 rounded-3 mb-3`}
+                    className={`alert alert-${statusMessage.type} py-2 small`}
                     role="alert"
                   >
                     {statusMessage.text}
@@ -211,15 +210,18 @@ export default function LeadHelpdesk() {
                 )}
 
                 <div className="row g-3">
+
+                  {/* Name */}
                   <div className="col-md-6">
-                    <label htmlFor="leadStudentName" className="helpdesk-label d-block">
+                    <label htmlFor="leadStudentName" className="form-label">
                       Student Full Name *
                     </label>
+
                     <input
                       id="leadStudentName"
                       name="studentName"
                       type="text"
-                      className="form-control helpdesk-input"
+                      className="form-control"
                       placeholder="Enter your full name"
                       value={formData.studentName}
                       onChange={handleChange}
@@ -227,15 +229,17 @@ export default function LeadHelpdesk() {
                     />
                   </div>
 
+                  {/* Phone */}
                   <div className="col-md-6">
-                    <label htmlFor="leadPhone" className="helpdesk-label d-block">
+                    <label htmlFor="leadPhone" className="form-label">
                       Mobile / WhatsApp Number *
                     </label>
+
                     <input
                       id="leadPhone"
                       name="phone"
                       type="tel"
-                      className="form-control helpdesk-input"
+                      className="form-control"
                       placeholder="10-digit mobile number"
                       value={formData.phone}
                       onChange={handleChange}
@@ -243,29 +247,33 @@ export default function LeadHelpdesk() {
                     />
                   </div>
 
+                  {/* Email */}
                   <div className="col-md-6">
-                    <label htmlFor="leadEmail" className="helpdesk-label d-block">
+                    <label htmlFor="leadEmail" className="form-label">
                       Email Address
                     </label>
+
                     <input
                       id="leadEmail"
                       name="email"
                       type="email"
-                      className="form-control helpdesk-input"
+                      className="form-control"
                       placeholder="name@example.com"
                       value={formData.email}
                       onChange={handleChange}
                     />
                   </div>
 
+                  {/* Stream */}
                   <div className="col-md-6">
-                    <label htmlFor="leadStream" className="helpdesk-label d-block">
+                    <label htmlFor="leadStream" className="form-label">
                       Preferred Stream
                     </label>
+
                     <select
                       id="leadStream"
                       name="stream"
-                      className="form-select helpdesk-input"
+                      className="form-select"
                       value={formData.stream}
                       onChange={handleChange}
                     >
@@ -273,277 +281,169 @@ export default function LeadHelpdesk() {
                       <option value="Medical">Medical (MBBS / BDS / Allied)</option>
                       <option value="Management">Management (MBA / PGDM / BBA)</option>
                       <option value="Law">Law (BA LLB / LLB)</option>
-                      <option value="Commerce">Commerce &amp; Sciences (B.Com / B.Sc)</option>
+                      <option value="Commerce">Commerce & Sciences (B.Com / B.Sc)</option>
                     </select>
                   </div>
 
+                  {/* Exam */}
                   <div className="col-12">
-                    <label htmlFor="leadTargetExam" className="helpdesk-label d-block">
+                    <label htmlFor="leadTargetExam" className="form-label">
                       Target Exam / Percentile / Rank
                     </label>
+
                     <input
                       id="leadTargetExam"
                       name="targetExam"
                       type="text"
-                      className="form-control helpdesk-input"
-                      placeholder="e.g. JEE Main 95.2%ile, NEET UG, CUET, CAT"
+                      className="form-control"
+                      placeholder="JEE Main 95.2%ile, NEET UG, CUET, CAT"
                       value={formData.targetExam}
                       onChange={handleChange}
                     />
                   </div>
 
+                  {/* Message */}
                   <div className="col-12">
-                    <label htmlFor="leadMessage" className="helpdesk-label d-block">
+                    <label htmlFor="leadMessage" className="form-label">
                       Your Question or Preferred Colleges
                     </label>
+
                     <textarea
                       id="leadMessage"
                       name="message"
                       rows={3}
-                      className="form-control helpdesk-input"
+                      className="form-control"
                       placeholder="Tell us about budget, preferred cities, branch choices, or counseling doubts..."
                       value={formData.message}
                       onChange={handleChange}
                     />
                   </div>
+
                 </div>
 
-                <div className="mt-4 pt-1 d-flex flex-wrap align-items-center justify-content-between gap-3">
-                  <span className="small text-muted">
-                    <i className="bi bi-lock-fill text-primary me-1"></i>
-                    Your details are kept strictly confidential for admission guidance.
+                {/* Submit Footer */}
+                <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mt-3">
+
+                  <span className="text-secondary small">
+                    <i className="bi bi-lock-fill text-primary me-1" />
+                    Your details are kept confidential.
                   </span>
 
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="btn helpdesk-submit-btn px-4"
+                    className="btn btn-warning fw-bold px-4 py-2 rounded-3 text-white helpdesk-submit"
                   >
                     {submitting ? (
                       <>
-                        <span
-                          className="spinner-border spinner-border-sm me-2"
-                          aria-hidden="true"
-                        ></span>
+                        <span className="spinner-border spinner-border-sm me-2" />
                         Submitting...
                       </>
                     ) : (
                       <>
-                        <i className="bi bi-send-fill me-2"></i>
+                        <i className="bi bi-send-fill me-2" />
                         Request Free Callback
                       </>
                     )}
                   </button>
+
                 </div>
               </form>
             </div>
           </div>
+
         </div>
       </div>
-      <style>
-        {`
-        .helpdesk-vibrant-section {
-  position: relative;
-  padding: 80px 0;
-  background:
-    radial-gradient(circle at 10% 15%, rgba(29, 78, 216, 0.13) 0%, transparent 44%),
-    radial-gradient(circle at 90% 20%, rgba(249, 115, 22, 0.14) 0%, transparent 44%),
-    radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.12) 0%, transparent 46%),
-    #f8fafc;
-  overflow: hidden;
-}
 
-.helpdesk-pill-badge {
-  background: linear-gradient(135deg, rgba(29, 78, 216, 0.1) 0%, rgba(249, 115, 22, 0.15) 100%);
-  border: 1px solid rgba(29, 78, 216, 0.24);
-  color: #0b2545;
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  padding: 6px 14px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
+      {/* Minimal Custom CSS */}
+      <style jsx>{`
+        .helpdesk-section {
+          background: #f5f8ff;
+        }
 
-.helpdesk-title-gradient {
-  background: linear-gradient(90deg, #0b2545 0%, #1d4ed8 52%, #f97316 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+        .helpdesk-title {
+          color: #0b2545;
+          font-size: clamp(1.5rem, 3vw, 2.1rem);
+        }
 
-@keyframes helpdeskCardPop {
-  0% {
-    opacity: 0;
-    transform: translateY(20px) scale(0.975);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
+        .helpdesk-tile {
+          transition: transform .2s ease, box-shadow .2s ease;
+        }
 
-@keyframes helpdeskIconFloat {
-  0%, 100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-3px) rotate(3deg);
-  }
-}
+        .helpdesk-tile:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 .5rem 1.25rem rgba(11, 37, 69, .10) !important;
+        }
 
-@keyframes helpdeskShimmerSweep {
-  0% {
-    transform: translateX(-120%) skewX(-18deg);
-  }
-  100% {
-    transform: translateX(240%) skewX(-18deg);
-  }
-}
+        .helpdesk-icon {
+          width: 44px;
+          height: 44px;
+          min-width: 44px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: white;
+          border-radius: 12px;
+          font-size: 19px;
+        }
 
-.helpdesk-glass-card {
-  position: relative;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(11, 37, 69, 0.11);
-  border-radius: 22px;
-  box-shadow: 0 18px 42px rgba(11, 37, 69, 0.09);
-  animation: helpdeskCardPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+        .helpdesk-form-header {
+          background: linear-gradient(120deg, #0b2545, #1e40af, #0284c7);
+          border-bottom: 3px solid #f97316;
+        }
 
-.helpdesk-info-tile {
-  position: relative;
-  background: linear-gradient(180deg, #ffffff 0%, var(--tile-tint, #f8fafc) 100%);
-  border: 1px solid var(--tile-border, #e2e8f0);
-  border-left: 4px solid var(--tile-accent, #1d4ed8);
-  border-radius: 17px;
-  padding: 16px 18px;
-  box-shadow: 0 10px 24px rgba(11, 37, 69, 0.05);
-  overflow: hidden;
-  animation: helpdeskCardPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 0.25s ease,
-              border-color 0.25s ease;
-}
+        .helpdesk-form-header .badge {
+          color: #713f12 !important;
+        }
 
-.helpdesk-info-tile::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 45%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.55) 50%,
-    transparent 100%
-  );
-  opacity: 0;
-  pointer-events: none;
-}
+        .helpdesk-section .form-label {
+          color: #173253;
+          font-size: .75rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          margin-bottom: 5px;
+        }
 
-.helpdesk-info-tile:hover {
-  transform: translateX(6px) translateY(-2px);
-  border-color: var(--tile-accent, #1d4ed8);
-  box-shadow: 0 16px 32px var(--tile-shadow, rgba(29, 78, 216, 0.16));
-}
+        .helpdesk-section .form-control,
+        .helpdesk-section .form-select {
+          min-height: 41px;
+          border-radius: 9px;
+          border-color: #d5dfec;
+          font-size: .88rem;
+          box-shadow: none;
+        }
 
-.helpdesk-info-tile:hover::after {
-  opacity: 1;
-  animation: helpdeskShimmerSweep 0.75s ease forwards;
-}
+        .helpdesk-section .form-control:focus,
+        .helpdesk-section .form-select:focus {
+          border-color: #2563eb;
+          box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .12);
+        }
 
-.helpdesk-info-tile:hover .helpdesk-tile-icon {
-  animation: helpdeskIconFloat 1.1s ease-in-out infinite;
-}
+        .helpdesk-submit {
+          background: #f97316;
+          border: 0;
+          white-space: nowrap;
+          transition: background .2s ease, transform .2s ease;
+        }
 
-.helpdesk-tile-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
-  background: var(--tile-grad, linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%));
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.15rem;
-  flex-shrink: 0;
-  box-shadow: 0 8px 18px var(--tile-shadow, rgba(29, 78, 216, 0.26));
-  transition: transform 0.25s ease;
-}
+        .helpdesk-submit:hover:not(:disabled) {
+          background: #ea580c;
+          transform: translateY(-2px);
+        }
 
-.helpdesk-form-header {
-  background: linear-gradient(135deg, #0b2545 0%, #1e3a8a 58%, #0284c7 100%);
-  color: #ffffff;
-  padding: 22px 26px;
-  border-bottom: 4px solid #f97316;
-}
+        @media (max-width: 575px) {
+          .helpdesk-submit {
+            width: 100%;
+          }
+        }
 
-.helpdesk-label {
-  font-size: 0.74rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.45px;
-  color: #0b2545;
-  margin-bottom: 6px;
-}
-
-.helpdesk-input {
-  border: 1.5px solid #cbd5e1;
-  background-color: #ffffff;
-  color: #0b2545;
-  font-weight: 500;
-  border-radius: 12px;
-  padding: 10px 14px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-}
-
-.helpdesk-input:focus {
-  border-color: #2563eb;
-  background-color: #fafcff;
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
-}
-
-.helpdesk-submit-btn {
-  position: relative;
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 55%, #eab308 100%);
-  background-size: 180% 180%;
-  color: #ffffff;
-  border: none;
-  border-radius: 12px;
-  font-weight: 800;
-  padding: 12px 22px;
-  box-shadow: 0 10px 24px rgba(249, 115, 22, 0.34);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, background-position 0.35s ease;
-}
-
-.helpdesk-submit-btn:hover:not(:disabled) {
-  color: #ffffff;
-  transform: translateY(-2px);
-  background-position: 100% 0;
-  box-shadow: 0 16px 32px rgba(249, 115, 22, 0.42);
-}
-
-.helpdesk-submit-btn:active:not(:disabled) {
-  transform: translateY(0) scale(0.98);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .helpdesk-glass-card,
-  .helpdesk-info-tile,
-  .helpdesk-info-tile:hover .helpdesk-tile-icon,
-  .helpdesk-info-tile:hover::after {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-        `}
-      </style>
+        @media (prefers-reduced-motion: reduce) {
+          .helpdesk-tile,
+          .helpdesk-submit {
+            transition: none;
+          }
+        }
+      `}</style>
     </section>
   );
 }

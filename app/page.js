@@ -5,7 +5,7 @@ import { COLLEGES_SEED, resolveCollegesList } from '@/data/collegesData';
 import { getCollegesFromDb } from '@/services/collegesDb';
 import HeroSection from '@/components/home/HeroSection';
 import CutoffMatcher from '@/components/home/CutoffMatcher';
-import ServicesGrid from '@/components/home/ServicesGrid';
+// import ServicesGrid from '@/components/home/ServicesGrid';
 import TopRankingCourse from '@/components/colleges/TopRankingCourse';
 import CollegeCompare from '@/components/home/CollegeCompare';
 import Testimonials from '@/components/home/Testimonials';
@@ -37,7 +37,7 @@ export default function HomePage() {
     <>
       <HeroSection />
       <CutoffMatcher colleges={colleges} />
-      <ServicesGrid />
+      {/* <ServicesGrid /> */}
       <TopRankingCourse colleges={colleges} />
       <CollegeCompare colleges={colleges} />
       <Testimonials />
