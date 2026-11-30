@@ -1,7 +1,16 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import './Footer.css';
 
 export default function Footer() {
+  const [year, setYear] = useState(2026);
+
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
+
   return (
     <footer className="glass-footer pt-5 pb-4 mt-5">
       <div className="container footer-inner">
@@ -80,7 +89,7 @@ export default function Footer() {
           className="pt-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small"
           style={{ color: '#94a3b8' }}
         >
-          <div>© {new Date().getFullYear()} CareerCounselor India. All rights reserved.</div>
+          <div>© {year} CareerCounselor India. All rights reserved.</div>
           <div className="footer-security-pill">
             <i className="bi bi-shield-lock-fill me-1" style={{ color: '#34d399' }}></i>
             DPDP Act 2023 Compliant • 256-Bit Encrypted Inquiries
