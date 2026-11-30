@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ENTRANCE_EXAMS_2026 } from '@/components/exams/EntranceExamsGrid';
@@ -16,7 +16,7 @@ const INITIAL_FORM = {
   course: 'B.Tech / Engineering',
 };
 
-export default function ExamDetailsPage() {
+function ExamDetailsInner() {
   const params = useParams();
   const slug = String(params?.slug || '');
 
@@ -462,5 +462,24 @@ export default function ExamDetailsPage() {
         </div>
       )}
     </main>
+  );
+}
+
+export default function ExamDetailsPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="exam-detail-page d-flex align-items-center">
+          <div className="container py-5">
+            <div className="placeholder-glow">
+              <span className="placeholder col-6 mb-3 d-block"></span>
+              <span className="placeholder col-12 d-block"></span>
+            </div>
+          </div>
+        </main>
+      }
+    >
+      <ExamDetailsInner />
+    </Suspense>
   );
 }
