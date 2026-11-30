@@ -12,7 +12,22 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const hasRequiredFirebaseConfig = Boolean(
+  firebaseConfig.projectId && firebaseConfig.databaseURL
+);
 
-export const db = getDatabase(app);
-export const auth = getAuth(app);
+let app = null;
+let db = null;
+let auth = null;
+
+if (hasRequiredFirebaseConfig) {
+  app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  db = getDatabase(app);
+  auth = getAuth(app);
+} else if (typeof window !== 'undefined') {
+  console.warn(
+    'Firebase config incomplete: set NEXT_PUBLIC_FIREBASE_PROJECT_ID and NEXT_PUBLIC_FIREBASE_DATABASE_URL.'
+  );
+}
+
+export { app, db, auth };
