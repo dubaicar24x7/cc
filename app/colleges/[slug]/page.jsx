@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import BrochureModal from '@/components/colleges/BrochureModal';
@@ -41,7 +41,7 @@ const STREAM_HIGHLIGHTS = {
   ],
 };
 
-export default function CollegeDetailPage() {
+function CollegeDetailContent() {
   const params = useParams();
   const slug = typeof params?.slug === 'string' ? params.slug : 'iit-bombay';
 
@@ -311,5 +311,25 @@ export default function CollegeDetailPage() {
         onClose={() => setBrochureOpen(false)}
       />
     </section>
+  );
+}
+
+export default function CollegeDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <section className="college-detail-page py-5" style={{ minHeight: '80vh' }}>
+          <div className="container py-5">
+            <div className="placeholder-glow">
+              <span className="placeholder col-5 mb-3 d-block"></span>
+              <span className="placeholder col-8 mb-2 d-block"></span>
+              <span className="placeholder col-12 d-block"></span>
+            </div>
+          </div>
+        </section>
+      }
+    >
+      <CollegeDetailContent />
+    </Suspense>
   );
 }
