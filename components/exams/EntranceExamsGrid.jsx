@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { submitAdmissionLead } from '@/services/collegesDb';
 import './EntranceExamsGrid.css';
@@ -194,6 +194,7 @@ export default function EntranceExamsGrid({
   const [formState, setFormState] = useState(INITIAL_MODAL_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const nameInputRef = useRef(null);
 
   const visibleExams = useMemo(() => {
     if (limit && limit > 0) {
@@ -205,6 +206,10 @@ export default function EntranceExamsGrid({
   useEffect(() => {
     if (!modalExam) return undefined;
 
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    nameInputRef.current?.focus();
+
     const handleEsc = (event) => {
       if (event.key === 'Escape') {
         setModalExam(null);
@@ -212,16 +217,16 @@ export default function EntranceExamsGrid({
     };
 
     window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleEsc);
+    };
   }, [modalExam]);
 
   const openAlertsModal = (exam) => {
     setFeedback(null);
     setFormState({
-      fullName: '',
-      phone: '',
-      email: '',
-      city: '',
+      ...INITIAL_MODAL_FORM,
       course: exam.defaultCourse || 'B.Tech / Engineering',
     });
     setModalExam(exam);
@@ -293,9 +298,9 @@ export default function EntranceExamsGrid({
           </div>
         )}
 
-        <div className="row g-4">
+        <div className="row g-3 g-md-4">
           {visibleExams.map((exam, idx) => (
-            <div key={exam.id} className="col-md-6 col-lg-4">
+            <div key={exam.id} className="col-12 col-md-6 col-lg-4">
               <article
                 className="exam-glass-card"
                 style={{
@@ -360,8 +365,7 @@ export default function EntranceExamsGrid({
                   </div>
                 )}
 
-                {/* Left: Navigates to /exams/[slug] page | Right: Opens Modal */}
-                <div className="mt-auto pt-2 d-flex gap-2">
+                <div className="mt-auto pt-2 d-flex flex-column flex-sm-row gap-2">
                   <Link href={`/exams/${exam.slug}`} className="exam-btn-detail-link flex-fill">
                     {showSyllabus ? 'Download Syllabus' : 'Exam Details'}
                   </Link>
@@ -379,7 +383,6 @@ export default function EntranceExamsGrid({
         </div>
       </div>
 
-      {/* Modal for Get Updates / Exam Alerts */}
       {modalExam && (
         <div
           className="exam-updates-backdrop"
@@ -421,6 +424,7 @@ export default function EntranceExamsGrid({
                   Full Name *
                 </label>
                 <input
+                  ref={nameInputRef}
                   id="examModalFullName"
                   name="fullName"
                   type="text"
