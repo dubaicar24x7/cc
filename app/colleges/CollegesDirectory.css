@@ -1,48 +1,61 @@
-.colleges-dir-page {
-  min-height: 100vh;
-  padding: 36px 0 76px;
+.fk-glass-bg {
   background:
-    radial-gradient(circle at 8% 12%, rgba(37, 99, 235, 0.08) 0%, transparent 38%),
-    radial-gradient(circle at 92% 18%, rgba(249, 115, 22, 0.09) 0%, transparent 40%),
-    #f8fafc;
+    radial-gradient(circle at 8% 12%, rgba(37, 99, 235, 0.14), transparent 40%),
+    radial-gradient(circle at 92% 14%, rgba(249, 115, 22, 0.14), transparent 40%),
+    radial-gradient(circle at 50% 85%, rgba(139, 92, 246, 0.12), transparent 45%),
+    linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+  min-height: 85vh;
+  padding: 28px 0 64px;
+}
+
+.fk-hero-glass {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 18px;
+  padding: 20px 24px;
+  box-shadow: 0 12px 30px -16px rgba(15, 23, 42, 0.16);
 }
 
 .colleges-breadcrumb {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: #64748b;
-  margin-bottom: 8px;
 }
 
 .colleges-breadcrumb a {
-  color: #2563eb;
+  color: #1d4ed8;
   text-decoration: none;
-  font-weight: 600;
 }
 
 .colleges-breadcrumb a:hover {
   text-decoration: underline;
 }
 
-.dir-sidebar-glass {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(11, 37, 69, 0.1);
-  border-radius: 16px;
-  padding: 20px;
-  box-shadow: 0 12px 28px rgba(11, 37, 69, 0.06);
+/* PC: Fixed Sticky Filter Sidebar (No inner scroll) */
+.fk-sidebar-fixed {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 14px 32px -16px rgba(15, 23, 42, 0.16);
 }
 
 .dir-filter-group-title {
-  font-size: 0.84rem;
-  font-weight: 700;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: #0b2545;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .dir-filter-divider {
-  border-top: 1px solid #e2e8f0;
-  margin: 16px 0;
+  border-top: 1px dashed #cbd5e1;
+  margin: 14px 0;
 }
 
 .dir-checkbox-label {
@@ -51,79 +64,117 @@
   gap: 8px;
   font-size: 0.82rem;
   color: #334155;
-  padding: 4px 0;
   cursor: pointer;
-  transition: color 0.15s ease;
+  margin-bottom: 4px;
 }
 
-.dir-checkbox-label:hover {
-  color: #0b2545;
+.fk-filter-row {
+  padding: 6px 8px;
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
 }
 
+.fk-filter-row:hover {
+  background: rgba(37, 99, 235, 0.08);
+}
+
+/* Mobile Filter Drawer */
+.fk-mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.fk-mobile-drawer-panel {
+  width: min(88vw, 360px);
+  height: 100%;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(18px);
+  padding: 20px;
+  overflow-y: auto;
+  box-shadow: -12px 0 32px rgba(15, 23, 42, 0.24);
+}
+
+/* Toolbar & Active Filter Chips */
 .dir-toolbar-glass {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(11, 37, 69, 0.1);
-  border-radius: 14px;
-  padding: 14px 18px;
-  box-shadow: 0 8px 22px rgba(11, 37, 69, 0.05);
-}
-
-@keyframes dirCardEnter {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.dir-college-card {
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(14px);
-  border: 1px solid rgba(11, 37, 69, 0.1);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.96);
   border-radius: 16px;
+  padding: 14px 18px;
+  box-shadow: 0 10px 24px -16px rgba(15, 23, 42, 0.15);
+}
+
+.fk-active-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(124, 58, 237, 0.14));
+  border: 1px solid rgba(37, 99, 235, 0.3);
+  color: #0b2545;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.fk-active-chip:hover {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #b91c1c;
+}
+
+/* College Glass Card */
+.dir-college-card.fk-glass-card {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  border-radius: 18px;
   overflow: hidden;
   height: 100%;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 10px 26px rgba(11, 37, 69, 0.06);
-  animation: dirCardEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-  transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+  box-shadow: 0 14px 30px -16px rgba(15, 23, 42, 0.18);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  animation: dirCardEnter 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.dir-college-card:hover {
-  transform: translateY(-5px);
-  border-color: rgba(249, 115, 22, 0.45);
-  box-shadow: 0 18px 36px rgba(11, 37, 69, 0.12);
+.dir-college-card.fk-glass-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 38px -16px rgba(37, 99, 235, 0.26);
 }
 
 .dir-banner-wrap {
   position: relative;
-  height: 168px;
+  height: 172px;
+  width: 100%;
   overflow: hidden;
+  background: #e2e8f0;
+  flex-shrink: 0;
 }
 
 .dir-banner-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.4s ease;
-}
-
-.dir-college-card:hover .dir-banner-img {
-  transform: scale(1.05);
+  display: block;
 }
 
 .dir-nirf-tag {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  background: rgba(11, 37, 69, 0.88);
-  color: #facc15;
-  font-size: 0.72rem;
+  top: 10px;
+  left: 10px;
+  background: rgba(11, 37, 69, 0.92);
+  color: #ffffff;
+  font-size: 0.7rem;
   font-weight: 800;
   padding: 4px 10px;
   border-radius: 6px;
@@ -132,111 +183,141 @@
 .dir-ctc-pill {
   position: absolute;
   bottom: 10px;
-  right: 48px;
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  right: 10px;
+  background: linear-gradient(135deg, #f97316, #ea580c);
   color: #ffffff;
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);
 }
 
 .dir-logo-corner {
   position: absolute;
-  bottom: 8px;
-  right: 10px;
+  bottom: 10px;
+  left: 10px;
   width: 34px;
   height: 34px;
-  border-radius: 7px;
+  border-radius: 8px;
   object-fit: cover;
   border: 2px solid #ffffff;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+  background: #ffffff;
 }
 
 .dir-rating-box {
-  background: #15803d;
+  background: #16a34a;
   color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 3px 7px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
   border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .dir-accred-pill {
   background: #eff6ff;
   color: #1d4ed8;
   border: 1px solid #bfdbfe;
-  font-size: 0.64rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  padding: 4px 8px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
   border-radius: 6px;
-  line-height: 1.2;
 }
 
 .dir-stats-box {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 10px 12px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  background: rgba(248, 250, 252, 0.94);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 12px;
 }
 
 .dir-stat-k {
-  font-size: 0.64rem;
+  font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
   color: #64748b;
+  letter-spacing: 0.03em;
 }
 
 .dir-stat-v {
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 0.84rem;
+  font-weight: 800;
   color: #0b2545;
 }
 
 .dir-exams-strip {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  font-size: 0.74rem;
+  color: #475569;
+  background: rgba(239, 246, 255, 0.82);
+  border: 1px solid #dbeafe;
   border-radius: 8px;
   padding: 6px 10px;
-  font-size: 0.73rem;
-  color: #334155;
 }
 
 .dir-btn-brochure {
   background: #ffffff;
-  color: #1d4ed8;
-  border: 1px solid #93c5fd;
-  font-size: 0.82rem;
+  color: #0b2545;
+  border: 1px solid #cbd5e1;
+  font-size: 0.78rem;
   font-weight: 700;
-  padding: 8px 12px;
-  border-radius: 8px;
-  transition: all 0.2s ease;
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.18s ease;
 }
 
 .dir-btn-brochure:hover {
-  background: #eff6ff;
+  background: #f1f5f9;
+  color: #0b2545;
 }
 
 .dir-btn-view {
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  background: linear-gradient(135deg, #f97316, #ea580c);
   color: #ffffff;
   border: none;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  padding: 8px 12px;
-  border-radius: 8px;
-  text-decoration: none;
+  padding: 8px 10px;
+  border-radius: 10px;
   text-align: center;
-  box-shadow: 0 6px 14px rgba(249, 115, 22, 0.24);
-  transition: all 0.2s ease;
+  text-decoration: none;
+  transition: all 0.18s ease;
 }
 
 .dir-btn-view:hover {
-  color: #ffffff;
   filter: brightness(1.05);
+  color: #ffffff;
+}
+
+@keyframes dirCardEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .fk-glass-bg {
+    padding: 16px 0 48px;
+  }
+
+  .fk-hero-glass {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .dir-banner-wrap {
+    height: 190px;
+  }
 }

@@ -25,3 +25,6 @@ export async function uploadImage(file) {
 
   return data.secure_url;
 }
+
+
+

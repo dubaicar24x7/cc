@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import BrochureModal from '@/components/colleges/BrochureModal';
 import { resolveCollegesList } from '@/data/collegesData';
 import './CollegesDirectory.css';
@@ -22,13 +23,70 @@ const TYPE_OPTIONS = [
 
 const REGION_OPTIONS = ['Delhi NCR', 'Mumbai', 'Bangalore', 'Chennai', 'Ahmedabad'];
 
-export default function CollegesPage({ colleges = [] }) {
+const CARD_THEMES = [
+  {
+    top: 'linear-gradient(90deg, #2563eb, #06b6d4)',
+    badgeBg: 'rgba(37, 99, 235, 0.14)',
+    badgeColor: '#1d4ed8',
+  },
+  {
+    top: 'linear-gradient(90deg, #f97316, #eab308)',
+    badgeBg: 'rgba(249, 115, 22, 0.14)',
+    badgeColor: '#c2410c',
+  },
+  {
+    top: 'linear-gradient(90deg, #ec4899, #8b5cf6)',
+    badgeBg: 'rgba(236, 72, 153, 0.14)',
+    badgeColor: '#be185d',
+  },
+  {
+    top: 'linear-gradient(90deg, #10b981, #0ea5e9)',
+    badgeBg: 'rgba(16, 185, 129, 0.14)',
+    badgeColor: '#047857',
+  },
+];
+
+function normalizeStreamKey(raw) {
+  if (!raw) return null;
+  const val = String(raw).toLowerCase();
+  if (val.includes('eng') || val.includes('b.tech')) return 'Engineering';
+  if (
+    val.includes('mgmt') ||
+    val.includes('manag') ||
+    val.includes('mba') ||
+    val.includes('pgdm')
+  ) {
+    return 'Management';
+  }
+  if (val.includes('med') || val.includes('mbbs')) return 'Medical';
+  if (val.includes('comm') || val.includes('b.com')) return 'Commerce';
+  if (val.includes('law') || val.includes('llb')) return 'Law';
+  if (val.includes('sci') || val.includes('b.sc')) return 'Science';
+  const exact = STREAM_OPTIONS.find((s) => s.key.toLowerCase() === val);
+  return exact ? exact.key : raw;
+}
+
+function CollegesDirectoryContent({ colleges = [] }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [selectedStreams, setSelectedStreams] = useState([]);
   const [selectedTypes, setSelectedTypes] = useState([]);
   const [selectedRegions, setSelectedRegions] = useState([]);
   const [sortBy, setSortBy] = useState('nirf');
   const [compareIds, setCompareIds] = useState([]);
   const [brochureCollege, setBrochureCollege] = useState(null);
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
+  useEffect(() => {
+    const streamParam = searchParams?.get('stream');
+    if (streamParam) {
+      const normalized = normalizeStreamKey(streamParam);
+      if (normalized) {
+        setSelectedStreams([normalized]);
+      }
+    }
+  }, [searchParams]);
 
   const allColleges = useMemo(() => resolveCollegesList(colleges), [colleges]);
 
@@ -49,40 +107,122 @@ export default function CollegesPage({ colleges = [] }) {
     );
   }
 
+  function openCollegeDetail(col) {
+    router.push(`/colleges/${col.slug || col.id}`);
+  }
+
   const filteredColleges = useMemo(() => {
     const base = allColleges.filter((col) => {
-      if (selectedStreams.length > 0 && !selectedStreams.includes(col.categoryKey)) {
-        return false;
+      if (selectedStreams.length > 0) {
+        const colStream = normalizeStreamKey(col.categoryKey || col.streamKey || col.stream);
+        const matchesAny = selectedStreams.some(
+          (st) =>
+            normalizeStreamKey(st) === colStream ||
+            String(col.categoryKey || col.streamKey || col.stream || '')
+              .toLowerCase()
+              .includes(String(st).toLowerCase())
+        );
+        if (!matchesAny) return false;
       }
+
       if (selectedTypes.length > 0 && !selectedTypes.includes(col.type)) {
         return false;
       }
-      if (selectedRegions.length > 0 && !selectedRegions.includes(col.regionKey)) {
-        return false;
+
+      if (selectedRegions.length > 0) {
+        const regStr = `${col.regionKey || ''} ${col.city || ''} ${col.state || ''}`.toLowerCase();
+        const matchesRegion = selectedRegions.some((r) => regStr.includes(r.toLowerCase()));
+        if (!matchesRegion) return false;
       }
+
       return true;
     });
 
     const sorted = [...base];
     if (sortBy === 'pkg_desc') {
-      sorted.sort((a, b) => b.pkgNum - a.pkgNum);
+      sorted.sort((a, b) => (b.pkgNum || 0) - (a.pkgNum || 0));
     } else if (sortBy === 'fees_asc') {
-      sorted.sort((a, b) => a.feesNum - b.feesNum);
+      sorted.sort((a, b) => (a.feesNum || 0) - (b.feesNum || 0));
     } else if (sortBy === 'rating_desc') {
-      sorted.sort((a, b) => Number(b.rating) - Number(a.rating));
+      sorted.sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
     } else {
-      sorted.sort((a, b) => a.rank - b.rank);
+      sorted.sort((a, b) => (a.rank || 999) - (b.rank || 999));
     }
     return sorted;
   }, [allColleges, selectedStreams, selectedTypes, selectedRegions, sortBy]);
 
+  const activeChips = [
+    ...selectedStreams.map((v) => ({ group: 'stream', label: `Stream: ${v}`, value: v })),
+    ...selectedTypes.map((v) => ({ group: 'type', label: `Type: ${v}`, value: v })),
+    ...selectedRegions.map((v) => ({ group: 'region', label: `City: ${v}`, value: v })),
+  ];
+
+  function removeChip(chip) {
+    if (chip.group === 'stream') {
+      setSelectedStreams((prev) => prev.filter((x) => x !== chip.value));
+    } else if (chip.group === 'type') {
+      setSelectedTypes((prev) => prev.filter((x) => x !== chip.value));
+    } else if (chip.group === 'region') {
+      setSelectedRegions((prev) => prev.filter((x) => x !== chip.value));
+    }
+  }
+
   const filterSignature = `${selectedStreams.join(',')}|${selectedTypes.join(',')}|${selectedRegions.join(',')}|${sortBy}`;
 
+  function renderFilterGroups() {
+    return (
+      <>
+        <div className="dir-filter-group-title">Stream / Discipline</div>
+        {STREAM_OPTIONS.map((opt) => (
+          <label key={opt.key} className="dir-checkbox-label fk-filter-row">
+            <input
+              type="checkbox"
+              className="form-check-input mt-0"
+              checked={selectedStreams.includes(opt.key)}
+              onChange={() => toggleItem(selectedStreams, opt.key, setSelectedStreams)}
+            />
+            <span>{opt.label}</span>
+          </label>
+        ))}
+
+        <div className="dir-filter-divider"></div>
+
+        <div className="dir-filter-group-title">Institute Type</div>
+        {TYPE_OPTIONS.map((opt) => (
+          <label key={opt.key} className="dir-checkbox-label fk-filter-row">
+            <input
+              type="checkbox"
+              className="form-check-input mt-0"
+              checked={selectedTypes.includes(opt.key)}
+              onChange={() => toggleItem(selectedTypes, opt.key, setSelectedTypes)}
+            />
+            <span>{opt.label}</span>
+          </label>
+        ))}
+
+        <div className="dir-filter-divider"></div>
+
+        <div className="dir-filter-group-title">City / Region</div>
+        {REGION_OPTIONS.map((reg) => (
+          <label key={reg} className="dir-checkbox-label fk-filter-row">
+            <input
+              type="checkbox"
+              className="form-check-input mt-0"
+              checked={selectedRegions.includes(reg)}
+              onChange={() => toggleItem(selectedRegions, reg, setSelectedRegions)}
+            />
+            <span>{reg}</span>
+          </label>
+        ))}
+      </>
+    );
+  }
+
   return (
-    <div className="colleges-dir-page">
+    <div className="colleges-dir-page fk-glass-bg">
       <div className="container">
-        <div className="mb-4">
-          <div className="colleges-breadcrumb">
+        <div className="fk-hero-glass mb-4">
+          <div className="colleges-breadcrumb mb-2">
             <Link href="/">Home</Link> &gt; <span>Colleges in India</span>
           </div>
           <div className="d-flex flex-wrap justify-content-between align-items-end gap-3">
@@ -99,8 +239,11 @@ export default function CollegesPage({ colleges = [] }) {
             {compareIds.length > 0 && (
               <Link
                 href="/#compare"
-                className="btn btn-sm rounded-pill px-3 py-2 fw-bold"
-                style={{ backgroundColor: '#eab308', color: '#0b2545' }}
+                className="btn btn-sm rounded-pill px-3 py-2 fw-bold shadow-sm"
+                style={{
+                  background: 'linear-gradient(135deg, #f59e0b, #f97316)',
+                  color: '#ffffff',
+                }}
               >
                 <i className="bi bi-bar-chart-steps me-1"></i>
                 Compare Selected ({compareIds.length})
@@ -110,10 +253,12 @@ export default function CollegesPage({ colleges = [] }) {
         </div>
 
         <div className="row g-4 align-items-start">
-          <div className="col-lg-3">
-            <aside className="dir-sidebar-glass sticky-lg-top" style={{ top: '24px' }}>
-              <div className="d-flex justify-content-between align-items-center mb-3">
+          {/* PC: Fixed Sticky Sidebar without inner scroll */}
+          <div className="col-lg-3 d-none d-lg-block">
+            <aside className="fk-sidebar-fixed sticky-top" style={{ top: '20px' }}>
+              <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
                 <h2 className="h6 fw-bold mb-0" style={{ color: '#0b2545' }}>
+                  <i className="bi bi-funnel-fill me-1 text-primary"></i>
                   Filters
                 </h2>
                 <button
@@ -122,82 +267,127 @@ export default function CollegesPage({ colleges = [] }) {
                   className="btn btn-link btn-sm p-0 text-decoration-none fw-bold"
                   style={{ color: '#ea580c', fontSize: '0.78rem' }}
                 >
-                  Reset All
+                  CLEAR ALL
                 </button>
               </div>
-
-              <div className="dir-filter-group-title">Stream / Discipline</div>
-              {STREAM_OPTIONS.map((opt) => (
-                <label key={opt.key} className="dir-checkbox-label">
-                  <input
-                    type="checkbox"
-                    className="form-check-input mt-0"
-                    checked={selectedStreams.includes(opt.key)}
-                    onChange={() => toggleItem(selectedStreams, opt.key, setSelectedStreams)}
-                  />
-                  <span>{opt.label}</span>
-                </label>
-              ))}
-
-              <div className="dir-filter-divider"></div>
-
-              <div className="dir-filter-group-title">Institute Type</div>
-              {TYPE_OPTIONS.map((opt) => (
-                <label key={opt.key} className="dir-checkbox-label">
-                  <input
-                    type="checkbox"
-                    className="form-check-input mt-0"
-                    checked={selectedTypes.includes(opt.key)}
-                    onChange={() => toggleItem(selectedTypes, opt.key, setSelectedTypes)}
-                  />
-                  <span>{opt.label}</span>
-                </label>
-              ))}
-
-              <div className="dir-filter-divider"></div>
-
-              <div className="dir-filter-group-title">City / Region</div>
-              {REGION_OPTIONS.map((reg) => (
-                <label key={reg} className="dir-checkbox-label">
-                  <input
-                    type="checkbox"
-                    className="form-check-input mt-0"
-                    checked={selectedRegions.includes(reg)}
-                    onChange={() => toggleItem(selectedRegions, reg, setSelectedRegions)}
-                  />
-                  <span>{reg}</span>
-                </label>
-              ))}
+              {renderFilterGroups()}
             </aside>
           </div>
 
+          {/* Mobile: Clean Drawer triggered by Filters button */}
+          {mobileFilterOpen && (
+            <div className="d-lg-none fk-mobile-drawer-backdrop" onClick={() => setMobileFilterOpen(false)}>
+              <aside
+                className="fk-mobile-drawer-panel"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                  <h2 className="h6 fw-bold mb-0" style={{ color: '#0b2545' }}>
+                    <i className="bi bi-funnel-fill me-1 text-primary"></i>
+                    Filter Colleges
+                  </h2>
+                  <div className="d-flex align-items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={resetAllFilters}
+                      className="btn btn-link btn-sm p-0 text-decoration-none fw-bold"
+                      style={{ color: '#ea580c', fontSize: '0.78rem' }}
+                    >
+                      CLEAR ALL
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-close"
+                      aria-label="Close filters"
+                      onClick={() => setMobileFilterOpen(false)}
+                    ></button>
+                  </div>
+                </div>
+
+                {renderFilterGroups()}
+
+                <div className="d-grid mt-4 pt-2 border-top">
+                  <button
+                    type="button"
+                    onClick={() => setMobileFilterOpen(false)}
+                    className="btn fw-bold text-white rounded-pill py-2"
+                    style={{ background: 'linear-gradient(135deg, #f97316, #ea580c)' }}
+                  >
+                    Show {filteredColleges.length} Colleges
+                  </button>
+                </div>
+              </aside>
+            </div>
+          )}
+
           <div className="col-lg-9">
-            <div className="dir-toolbar-glass d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-              <div className="small fw-bold" style={{ color: '#0b2545' }}>
-                Showing {filteredColleges.length} of {allColleges.length} Premier Colleges
+            <div className="dir-toolbar-glass mb-3">
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div className="d-flex align-items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMobileFilterOpen(true)}
+                    className="btn btn-sm d-lg-none fw-bold rounded-pill px-3 py-1.5"
+                    style={{
+                      background: 'linear-gradient(135deg, #2563eb, #4f46e5)',
+                      color: '#ffffff',
+                    }}
+                  >
+                    <i className="bi bi-funnel-fill me-1"></i>
+                    Filters{activeChips.length > 0 ? ` (${activeChips.length})` : ''}
+                  </button>
+
+                  <div className="small fw-bold" style={{ color: '#0b2545' }}>
+                    Showing {filteredColleges.length} of {allColleges.length} Premier Colleges
+                  </div>
+                </div>
+
+                <div className="d-flex align-items-center gap-2">
+                  <label htmlFor="sortColleges" className="small text-muted mb-0 fw-semibold d-none d-sm-inline">
+                    Sort By:
+                  </label>
+                  <select
+                    id="sortColleges"
+                    className="form-select form-select-sm fw-semibold bg-white"
+                    style={{ width: 'auto', minWidth: '175px', color: '#0b2545' }}
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                  >
+                    <option value="nirf">NIRF Ranking (Top First)</option>
+                    <option value="pkg_desc">Avg Package (High to Low)</option>
+                    <option value="fees_asc">1st Year Fees (Low to High)</option>
+                    <option value="rating_desc">Student Rating (Highest)</option>
+                  </select>
+                </div>
               </div>
 
-              <div className="d-flex align-items-center gap-2">
-                <label htmlFor="sortColleges" className="small text-muted mb-0">
-                  Sort By:
-                </label>
-                <select
-                  id="sortColleges"
-                  className="form-select form-select-sm fw-semibold"
-                  style={{ width: 'auto', minWidth: '195px', color: '#0b2545' }}
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                >
-                  <option value="nirf">NIRF Ranking (Top First)</option>
-                  <option value="pkg_desc">Avg Package (High to Low)</option>
-                  <option value="fees_asc">1st Year Fees (Low to High)</option>
-                  <option value="rating_desc">Student Rating (Highest)</option>
-                </select>
-              </div>
+              {activeChips.length > 0 && (
+                <div className="d-flex flex-wrap align-items-center gap-2 mt-3 pt-2 border-top">
+                  {activeChips.map((chip) => (
+                    <button
+                      key={`${chip.group}-${chip.value}`}
+                      type="button"
+                      onClick={() => removeChip(chip)}
+                      className="fk-active-chip"
+                    >
+                      <span>{chip.label}</span>
+                      <i className="bi bi-x"></i>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="btn btn-link btn-sm text-decoration-none p-0 ms-1 fw-semibold"
+                    style={{ color: '#1d4ed8', fontSize: '0.76rem' }}
+                  >
+                    Reset Filters
+                  </button>
+                </div>
+              )}
             </div>
 
             {filteredColleges.length === 0 ? (
-              <div className="dir-sidebar-glass text-center py-5">
+              <div className="fk-sidebar-fixed text-center py-5">
                 <h5 className="fw-bold mb-2" style={{ color: '#0b2545' }}>
                   No colleges match the selected filters
                 </h5>
@@ -208,21 +398,36 @@ export default function CollegesPage({ colleges = [] }) {
                   type="button"
                   onClick={resetAllFilters}
                   className="btn btn-sm fw-bold text-white rounded-pill px-4"
-                  style={{ backgroundColor: '#f97316' }}
+                  style={{ background: 'linear-gradient(135deg, #f97316, #ea580c)' }}
                 >
                   Reset All Filters
                 </button>
               </div>
             ) : (
-              <div className="row g-4">
+              <div className="row g-3 g-md-4">
                 {filteredColleges.map((col, idx) => {
                   const isCompared = compareIds.includes(col.id);
+                  const detailHref = `/colleges/${col.slug || col.id}`;
+                  const theme = CARD_THEMES[idx % CARD_THEMES.length];
+
                   return (
-                    <div key={`${filterSignature}-${col.id}`} className="col-md-6">
+                    <div key={`${filterSignature}-${col.id}`} className="col-12 col-md-6">
                       <article
-                        className="dir-college-card"
-                        style={{ animationDelay: `${Math.min(idx * 0.04, 0.25)}s` }}
+                        className="dir-college-card fk-glass-card"
+                        style={{
+                          animationDelay: `${Math.min(idx * 0.04, 0.25)}s`,
+                          cursor: 'pointer',
+                        }}
+                        onClick={() => openCollegeDetail(col)}
                       >
+                        <div
+                          style={{
+                            height: '4px',
+                            width: '100%',
+                            background: theme.top,
+                          }}
+                        />
+
                         <div className="dir-banner-wrap">
                           <img
                             src={col.image}
@@ -243,17 +448,31 @@ export default function CollegesPage({ colleges = [] }) {
                           />
                         </div>
 
-                        <div className="p-3 d-flex flex-column flex-grow-1">
-                          <div className="small text-muted mb-1" style={{ fontSize: '0.73rem' }}>
+                        <div className="p-3 p-sm-4 d-flex flex-column flex-grow-1">
+                          <div className="small text-muted mb-1" style={{ fontSize: '0.75rem' }}>
                             <i className="bi bi-geo-alt-fill text-danger me-1"></i>
                             {col.city}, {col.state} •{' '}
-                            <span className="fw-semibold" style={{ color: '#2563eb' }}>
+                            <span
+                              className="fw-bold px-2 py-0.5 rounded-pill"
+                              style={{
+                                backgroundColor: theme.badgeBg,
+                                color: theme.badgeColor,
+                                fontSize: '0.7rem',
+                              }}
+                            >
                               {col.type}
                             </span>
                           </div>
 
                           <h3 className="h6 fw-bold mb-2" style={{ color: '#0b2545' }}>
-                            {col.name}
+                            <Link
+                              href={detailHref}
+                              className="text-decoration-none"
+                              style={{ color: '#0b2545' }}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {col.name}
+                            </Link>
                           </h3>
 
                           <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
@@ -262,14 +481,14 @@ export default function CollegesPage({ colleges = [] }) {
                                 <i className="bi bi-star-fill me-1"></i>
                                 {col.rating}
                               </span>
-                              <span className="small text-muted" style={{ fontSize: '0.72rem' }}>
+                              <span className="small text-muted" style={{ fontSize: '0.74rem' }}>
                                 ({col.reviews})
                               </span>
                             </div>
                             <span className="dir-accred-pill text-end">{col.accreditation}</span>
                           </div>
 
-                          <div className="dir-stats-box mb-2">
+                          <div className="dir-stats-box mb-3">
                             <div>
                               <div className="dir-stat-k">1st Year Fees</div>
                               <div className="dir-stat-v">{col.firstYearFees}</div>
@@ -290,12 +509,15 @@ export default function CollegesPage({ colleges = [] }) {
                             </div>
                           </div>
 
-                          <div className="dir-exams-strip mb-2 text-truncate">
+                          <div className="dir-exams-strip mb-3 text-truncate">
                             <i className="bi bi-file-earmark-text me-1 text-primary"></i>
                             <strong>Exams:</strong> {col.exams}
                           </div>
 
-                          <div className="form-check mb-3">
+                          <div
+                            className="form-check mb-3"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <input
                               id={`dir-cmp-${col.id}`}
                               type="checkbox"
@@ -306,13 +528,16 @@ export default function CollegesPage({ colleges = [] }) {
                             <label
                               htmlFor={`dir-cmp-${col.id}`}
                               className="form-check-label small text-secondary"
-                              style={{ fontSize: '0.76rem' }}
+                              style={{ fontSize: '0.78rem' }}
                             >
                               Add to Compare
                             </label>
                           </div>
 
-                          <div className="mt-auto d-flex gap-2">
+                          <div
+                            className="mt-auto d-flex gap-2"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <button
                               type="button"
                               onClick={() => setBrochureCollege(col)}
@@ -320,10 +545,7 @@ export default function CollegesPage({ colleges = [] }) {
                             >
                               <i className="bi bi-download me-1"></i>Brochure
                             </button>
-                            <Link
-                              href={`/colleges/${col.id}`}
-                              className="dir-btn-view flex-fill"
-                            >
+                            <Link href={detailHref} className="dir-btn-view flex-fill">
                               View Details
                             </Link>
                           </div>
@@ -343,5 +565,13 @@ export default function CollegesPage({ colleges = [] }) {
         onClose={() => setBrochureCollege(null)}
       />
     </div>
+  );
+}
+
+export default function CollegesPage({ colleges = [] }) {
+  return (
+    <Suspense fallback={<div className="py-5 text-center small text-muted">Loading colleges...</div>}>
+      <CollegesDirectoryContent colleges={colleges} />
+    </Suspense>
   );
 }
