@@ -9,7 +9,7 @@ import CutoffMatcher from '@/components/home/CutoffMatcher';
 import TopRankingCourse from '@/components/colleges/TopRankingCourse';
 import CollegeCompare from '@/components/home/CollegeCompare';
 import Testimonials from '@/components/home/Testimonials';
-import LeadHelpdesk from '@/components/home/LeadHelpdesk';
+import LeadHelpdesk from '@/components/home/CounselingSection';
 import EntranceExamsGrid from '@/components/exams/EntranceExamsGrid';
 
 export default function HomePage() {

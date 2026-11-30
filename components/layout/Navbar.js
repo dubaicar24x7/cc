@@ -84,6 +84,11 @@ function NavbarInner() {
                   </Link>
                 </li>
                 <li className="nav-item">
+                  <Link href="/about" className={`nav-link uni-nav-link ${pathname === '/exams' ? 'active' : ''}`}>
+                    About Us
+                  </Link>
+                </li>
+                <li className="nav-item">
                   <Link href="/compare" className={`nav-link uni-nav-link ${pathname === '/compare' ? 'active' : ''}`}>
                     Compare
                   </Link>

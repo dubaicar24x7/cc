@@ -1,0 +1,39 @@
+.mouse-spotlight-card {
+  --mx: 50%;
+  --my: 50%;
+  --spot-glow: rgba(59, 130, 246, 0.25);
+  position: relative;
+  overflow: hidden;
+  z-index: 999;
+}
+
+.mouse-spotlight-content {
+  position: relative;
+  z-index: 1001;
+  height: 100%;
+}
+
+.mouse-spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    260px circle at var(--mx) var(--my),
+    var(--spot-glow),
+    transparent 72%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  z-index: 1000;
+}
+
+.mouse-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mouse-spotlight-card::before {
+    display: none;
+  }
+}
