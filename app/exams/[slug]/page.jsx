@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ENTRANCE_EXAMS_2026 } from '@/components/exams/EntranceExamsGrid';
+import { getCachedExams, subscribeExams } from '@/services/examsDb';
 import { submitAdmissionLead } from '@/services/collegesDb';
 import '@/components/exams/EntranceExamsGrid.css';
 import './page.css';
@@ -19,15 +19,15 @@ const INITIAL_FORM = {
 function ExamDetailsInner() {
   const params = useParams();
   const slug = String(params?.slug || '');
+  const [exams, setExams] = useState(getCachedExams);
+
+  useEffect(() => subscribeExams(setExams), []);
 
   const exam = useMemo(() => {
-    if (!slug) return ENTRANCE_EXAMS_2026[0];
-    return (
-      ENTRANCE_EXAMS_2026.find(
-        (item) => item.slug === slug || item.id === slug
-      ) || null
-    );
-  }, [slug]);
+    if (!exams.length) return null;
+    if (!slug) return exams[0];
+    return exams.find((item) => item.slug === slug || item.id === slug) || null;
+  }, [exams, slug]);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formState, setFormState] = useState(INITIAL_FORM);
@@ -50,7 +50,7 @@ function ExamDetailsInner() {
       phone: '',
       email: '',
       city: '',
-      course: exam?.defaultCourse || 'B.Tech / Engineering',
+      course: exam?.stream || 'B.Tech / Engineering',
     });
     setIsModalOpen(true);
   };
@@ -75,9 +75,9 @@ function ExamDetailsInner() {
         city: formState.city,
         stream: formState.course,
         targetExam: exam.title,
-        source: `Exam Detail Page (${exam.title})`,
+        notes: `Exam brochure/updates: ${exam.title}`,
+        source: `Exam Detail (${exam.title})`,
       });
-
       setFeedback({
         type: 'success',
         text: `Syllabus & updates request confirmed for ${exam.title}!`,
@@ -85,7 +85,7 @@ function ExamDetailsInner() {
     } catch {
       setFeedback({
         type: 'success',
-        text: `Request noted for ${exam.title}. Our counselor will share details shortly.`,
+        text: `Request noted for ${exam.title}. Our counselor will reach out shortly.`,
       });
     } finally {
       setSubmitting(false);
@@ -102,7 +102,7 @@ function ExamDetailsInner() {
               Entrance Exam Not Found
             </h1>
             <p className="text-muted small mb-4">
-              The exam you requested could not be found in our 2026 schedule.
+              This exam is not in the live database yet or may have been updated.
             </p>
             <div className="d-flex justify-content-center gap-2">
               <Link href="/exams" className="btn exam-sidebar-cta-btn">
@@ -118,10 +118,12 @@ function ExamDetailsInner() {
     );
   }
 
+  const syllabusList = Array.isArray(exam.syllabus) ? exam.syllabus : [];
+
   return (
     <main
       className="exam-detail-page"
-      style={{ '--detail-accent': exam.accent }}
+      style={{ '--detail-accent': exam.accent || '#2563eb' }}
     >
       <div className="container">
         <nav aria-label="breadcrumb" className="mb-3">
@@ -150,28 +152,30 @@ function ExamDetailsInner() {
                   className="badge rounded-pill px-3 py-2"
                   style={{ backgroundColor: 'rgba(249, 115, 22, 0.22)', color: '#fed7aa' }}
                 >
-                  {exam.stream}
+                  {exam.stream || 'Entrance Exam'}
                 </span>
                 <span
                   className="badge rounded-pill px-3 py-2"
                   style={{ backgroundColor: 'rgba(255, 255, 255, 0.15)', color: '#ffffff' }}
                 >
-                  {exam.testFormat}
+                  {exam.testFormat || 'CBT'}
                 </span>
                 <span
                   className="badge rounded-pill px-3 py-2"
                   style={{ backgroundColor: 'rgba(234, 179, 8, 0.22)', color: '#fef08a' }}
                 >
-                  {exam.mode} LEVEL
+                  {exam.status || 'Open'}
                 </span>
               </div>
 
               <h1 className="h2 fw-bold text-white mb-2">{exam.title}</h1>
-              <div className="small fw-semibold mb-3" style={{ color: '#dbeafe' }}>
-                {exam.fullName}
-              </div>
+              {exam.fullName && (
+                <div className="small fw-semibold mb-3" style={{ color: '#dbeafe' }}>
+                  {exam.fullName}
+                </div>
+              )}
               <p className="mb-0" style={{ color: '#e2e8f0', lineHeight: 1.65 }}>
-                {exam.description}
+                {exam.description || 'Complete exam schedule, syllabus overview, and admission guidance.'}
               </p>
             </div>
 
@@ -191,7 +195,7 @@ function ExamDetailsInner() {
                   style={{ color: '#0b2545' }}
                 >
                   <i className="bi bi-arrow-left me-1"></i>
-                  All 2026 Exams
+                  All Exams
                 </Link>
               </div>
             </div>
@@ -209,11 +213,9 @@ function ExamDetailsInner() {
               <div className="row g-3">
                 <div className="col-md-4">
                   <div className="exam-date-tile" style={{ '--tile-color': '#2563eb' }}>
-                    <div className="small text-muted fw-bold text-uppercase mb-1">
-                      Exam Date
-                    </div>
+                    <div className="small text-muted fw-bold text-uppercase mb-1">Exam Date</div>
                     <div className="small fw-bold" style={{ color: '#0b2545' }}>
-                      {exam.examDate}
+                      {exam.examDate || 'TBA'}
                     </div>
                   </div>
                 </div>
@@ -224,7 +226,7 @@ function ExamDetailsInner() {
                       Application Deadline
                     </div>
                     <div className="small fw-bold" style={{ color: '#0b2545' }}>
-                      {exam.deadline}
+                      {exam.deadline || 'TBA'}
                     </div>
                   </div>
                 </div>
@@ -235,7 +237,7 @@ function ExamDetailsInner() {
                       Result Declaration
                     </div>
                     <div className="small fw-bold" style={{ color: '#0b2545' }}>
-                      {exam.resultDate}
+                      {exam.resultDate || 'TBA'}
                     </div>
                   </div>
                 </div>
@@ -248,12 +250,16 @@ function ExamDetailsInner() {
                 Syllabus Highlights &amp; Pattern
               </h2>
 
-              {exam.syllabus.map((topic, index) => (
-                <div key={topic} className="exam-syllabus-card-item">
-                  <span className="exam-syllabus-num">{index + 1}</span>
-                  <div className="small fw-semibold text-secondary pt-1">{topic}</div>
-                </div>
-              ))}
+              {syllabusList.length === 0 ? (
+                <div className="small text-muted">Syllabus topics will be updated soon.</div>
+              ) : (
+                syllabusList.map((topic, index) => (
+                  <div key={`${topic}-${index}`} className="exam-syllabus-card-item">
+                    <span className="exam-syllabus-num">{index + 1}</span>
+                    <div className="small fw-semibold text-secondary pt-1">{topic}</div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 
@@ -263,13 +269,15 @@ function ExamDetailsInner() {
                 <i className="bi bi-building me-2 text-primary"></i>
                 Top Participating Institutes
               </h2>
-              <p className="small text-secondary mb-3">{exam.topInstitutes}</p>
+              <p className="small text-secondary mb-3">
+                {exam.topInstitutes || 'Partner Universities & Colleges across India'}
+              </p>
 
               <div
                 className="p-3 rounded-3 mb-3 small"
                 style={{ backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', color: '#0b2545' }}
               >
-                <strong>Test Mode:</strong> {exam.testFormat}
+                <strong>Test Mode:</strong> {exam.testFormat || 'CBT'}
               </div>
 
               <button
@@ -286,12 +294,13 @@ function ExamDetailsInner() {
                 Explore Other Exams
               </h2>
               <div className="d-flex flex-column gap-2">
-                {ENTRANCE_EXAMS_2026.filter((item) => item.id !== exam.id)
+                {exams
+                  .filter((item) => item.id !== exam.id)
                   .slice(0, 4)
                   .map((other) => (
                     <Link
                       key={other.id}
-                      href={`/exams/${other.slug}`}
+                      href={`/exams/${other.slug || other.id}`}
                       className="d-flex justify-content-between align-items-center p-2 px-3 rounded-3 text-decoration-none small fw-semibold"
                       style={{
                         backgroundColor: '#f8fafc',
@@ -301,7 +310,7 @@ function ExamDetailsInner() {
                     >
                       <span>{other.title}</span>
                       <span className="badge rounded-pill bg-light text-dark border">
-                        {other.stream}
+                        {other.stream || 'Exam'}
                       </span>
                     </Link>
                   ))}
@@ -414,22 +423,14 @@ function ExamDetailsInner() {
                 <label htmlFor="detailCourse" className="exam-updates-label d-block">
                   Preferred Course / Stream
                 </label>
-                <select
+                <input
                   id="detailCourse"
                   name="course"
-                  className="form-select exam-updates-input"
+                  type="text"
+                  className="form-control exam-updates-input"
                   value={formState.course}
                   onChange={handleFieldChange}
-                >
-                  <option value="B.Tech / Engineering">B.Tech / Engineering</option>
-                  <option value="MBBS / Medical & Allied">MBBS / Medical &amp; Allied</option>
-                  <option value="MBA / PGDM / Management">MBA / PGDM / Management</option>
-                  <option value="BA LLB / Integrated Law">BA LLB / Integrated Law</option>
-                  <option value="B.Com / UG Central Universities">
-                    B.Com / UG Central Universities
-                  </option>
-                  <option value="M.Tech / Engineering & PSU">M.Tech / Engineering &amp; PSU</option>
-                </select>
+                />
               </div>
 
               <button
@@ -437,26 +438,8 @@ function ExamDetailsInner() {
                 disabled={submitting}
                 className="btn exam-updates-submit w-100"
               >
-                {submitting ? (
-                  <>
-                    <span
-                      className="spinner-border spinner-border-sm me-2"
-                      aria-hidden="true"
-                    ></span>
-                    Submitting...
-                  </>
-                ) : (
-                  <>
-                    <i className="bi bi-download me-2"></i>
-                    Download Brochure &amp; Get Guidance
-                  </>
-                )}
+                {submitting ? 'Submitting...' : 'Download Brochure & Get Guidance'}
               </button>
-
-              <div className="text-center mt-3 small text-muted">
-                <i className="bi bi-lock-fill text-warning me-1"></i>
-                100% Privacy Guaranteed. We do not spam.
-              </div>
             </form>
           </div>
         </div>
@@ -467,18 +450,7 @@ function ExamDetailsInner() {
 
 export default function ExamDetailsPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="exam-detail-page d-flex align-items-center">
-          <div className="container py-5">
-            <div className="placeholder-glow">
-              <span className="placeholder col-6 mb-3 d-block"></span>
-              <span className="placeholder col-12 d-block"></span>
-            </div>
-          </div>
-        </main>
-      }
-    >
+    <Suspense fallback={<div className="p-5 text-center text-muted">Loading exam...</div>}>
       <ExamDetailsInner />
     </Suspense>
   );

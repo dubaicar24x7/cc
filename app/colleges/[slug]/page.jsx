@@ -4,75 +4,94 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import BrochureModal from '@/components/colleges/BrochureModal';
-import { COLLEGES_SEED, resolveCollegesList } from '@/data/collegesData';
-import { getCollegesFromDb } from '@/services/collegesDb';
+import { getCachedColleges, subscribeColleges } from '@/services/collegesDb';
+import { optimizeMediaUrl } from '@/services/cloudinaryUpload';
 import './CollegeDetail.css';
 
-const STREAM_HIGHLIGHTS = {
-  Engineering: [
-    'Modern labs, research centers & coding/robotics clubs',
-    'Strong campus placements across core & software recruiters',
-    'National entrance rank & counseling-based admission process',
-  ],
-  Medical: [
-    'Attached teaching hospital & clinical rotation training',
-    'NMC/statutory compliance & lab-intensive curriculum',
-    'All-India & state quota counseling merit admission',
-  ],
-  Management: [
-    'Case-study pedagogy, live industry projects & summer internships',
-    'Dedicated corporate relations & leadership placement cell',
-    'Aptitude test score, GD/PI & academic profile evaluation',
-  ],
-  Law: [
-    'Moot court practice, legal aid clinics & research journals',
-    'Internships with law firms, chambers, corporates & policy bodies',
-    'National law entrance merit & counseling seat allotment',
-  ],
-  Commerce: [
-    'Analytics, finance, taxation & entrepreneurship electives',
-    'Industry certifications, live simulations & placement drives',
-    'Entrance test merit & academic eligibility verification',
-  ],
-  Science: [
-    'Research-oriented laboratories, seminars & analytical training',
-    'Higher studies, R&D, data & academic career pathways',
-    'Merit & entrance-based admission with scholarship support',
-  ],
-};
+const FALLBACK_IMG =
+  'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1400&q=80';
+
+function extractHighlights(item, collegeName, city, streamLabel, exams, minScore, placementRate) {
+  if (Array.isArray(item.highlights) && item.highlights.length > 0) {
+    return item.highlights.map((h) => String(h).trim()).filter(Boolean);
+  }
+  if (typeof item.highlights === 'string' && item.highlights.trim()) {
+    const split = item.highlights
+      .split(/\r?\n|,/)
+      .map((h) => h.trim())
+      .filter(Boolean);
+    if (split.length > 0) return split;
+  }
+
+  return [
+    `${collegeName} in ${city} offers ${streamLabel} admissions with minimum ${minScore}% eligibility criteria.`,
+    `Accepted entrance & admission pathways: ${exams}.`,
+    `Reported placement rate is ${placementRate} with structured career & counseling support.`,
+  ];
+}
+
+function hydrateCollege(item, idx) {
+  const parts = String(item.location || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const city = item.city || parts[0] || 'India';
+  const state = item.state || parts[1] || '';
+  const streamLabel = (item.stream || item.streamKey || 'General').trim();
+  const rank = Number(item.rank) || idx + 1;
+  const minScore = Number(item.minScore) || 60;
+  const placementRate = item.placementRate || '94%';
+  const exams = item.exams || `${streamLabel} Entrance / Merit`;
+  const name = item.name || 'Unnamed Institute';
+
+  return {
+    id: item.id,
+    slug: item.slug || item.id,
+    name,
+    city,
+    state,
+    type: item.type || 'Government',
+    streamLabel,
+    rank,
+    nirfBadge: item.nirfBadge || `MIN ${minScore}%`,
+    rating: item.rating || '4.8',
+    reviews: item.reviews || '280 reviews',
+    accreditation: item.accreditation || `MIN SCORE ${minScore}%`,
+    firstYearFees: item.firstYearFees || item.fees || '₹2.50 Lakhs',
+    avgPackage: item.avgPackage || '₹14.5 LPA',
+    highestPackage: item.highestPackage || '₹42.0 LPA',
+    placementRate,
+    exams,
+    description:
+      item.description ||
+      `${name} (${city}${state ? `, ${state}` : ''}) — ${streamLabel} programs with ${exams} admission route.`,
+    highlights: extractHighlights(item, name, city, streamLabel, exams, minScore, placementRate),
+    image: optimizeMediaUrl(item.image || FALLBACK_IMG, 1200),
+    thumbImage: optimizeMediaUrl(item.image || FALLBACK_IMG, 320),
+  };
+}
 
 function CollegeDetailContent() {
   const params = useParams();
-  const slug = typeof params?.slug === 'string' ? params.slug : 'iit-bombay';
+  const slug = String(params?.slug || '');
 
-  const [colleges, setColleges] = useState(COLLEGES_SEED);
+  const [rawColleges, setRawColleges] = useState(getCachedColleges);
   const [brochureOpen, setBrochureOpen] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    getCollegesFromDb()
-      .then((dbColleges) => {
-        if (active && Array.isArray(dbColleges) && dbColleges.length > 0) {
-          setColleges(resolveCollegesList(dbColleges));
-        }
-      })
-      .catch(() => {});
+  useEffect(() => subscribeColleges(setRawColleges), []);
 
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const allColleges = useMemo(() => resolveCollegesList(colleges), [colleges]);
+  const allColleges = useMemo(
+    () => (rawColleges || []).map((c, idx) => hydrateCollege(c, idx)),
+    [rawColleges]
+  );
 
   const college = useMemo(() => {
-    const normalizedSlug = String(slug).toLowerCase();
+    const key = slug.toLowerCase();
     return (
       allColleges.find(
-        (item) =>
-          String(item.id || '').toLowerCase() === normalizedSlug ||
-          String(item.slug || '').toLowerCase() === normalizedSlug
-      ) || allColleges[0]
+        (c) => String(c.slug || '').toLowerCase() === key || String(c.id || '').toLowerCase() === key
+      ) || null
     );
   }, [allColleges, slug]);
 
@@ -81,10 +100,10 @@ function CollegeDetailContent() {
     const sameStream = allColleges.filter(
       (item) =>
         item.id !== college.id &&
-        (item.streamKey === college.streamKey || item.categoryKey === college.categoryKey)
+        item.streamLabel.toLowerCase() === college.streamLabel.toLowerCase()
     );
-    const fallback = allColleges.filter((item) => item.id !== college.id);
-    return (sameStream.length > 0 ? sameStream : fallback).slice(0, 3);
+    const others = allColleges.filter((item) => item.id !== college.id);
+    return (sameStream.length > 0 ? sameStream : others).slice(0, 3);
   }, [allColleges, college]);
 
   if (!college) {
@@ -95,7 +114,7 @@ function CollegeDetailContent() {
             Institute Details Unavailable
           </h1>
           <p className="text-muted mb-4">
-            We could not load this college right now. Please browse our full colleges directory.
+            This college is not published in the live database yet.
           </p>
           <Link href="/colleges" className="college-btn-apply d-inline-block text-decoration-none">
             Back to Colleges Directory
@@ -105,16 +124,11 @@ function CollegeDetailContent() {
     );
   }
 
-  const streamName = college.streamKey || college.categoryKey || 'Engineering';
-  const streamBullets = STREAM_HIGHLIGHTS[streamName] || STREAM_HIGHLIGHTS.Engineering;
-
   return (
     <section className="college-detail-page" style={{ minHeight: '80vh' }}>
       <div
         className="college-banner-hero"
-        style={{
-          backgroundImage: `url('${college.image || 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1400&q=80'}')`,
-        }}
+        style={{ backgroundImage: `url('${college.image}')` }}
       >
         <div className="college-banner-overlay"></div>
       </div>
@@ -129,11 +143,7 @@ function CollegeDetailContent() {
                 </Link>
               </li>
               <li className="breadcrumb-item">
-                <Link
-                  href="/colleges"
-                  className="text-decoration-none fw-semibold"
-                  style={{ color: '#1d4ed8' }}
-                >
+                <Link href="/colleges" className="text-decoration-none fw-semibold" style={{ color: '#1d4ed8' }}>
                   Colleges in India
                 </Link>
               </li>
@@ -145,25 +155,22 @@ function CollegeDetailContent() {
 
           <div className="row g-3 align-items-center">
             <div className="col-lg-8 d-flex flex-column flex-sm-row align-items-sm-start gap-3">
-              {college.image && (
-                <div className="college-thumb-box">
-                  <img src={college.image} alt={college.name} />
-                </div>
-              )}
+              <div className="college-thumb-box">
+                <img
+                  src={college.thumbImage}
+                  alt={college.name}
+                  loading="eager"
+                  decoding="async"
+                />
+              </div>
 
               <div>
                 <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-                  <span className="college-pill-nirf">
-                    {college.nirfBadge || `NIRF #${college.rank}`}
+                  <span className="college-pill-nirf">{college.nirfBadge}</span>
+                  <span className="college-pill-verified">
+                    ★ {college.rating} ({college.reviews})
                   </span>
-                  {college.rating && (
-                    <span className="college-pill-verified">
-                      ★ {college.rating} {college.reviews ? `(${college.reviews})` : ''}
-                    </span>
-                  )}
-                  {college.accreditation && (
-                    <span className="college-pill-naac">{college.accreditation}</span>
-                  )}
+                  <span className="college-pill-naac">{college.accreditation}</span>
                 </div>
 
                 <h1 className="h3 fw-bold mb-1" style={{ color: '#0b2545' }}>
@@ -172,26 +179,19 @@ function CollegeDetailContent() {
 
                 <p className="small text-muted mb-2">
                   <i className="bi bi-geo-alt-fill text-danger me-1"></i>
-                  {college.city}, {college.state} •{' '}
+                  {college.city}{college.state ? `, ${college.state}` : ''} •{' '}
                   <span className="fw-semibold" style={{ color: '#2563eb' }}>
-                    {college.type || 'Premier Institute'}
-                  </span>
-                  {college.exams ? ` • Exams: ${college.exams}` : ''}
+                    {college.type}
+                  </span>{' '}
+                  • Exams: {college.exams}
                 </p>
 
-                <p className="small text-secondary mb-0">
-                  {college.description ||
-                    `${college.name} in ${college.city}, ${college.state} is a leading ${streamName.toLowerCase()} institution offering industry-aligned programs and placement support.`}
-                </p>
+                <p className="small text-secondary mb-0">{college.description}</p>
               </div>
             </div>
 
             <div className="col-lg-4 d-flex flex-wrap gap-2 justify-content-lg-end">
-              <button
-                type="button"
-                onClick={() => setBrochureOpen(true)}
-                className="college-btn-brochure"
-              >
+              <button type="button" onClick={() => setBrochureOpen(true)} className="college-btn-brochure">
                 <i className="bi bi-download me-1"></i>Brochure
               </button>
               <Link href="/compare" className="college-btn-compare">
@@ -219,13 +219,13 @@ function CollegeDetailContent() {
             <div className="col-6 col-lg-3 college-stat-cell">
               <div className="college-stat-label">Highest Package</div>
               <div className="h5 fw-bold mb-0" style={{ color: '#ea580c' }}>
-                {college.highestPackage || 'Competitive CTC'}
+                {college.highestPackage}
               </div>
             </div>
             <div className="col-6 col-lg-3 college-stat-cell">
               <div className="college-stat-label">Placement Rate</div>
               <div className="h5 fw-bold mb-0" style={{ color: '#1d4ed8' }}>
-                {college.placementRate || '90%+'}
+                {college.placementRate}
               </div>
             </div>
           </div>
@@ -235,10 +235,10 @@ function CollegeDetailContent() {
           <div className="col-lg-8">
             <div className="college-content-card h-100">
               <h2 className="h5 fw-bold mb-3" style={{ color: '#0b2545' }}>
-                {streamName} Highlights &amp; Admissions Overview
+                {college.streamLabel} Highlights &amp; Admissions Overview
               </h2>
               <ul className="list-unstyled mb-0 d-flex flex-column gap-2">
-                {streamBullets.map((item) => (
+                {college.highlights.map((item) => (
                   <li key={item} className="d-flex align-items-start gap-2 small text-secondary">
                     <i className="bi bi-check-circle-fill text-success mt-1"></i>
                     <span>{item}</span>
@@ -274,7 +274,7 @@ function CollegeDetailContent() {
           <div className="college-content-card">
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h2 className="h6 fw-bold mb-0" style={{ color: '#0b2545' }}>
-                More {streamName} Institutes
+                More {college.streamLabel} Institutes
               </h2>
               <Link href="/colleges" className="small fw-bold text-decoration-none" style={{ color: '#ea580c' }}>
                 View All →
@@ -289,7 +289,7 @@ function CollegeDetailContent() {
                     style={{ borderColor: '#e2e8f0', color: '#0b2545' }}
                   >
                     <div className="small fw-bold text-primary mb-1" style={{ fontSize: '0.72rem' }}>
-                      {item.nirfBadge || `NIRF #${item.rank}`} • {item.city}
+                      {item.nirfBadge} • {item.city}
                     </div>
                     <div className="fw-bold small mb-2" style={{ color: '#0b2545' }}>
                       {item.name}
@@ -306,10 +306,7 @@ function CollegeDetailContent() {
         )}
       </div>
 
-      <BrochureModal
-        college={brochureOpen ? college : null}
-        onClose={() => setBrochureOpen(false)}
-      />
+      <BrochureModal college={brochureOpen ? college : null} onClose={() => setBrochureOpen(false)} />
     </section>
   );
 }

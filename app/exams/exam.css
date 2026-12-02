@@ -1,14 +1,95 @@
 .exam-glass-card {
+  position: relative;
+  overflow: hidden;
   border-radius: 22px;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(
+    --glass-grad,
+    linear-gradient(145deg, rgba(239, 246, 255, 0.86) 0%, rgba(255, 255, 255, 0.72) 100%)
+  );
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
   border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 12px 30px rgba(79, 70, 229, 0.08);
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  box-shadow:
+    0 14px 32px var(--glass-glow, rgba(59, 130, 246, 0.14)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.exam-glass-card::before {
+  content: '';
+  position: absolute;
+  top: -45px;
+  right: -45px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--glass-orb, rgba(59, 130, 246, 0.26)) 0%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+
+.exam-glass-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--glass-strip, linear-gradient(90deg, #2563eb, #06b6d4));
+  opacity: 0.9;
+  pointer-events: none;
 }
 
 .exam-glass-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 18px 38px rgba(124, 77, 255, 0.15);
+  border-color: var(--glass-accent, #3b82f6);
+  box-shadow:
+    0 20px 42px var(--glass-glow, rgba(59, 130, 246, 0.22)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+.exam-glass-card .exam-meta-box {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+  padding: 10px 12px;
+}
+
+.exam-glass-card .exam-meta-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.exam-glass-card .exam-meta-value {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.exam-glass-card .exam-detail-cta {
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-weight: 600;
+  font-size: 0.84rem;
+  color: var(--glass-accent, #1d4ed8);
+  border-color: var(--glass-accent, #3b82f6);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: all 0.2s ease;
+}
+
+.exam-glass-card .exam-detail-cta:hover {
+  background: var(--glass-accent, #1d4ed8);
+  border-color: var(--glass-accent, #1d4ed8);
+  color: #ffffff;
 }

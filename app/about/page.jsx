@@ -28,24 +28,21 @@ const DIFFERENCE_CARDS = [
     title: 'Zero Donation & Direct Fee Policy',
     desc: 'No hidden agency fees or unauthorized charges. Your entire tuition fee is deposited directly into the official university bank account with legitimate receipts.',
     badgeClass: 'text-bg-primary',
-    glow: 'rgba(59, 130, 246, 0.26)',
-    accent: 'rgba(96, 165, 250, 0.55)',
+    accent: 'rgba(96, 165, 250, 0.5)',
   },
   {
     num: '2',
     title: 'Ground-Reality Placements',
     desc: 'We look past marketing advertisements to provide actual 3-year campus placement averages, median packages, and genuine corporate recruiter lists.',
     badgeClass: 'text-bg-success',
-    glow: 'rgba(16, 185, 129, 0.26)',
-    accent: 'rgba(52, 211, 153, 0.55)',
+    accent: 'rgba(52, 211, 153, 0.5)',
   },
   {
     num: '3',
     title: 'Maximum Eligible Scholarships',
     desc: 'We analyse your Class 12th board marks, entrance scores, sports achievements, and defense quotas to secure the highest institutional tuition fee waivers.',
     badgeClass: 'text-bg-warning',
-    glow: 'rgba(249, 115, 22, 0.26)',
-    accent: 'rgba(251, 146, 60, 0.55)',
+    accent: 'rgba(251, 146, 60, 0.5)',
   },
 ];
 
@@ -63,13 +60,6 @@ export default function About() {
   function handleChange(e) {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-  }
-
-  function handleCardMouseMove(e) {
-    const card = e.currentTarget;
-    const rect = card.getBoundingClientRect();
-    card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    card.style.setProperty('--my', `${e.clientY - rect.top}px`);
   }
 
   async function handleSubmit(e) {
@@ -103,14 +93,10 @@ export default function About() {
 
   return (
     <div className="about-dark-glass-page py-5" data-anim="fade-up">
-      <div aria-hidden="true" className="about-dark-orb about-dark-orb-1" />
-      <div aria-hidden="true" className="about-dark-orb about-dark-orb-2" />
-      <div aria-hidden="true" className="about-dark-orb about-dark-orb-3" />
-
       <div className="container position-relative" style={{ zIndex: 1 }}>
         {/* 1. Story & Mission Hero */}
         <section className="row g-4 align-items-center mb-5 pb-3">
-          <div className="col-lg-6 about-anim-enter" style={{ animationDelay: '0.05s' }}>
+          <div className="col-lg-6 about-anim-enter">
             <span className="badge rounded-pill about-pill-tag px-3 py-2 mb-3 fw-bold">
               OUR STORY &amp; MISSION
             </span>
@@ -145,11 +131,13 @@ export default function About() {
           </div>
 
           <div className="col-lg-6">
-            <div className="about-dark-hero-frame rounded-4 overflow-hidden" style={{ animationDelay: '0.14s' }}>
+            <div className="about-dark-hero-frame rounded-4 overflow-hidden">
               <img
                 src={STORY_IMAGE}
                 alt="Counselors and students reviewing verified college information"
                 className="w-100 object-fit-cover d-block"
+                loading="eager"
+                decoding="async"
                 style={{ height: '380px' }}
                 onError={(e) => {
                   if (e.currentTarget.src !== STORY_FALLBACK) {
@@ -171,10 +159,7 @@ export default function About() {
 
         {/* 2. How We Are Different */}
         <section className="mb-5 py-4">
-          <div
-            className="text-center mx-auto mb-4 about-anim-enter"
-            style={{ maxWidth: '620px', animationDelay: '0.12s' }}
-          >
+          <div className="text-center mx-auto mb-4 about-anim-enter" style={{ maxWidth: '620px' }}>
             <span className="badge rounded-pill about-pill-tag px-3 py-2 mb-2 fw-bold">
               WHY STUDENTS TRUST US
             </span>
@@ -186,16 +171,11 @@ export default function About() {
           </div>
 
           <div className="row g-4">
-            {DIFFERENCE_CARDS.map((card, idx) => (
+            {DIFFERENCE_CARDS.map((card) => (
               <div key={card.num} className="col-md-4">
                 <div
-                  onMouseMove={handleCardMouseMove}
                   className="about-dark-glass-card rounded-4 p-4 h-100"
-                  style={{
-                    '--card-glow': card.glow,
-                    '--card-accent': card.accent,
-                    animationDelay: `${0.16 + idx * 0.08}s`,
-                  }}
+                  style={{ '--card-accent': card.accent }}
                 >
                   <span
                     className={`badge rounded-3 ${card.badgeClass} about-dark-badge-box px-3 py-2 fw-bold fs-6 mb-3`}
@@ -214,7 +194,7 @@ export default function About() {
 
         {/* 3. Contact Helpdesk & Direct Form */}
         <section className="row g-4 align-items-center pt-2">
-          <div className="col-lg-5 about-anim-enter" style={{ animationDelay: '0.2s' }}>
+          <div className="col-lg-5 about-anim-enter">
             <span className="badge rounded-pill about-pill-tag px-3 py-2 mb-3 fw-bold">
               CONTACT OUR HELPDESK
             </span>
@@ -244,13 +224,8 @@ export default function About() {
 
           <div className="col-lg-7">
             <div
-              onMouseMove={handleCardMouseMove}
               className="about-dark-glass-card rounded-4 p-4 p-md-5"
-              style={{
-                '--card-glow': 'rgba(99, 102, 241, 0.24)',
-                '--card-accent': 'rgba(129, 140, 248, 0.55)',
-                animationDelay: '0.26s',
-              }}
+              style={{ '--card-accent': 'rgba(129, 140, 248, 0.5)' }}
             >
               {status && (
                 <div className={`alert alert-${status.type} small fw-semibold mb-3`} role="alert">

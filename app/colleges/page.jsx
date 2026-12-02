@@ -4,7 +4,8 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import BrochureModal from '@/components/colleges/BrochureModal';
-import { resolveCollegesList } from '@/data/collegesData';
+import { getCachedColleges, subscribeColleges } from '@/services/collegesDb';
+import { optimizeMediaUrl } from '@/services/cloudinaryUpload';
 import './CollegesDirectory.css';
 
 const STREAM_OPTIONS = [
@@ -24,38 +25,20 @@ const TYPE_OPTIONS = [
 const REGION_OPTIONS = ['Delhi NCR', 'Mumbai', 'Bangalore', 'Chennai', 'Ahmedabad'];
 
 const CARD_THEMES = [
-  {
-    top: 'linear-gradient(90deg, #2563eb, #06b6d4)',
-    badgeBg: 'rgba(37, 99, 235, 0.14)',
-    badgeColor: '#1d4ed8',
-  },
-  {
-    top: 'linear-gradient(90deg, #f97316, #eab308)',
-    badgeBg: 'rgba(249, 115, 22, 0.14)',
-    badgeColor: '#c2410c',
-  },
-  {
-    top: 'linear-gradient(90deg, #ec4899, #8b5cf6)',
-    badgeBg: 'rgba(236, 72, 153, 0.14)',
-    badgeColor: '#be185d',
-  },
-  {
-    top: 'linear-gradient(90deg, #10b981, #0ea5e9)',
-    badgeBg: 'rgba(16, 185, 129, 0.14)',
-    badgeColor: '#047857',
-  },
+  { top: 'linear-gradient(90deg, #2563eb, #06b6d4)', badgeBg: 'rgba(37, 99, 235, 0.14)', badgeColor: '#1d4ed8' },
+  { top: 'linear-gradient(90deg, #f97316, #eab308)', badgeBg: 'rgba(249, 115, 22, 0.14)', badgeColor: '#c2410c' },
+  { top: 'linear-gradient(90deg, #ec4899, #8b5cf6)', badgeBg: 'rgba(236, 72, 153, 0.14)', badgeColor: '#be185d' },
+  { top: 'linear-gradient(90deg, #10b981, #0ea5e9)', badgeBg: 'rgba(16, 185, 129, 0.14)', badgeColor: '#047857' },
 ];
 
+const FALLBACK_IMG =
+  'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=900&q=80';
+
 function normalizeStreamKey(raw) {
-  if (!raw) return null;
+  if (!raw) return 'General';
   const val = String(raw).toLowerCase();
   if (val.includes('eng') || val.includes('b.tech')) return 'Engineering';
-  if (
-    val.includes('mgmt') ||
-    val.includes('manag') ||
-    val.includes('mba') ||
-    val.includes('pgdm')
-  ) {
+  if (val.includes('mgmt') || val.includes('manag') || val.includes('mba') || val.includes('pgdm')) {
     return 'Management';
   }
   if (val.includes('med') || val.includes('mbbs')) return 'Medical';
@@ -63,13 +46,61 @@ function normalizeStreamKey(raw) {
   if (val.includes('law') || val.includes('llb')) return 'Law';
   if (val.includes('sci') || val.includes('b.sc')) return 'Science';
   const exact = STREAM_OPTIONS.find((s) => s.key.toLowerCase() === val);
-  return exact ? exact.key : raw;
+  return exact ? exact.key : String(raw).trim();
 }
 
-function CollegesDirectoryContent({ colleges = [] }) {
+function parseNumber(val, fallback = 0) {
+  const num = parseFloat(String(val || '').replace(/[^0-9.]/g, ''));
+  return Number.isFinite(num) && num > 0 ? num : fallback;
+}
+
+function shapeDbCollege(item, idx) {
+  const parts = String(item.location || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const city = item.city || parts[0] || 'India';
+  const state = item.state || parts[1] || '';
+  const streamKey = normalizeStreamKey(item.streamKey || item.stream);
+  const firstYearFees = item.firstYearFees || item.fees || '₹2.20 Lakhs';
+  const avgPackage = item.avgPackage || '₹12.5 LPA';
+  const highestPackage = item.highestPackage || '₹32.0 LPA';
+  const placementRate = item.placementRate || '92%';
+  const rank = Number(item.rank) || idx + 1;
+
+  return {
+    id: item.id,
+    slug: item.slug || item.id,
+    name: item.name || 'Unnamed Institute',
+    city,
+    state,
+    regionKey: item.regionKey || city,
+    type: item.type || 'Government',
+    streamKey,
+    stream: item.stream || streamKey,
+    rank,
+    nirfBadge: item.nirfBadge || `NIRF #${rank}`,
+    rating: item.rating || '4.7',
+    reviews: item.reviews || '240 reviews',
+    accreditation: item.accreditation || `MIN SCORE ${item.minScore ?? 60}%`,
+    firstYearFees,
+    avgPackage,
+    highestPackage,
+    placementRate,
+    feesNum: parseNumber(firstYearFees, 2.2),
+    pkgNum: parseNumber(avgPackage, 12.5),
+    exams: item.exams || `${streamKey} Entrance / Merit`,
+    description: item.description || '',
+    image: optimizeMediaUrl(item.image || FALLBACK_IMG, 800),
+  };
+}
+
+function CollegesDirectoryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const [rawColleges, setRawColleges] = useState(getCachedColleges);
   const [selectedStreams, setSelectedStreams] = useState([]);
   const [selectedTypes, setSelectedTypes] = useState([]);
   const [selectedRegions, setSelectedRegions] = useState([]);
@@ -78,17 +109,19 @@ function CollegesDirectoryContent({ colleges = [] }) {
   const [brochureCollege, setBrochureCollege] = useState(null);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
+  useEffect(() => subscribeColleges(setRawColleges), []);
+
   useEffect(() => {
     const streamParam = searchParams?.get('stream');
     if (streamParam) {
-      const normalized = normalizeStreamKey(streamParam);
-      if (normalized) {
-        setSelectedStreams([normalized]);
-      }
+      setSelectedStreams([normalizeStreamKey(streamParam)]);
     }
   }, [searchParams]);
 
-  const allColleges = useMemo(() => resolveCollegesList(colleges), [colleges]);
+  const allColleges = useMemo(
+    () => (rawColleges || []).map((c, idx) => shapeDbCollege(c, idx)),
+    [rawColleges]
+  );
 
   function toggleItem(list, value, setter) {
     setter(list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
@@ -113,41 +146,24 @@ function CollegesDirectoryContent({ colleges = [] }) {
 
   const filteredColleges = useMemo(() => {
     const base = allColleges.filter((col) => {
-      if (selectedStreams.length > 0) {
-        const colStream = normalizeStreamKey(col.categoryKey || col.streamKey || col.stream);
-        const matchesAny = selectedStreams.some(
-          (st) =>
-            normalizeStreamKey(st) === colStream ||
-            String(col.categoryKey || col.streamKey || col.stream || '')
-              .toLowerCase()
-              .includes(String(st).toLowerCase())
-        );
-        if (!matchesAny) return false;
+      if (selectedStreams.length > 0 && !selectedStreams.includes(col.streamKey)) {
+        return false;
       }
-
       if (selectedTypes.length > 0 && !selectedTypes.includes(col.type)) {
         return false;
       }
-
       if (selectedRegions.length > 0) {
-        const regStr = `${col.regionKey || ''} ${col.city || ''} ${col.state || ''}`.toLowerCase();
-        const matchesRegion = selectedRegions.some((r) => regStr.includes(r.toLowerCase()));
-        if (!matchesRegion) return false;
+        const regStr = `${col.regionKey} ${col.city} ${col.state}`.toLowerCase();
+        if (!selectedRegions.some((r) => regStr.includes(r.toLowerCase()))) return false;
       }
-
       return true;
     });
 
     const sorted = [...base];
-    if (sortBy === 'pkg_desc') {
-      sorted.sort((a, b) => (b.pkgNum || 0) - (a.pkgNum || 0));
-    } else if (sortBy === 'fees_asc') {
-      sorted.sort((a, b) => (a.feesNum || 0) - (b.feesNum || 0));
-    } else if (sortBy === 'rating_desc') {
-      sorted.sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
-    } else {
-      sorted.sort((a, b) => (a.rank || 999) - (b.rank || 999));
-    }
+    if (sortBy === 'pkg_desc') sorted.sort((a, b) => b.pkgNum - a.pkgNum);
+    else if (sortBy === 'fees_asc') sorted.sort((a, b) => a.feesNum - b.feesNum);
+    else if (sortBy === 'rating_desc') sorted.sort((a, b) => Number(b.rating) - Number(a.rating));
+    else sorted.sort((a, b) => a.rank - b.rank);
     return sorted;
   }, [allColleges, selectedStreams, selectedTypes, selectedRegions, sortBy]);
 
@@ -158,13 +174,9 @@ function CollegesDirectoryContent({ colleges = [] }) {
   ];
 
   function removeChip(chip) {
-    if (chip.group === 'stream') {
-      setSelectedStreams((prev) => prev.filter((x) => x !== chip.value));
-    } else if (chip.group === 'type') {
-      setSelectedTypes((prev) => prev.filter((x) => x !== chip.value));
-    } else if (chip.group === 'region') {
-      setSelectedRegions((prev) => prev.filter((x) => x !== chip.value));
-    }
+    if (chip.group === 'stream') setSelectedStreams((p) => p.filter((x) => x !== chip.value));
+    else if (chip.group === 'type') setSelectedTypes((p) => p.filter((x) => x !== chip.value));
+    else if (chip.group === 'region') setSelectedRegions((p) => p.filter((x) => x !== chip.value));
   }
 
   const filterSignature = `${selectedStreams.join(',')}|${selectedTypes.join(',')}|${selectedRegions.join(',')}|${sortBy}`;
@@ -238,12 +250,9 @@ function CollegesDirectoryContent({ colleges = [] }) {
 
             {compareIds.length > 0 && (
               <Link
-                href="/#compare"
+                href="/compare"
                 className="btn btn-sm rounded-pill px-3 py-2 fw-bold shadow-sm"
-                style={{
-                  background: 'linear-gradient(135deg, #f59e0b, #f97316)',
-                  color: '#ffffff',
-                }}
+                style={{ background: 'linear-gradient(135deg, #f59e0b, #f97316)', color: '#ffffff' }}
               >
                 <i className="bi bi-bar-chart-steps me-1"></i>
                 Compare Selected ({compareIds.length})
@@ -253,7 +262,6 @@ function CollegesDirectoryContent({ colleges = [] }) {
         </div>
 
         <div className="row g-4 align-items-start">
-          {/* PC: Fixed Sticky Sidebar without inner scroll */}
           <div className="col-lg-3 d-none d-lg-block">
             <aside className="fk-sidebar-fixed sticky-top" style={{ top: '20px' }}>
               <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
@@ -274,13 +282,9 @@ function CollegesDirectoryContent({ colleges = [] }) {
             </aside>
           </div>
 
-          {/* Mobile: Clean Drawer triggered by Filters button */}
           {mobileFilterOpen && (
             <div className="d-lg-none fk-mobile-drawer-backdrop" onClick={() => setMobileFilterOpen(false)}>
-              <aside
-                className="fk-mobile-drawer-panel"
-                onClick={(e) => e.stopPropagation()}
-              >
+              <aside className="fk-mobile-drawer-panel" onClick={(e) => e.stopPropagation()}>
                 <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
                   <h2 className="h6 fw-bold mb-0" style={{ color: '#0b2545' }}>
                     <i className="bi bi-funnel-fill me-1 text-primary"></i>
@@ -303,9 +307,7 @@ function CollegesDirectoryContent({ colleges = [] }) {
                     ></button>
                   </div>
                 </div>
-
                 {renderFilterGroups()}
-
                 <div className="d-grid mt-4 pt-2 border-top">
                   <button
                     type="button"
@@ -328,10 +330,7 @@ function CollegesDirectoryContent({ colleges = [] }) {
                     type="button"
                     onClick={() => setMobileFilterOpen(true)}
                     className="btn btn-sm d-lg-none fw-bold rounded-pill px-3 py-1.5"
-                    style={{
-                      background: 'linear-gradient(135deg, #2563eb, #4f46e5)',
-                      color: '#ffffff',
-                    }}
+                    style={{ background: 'linear-gradient(135deg, #2563eb, #4f46e5)', color: '#ffffff' }}
                   >
                     <i className="bi bi-funnel-fill me-1"></i>
                     Filters{activeChips.length > 0 ? ` (${activeChips.length})` : ''}
@@ -392,7 +391,7 @@ function CollegesDirectoryContent({ colleges = [] }) {
                   No colleges match the selected filters
                 </h5>
                 <p className="text-muted small mb-3">
-                  Try clearing one or more filters to view all premier institutions.
+                  Add colleges in Admin Dashboard or clear active filters.
                 </p>
                 <button
                   type="button"
@@ -414,19 +413,10 @@ function CollegesDirectoryContent({ colleges = [] }) {
                     <div key={`${filterSignature}-${col.id}`} className="col-12 col-md-6">
                       <article
                         className="dir-college-card fk-glass-card"
-                        style={{
-                          animationDelay: `${Math.min(idx * 0.04, 0.25)}s`,
-                          cursor: 'pointer',
-                        }}
+                        style={{ animationDelay: `${Math.min(idx * 0.04, 0.25)}s`, cursor: 'pointer' }}
                         onClick={() => openCollegeDetail(col)}
                       >
-                        <div
-                          style={{
-                            height: '4px',
-                            width: '100%',
-                            background: theme.top,
-                          }}
-                        />
+                        <div style={{ height: '4px', width: '100%', background: theme.top }} />
 
                         <div className="dir-banner-wrap">
                           <img
@@ -434,6 +424,7 @@ function CollegesDirectoryContent({ colleges = [] }) {
                             alt={col.name}
                             className="dir-banner-img"
                             loading="lazy"
+                            decoding="async"
                           />
                           <span className="dir-nirf-tag">{col.nirfBadge}</span>
                           <span className="dir-ctc-pill">
@@ -445,20 +436,18 @@ function CollegesDirectoryContent({ colleges = [] }) {
                             alt=""
                             aria-hidden="true"
                             className="dir-logo-corner"
+                            loading="lazy"
+                            decoding="async"
                           />
                         </div>
 
                         <div className="p-3 p-sm-4 d-flex flex-column flex-grow-1">
                           <div className="small text-muted mb-1" style={{ fontSize: '0.75rem' }}>
                             <i className="bi bi-geo-alt-fill text-danger me-1"></i>
-                            {col.city}, {col.state} •{' '}
+                            {col.city}{col.state ? `, ${col.state}` : ''} •{' '}
                             <span
                               className="fw-bold px-2 py-0.5 rounded-pill"
-                              style={{
-                                backgroundColor: theme.badgeBg,
-                                color: theme.badgeColor,
-                                fontSize: '0.7rem',
-                              }}
+                              style={{ backgroundColor: theme.badgeBg, color: theme.badgeColor, fontSize: '0.7rem' }}
                             >
                               {col.type}
                             </span>
@@ -514,10 +503,7 @@ function CollegesDirectoryContent({ colleges = [] }) {
                             <strong>Exams:</strong> {col.exams}
                           </div>
 
-                          <div
-                            className="form-check mb-3"
-                            onClick={(e) => e.stopPropagation()}
-                          >
+                          <div className="form-check mb-3" onClick={(e) => e.stopPropagation()}>
                             <input
                               id={`dir-cmp-${col.id}`}
                               type="checkbox"
@@ -534,10 +520,7 @@ function CollegesDirectoryContent({ colleges = [] }) {
                             </label>
                           </div>
 
-                          <div
-                            className="mt-auto d-flex gap-2"
-                            onClick={(e) => e.stopPropagation()}
-                          >
+                          <div className="mt-auto d-flex gap-2" onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"
                               onClick={() => setBrochureCollege(col)}
@@ -560,18 +543,15 @@ function CollegesDirectoryContent({ colleges = [] }) {
         </div>
       </div>
 
-      <BrochureModal
-        college={brochureCollege}
-        onClose={() => setBrochureCollege(null)}
-      />
+      <BrochureModal college={brochureCollege} onClose={() => setBrochureCollege(null)} />
     </div>
   );
 }
 
-export default function CollegesPage({ colleges = [] }) {
+export default function CollegesPage() {
   return (
     <Suspense fallback={<div className="py-5 text-center small text-muted">Loading colleges...</div>}>
-      <CollegesDirectoryContent colleges={colleges} />
+      <CollegesDirectoryContent />
     </Suspense>
   );
 }

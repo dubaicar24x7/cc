@@ -26,5 +26,11 @@ export async function uploadImage(file) {
   return data.secure_url;
 }
 
-
-
+export function optimizeMediaUrl(url, width = 800) {
+  if (!url) return '';
+  if (!url.includes('res.cloudinary.com') || !url.includes('/image/upload/')) {
+    return url;
+  }
+  if (url.includes('/upload/f_auto')) return url;
+  return url.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${width},c_limit/`);
+}

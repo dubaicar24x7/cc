@@ -1,17 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { getCachedColleges, subscribeColleges } from '@/services/collegesDb';
 import './CutoffMatcher.css';
 
-const STREAM_CARDS = [
+const STREAM_THEMES = [
   {
-    id: 'engineering',
-    title: 'Engineering',
-    degrees: ['B.Tech', 'M.Tech', 'B.E.'],
-    collegesCount: '6,420 Colleges',
-    avgFee: '₹1.85 L/yr',
-    href: '/colleges?stream=Engineering',
     icon: 'bi-gear-fill',
     cardBg: 'linear-gradient(165deg, #dbeafe 0%, #eff6ff 55%, #ffffff 100%)',
     footerBg: 'rgba(219, 234, 254, 0.55)',
@@ -25,12 +20,6 @@ const STREAM_CARDS = [
     shadowHover: 'rgba(29, 78, 216, 0.24)',
   },
   {
-    id: 'management',
-    title: 'Management',
-    degrees: ['MBA', 'PGDM', 'BBA'],
-    collegesCount: '4,890 Colleges',
-    avgFee: '₹3.20 L/yr',
-    href: '/colleges?stream=Management',
     icon: 'bi-briefcase-fill',
     cardBg: 'linear-gradient(165deg, #fef3c7 0%, #fffbeb 55%, #ffffff 100%)',
     footerBg: 'rgba(254, 243, 199, 0.55)',
@@ -44,12 +33,6 @@ const STREAM_CARDS = [
     shadowHover: 'rgba(180, 83, 9, 0.24)',
   },
   {
-    id: 'medical',
-    title: 'Medical',
-    degrees: ['MBBS', 'BDS', 'MD'],
-    collegesCount: '2,150 Colleges',
-    avgFee: '₹1.10 L/yr',
-    href: '/colleges?stream=Medical',
     icon: 'bi-heart-pulse-fill',
     cardBg: 'linear-gradient(165deg, #fce7f3 0%, #fdf2f8 55%, #ffffff 100%)',
     footerBg: 'rgba(252, 231, 243, 0.58)',
@@ -63,12 +46,6 @@ const STREAM_CARDS = [
     shadowHover: 'rgba(190, 24, 93, 0.24)',
   },
   {
-    id: 'commerce',
-    title: 'Commerce & Banking',
-    degrees: ['B.Com', 'M.Com', 'CA'],
-    collegesCount: '3,780 Colleges',
-    avgFee: '₹65,000/yr',
-    href: '/colleges?stream=Commerce',
     icon: 'bi-bar-chart-line-fill',
     cardBg: 'linear-gradient(165deg, #e0e7ff 0%, #eef2ff 55%, #ffffff 100%)',
     footerBg: 'rgba(224, 231, 255, 0.58)',
@@ -81,97 +58,96 @@ const STREAM_CARDS = [
     shadowColor: 'rgba(67, 56, 202, 0.14)',
     shadowHover: 'rgba(67, 56, 202, 0.24)',
   },
-  {
-    id: 'science',
-    title: 'Science',
-    degrees: ['B.Sc', 'M.Sc', 'Ph.D'],
-    collegesCount: '4,120 Colleges',
-    avgFee: '₹55,000/yr',
-    href: '/colleges?stream=Science',
-    icon: 'bi-eyedropper',
-    cardBg: 'linear-gradient(165deg, #cffafe 0%, #ecfeff 55%, #ffffff 100%)',
-    footerBg: 'rgba(207, 250, 254, 0.58)',
-    pillBg: 'rgba(255, 255, 255, 0.88)',
-    borderColor: '#67e8f9',
-    accentColor: '#0e7490',
-    accentLight: '#06b6d4',
-    iconBg: '#a5f3fc',
-    glowColor: 'rgba(6, 182, 212, 0.24)',
-    shadowColor: 'rgba(14, 116, 144, 0.14)',
-    shadowHover: 'rgba(14, 116, 144, 0.24)',
-  },
-  {
-    id: 'law',
-    title: 'Law',
-    degrees: ['BA LLB', 'BBA LLB', 'LLM'],
-    collegesCount: '1,450 Colleges',
-    avgFee: '₹1.75 L/yr',
-    href: '/colleges?stream=Law',
-    icon: 'bi-bank2',
-    cardBg: 'linear-gradient(165deg, #ede9fe 0%, #f5f3ff 55%, #ffffff 100%)',
-    footerBg: 'rgba(237, 233, 254, 0.58)',
-    pillBg: 'rgba(255, 255, 255, 0.88)',
-    borderColor: '#c4b5fd',
-    accentColor: '#6d28d9',
-    accentLight: '#8b5cf6',
-    iconBg: '#ddd6fe',
-    glowColor: 'rgba(139, 92, 246, 0.24)',
-    shadowColor: 'rgba(109, 40, 217, 0.14)',
-    shadowHover: 'rgba(109, 40, 217, 0.24)',
-  },
-  {
-    id: 'design',
-    title: 'Design & Animation',
-    degrees: ['B.Des', 'M.Des', 'BFA'],
-    collegesCount: '1,280 Colleges',
-    avgFee: '₹2.10 L/yr',
-    href: '/colleges?stream=Design',
-    icon: 'bi-palette-fill',
-    cardBg: 'linear-gradient(165deg, #ffedd5 0%, #fff7ed 55%, #ffffff 100%)',
-    footerBg: 'rgba(255, 237, 213, 0.6)',
-    pillBg: 'rgba(255, 255, 255, 0.88)',
-    borderColor: '#fdba74',
-    accentColor: '#c2410c',
-    accentLight: '#f97316',
-    iconBg: '#fed7aa',
-    glowColor: 'rgba(249, 115, 22, 0.24)',
-    shadowColor: 'rgba(194, 65, 12, 0.14)',
-    shadowHover: 'rgba(194, 65, 12, 0.24)',
-  },
-  {
-    id: 'arts',
-    title: 'Arts & Humanities',
-    degrees: ['BA', 'MA', 'Journalism'],
-    collegesCount: '3,200 Colleges',
-    avgFee: '₹45,000/yr',
-    href: '/colleges?stream=Arts',
-    icon: 'bi-journal-richtext',
-    cardBg: 'linear-gradient(165deg, #d1fae5 0%, #ecfdf5 55%, #ffffff 100%)',
-    footerBg: 'rgba(209, 250, 229, 0.58)',
-    pillBg: 'rgba(255, 255, 255, 0.88)',
-    borderColor: '#6ee7b7',
-    accentColor: '#047857',
-    accentLight: '#10b981',
-    iconBg: '#a7f3d0',
-    glowColor: 'rgba(16, 185, 129, 0.24)',
-    shadowColor: 'rgba(4, 120, 87, 0.14)',
-    shadowHover: 'rgba(4, 120, 87, 0.24)',
-  },
 ];
+
+function parseFeeValue(raw) {
+  const txt = String(raw || '').trim();
+  const num = parseFloat(txt.replace(/[^0-9.]/g, ''));
+  if (!Number.isFinite(num) || num <= 0) return { amount: 0, unit: '' };
+  const isCr = /cr|crore/i.test(txt);
+  const isL = /l|lakh|lakhs/i.test(txt);
+  const inLakhs = isCr ? num * 100 : isL ? num : num > 1000 ? num / 100000 : num;
+  return { amount: inLakhs, unit: isCr ? 'Cr' : 'L' };
+}
+
+function buildStreamCards(colleges) {
+  const map = new Map();
+
+  for (const col of colleges || []) {
+    const label = String(col.stream || col.streamKey || '').trim() || 'General';
+    const key = label.toLowerCase();
+
+    if (!map.has(key)) {
+      map.set(key, {
+        id: encodeURIComponent(label),
+        title: label,
+        degrees: new Set(),
+        count: 0,
+        feeTotal: 0,
+        feeCount: 0,
+      });
+    }
+
+    const entry = map.get(key);
+    entry.count += 1;
+
+    if (col.degree) entry.degrees.add(String(col.degree).trim());
+    if (col.stream) entry.degrees.add(String(col.stream).trim());
+
+    const feeRaw = col.fees || col.firstYearFees || '';
+    const parsed = parseFeeValue(feeRaw);
+    if (parsed.amount > 0) {
+      entry.feeTotal += parsed.amount;
+      entry.feeCount += 1;
+    } else if (feeRaw) {
+      entry.lastFeeText = feeRaw;
+    }
+  }
+
+  return Array.from(map.values()).map((item, idx) => {
+    const theme = STREAM_THEMES[idx % STREAM_THEMES.length];
+    const avgLakhs = item.feeCount > 0 ? item.feeTotal / item.feeCount : 0;
+    const avgFee =
+      avgLakhs > 0
+        ? `₹${avgLakhs.toFixed(2).replace(/\.00$/, '')} L/yr`
+        : item.lastFeeText || 'Fee on Request';
+
+    const degreeList = Array.from(item.degrees).slice(0, 3);
+    if (degreeList.length === 0) degreeList.push(item.title);
+
+    return {
+      id: item.id,
+      title: item.title,
+      degrees: degreeList,
+      collegesCount: `${item.count} ${item.count === 1 ? 'College' : 'Colleges'}`,
+      avgFee,
+      href: `/colleges?stream=${encodeURIComponent(item.title)}`,
+      ...theme,
+    };
+  });
+}
 
 export default function CutoffMatcher() {
   const router = useRouter();
+  const [colleges, setColleges] = useState([]);
   const [showAll, setShowAll] = useState(true);
 
+  useEffect(() => {
+    const cached = getCachedColleges();
+    if (cached.length > 0) setColleges(cached);
+    return subscribeColleges(setColleges);
+  }, []);
+
+  const streamCards = useMemo(() => buildStreamCards(colleges), [colleges]);
+
   const visibleStreams = useMemo(
-    () => (showAll ? STREAM_CARDS : STREAM_CARDS.slice(0, 4)),
-    [showAll]
+    () => (showAll ? streamCards : streamCards.slice(0, 4)),
+    [streamCards, showAll]
   );
 
   return (
     <section id="matcher" className="py-4 bg-white border-top border-bottom">
       <div className="container">
-        {/* Compact Header */}
         <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 pb-2 mb-3 border-bottom">
           <div>
             <h2
@@ -185,85 +161,92 @@ export default function CutoffMatcher() {
               Explore by Popular Stream
             </h2>
             <p className="text-secondary small mb-0 mt-1" data-anim="subtitle-up">
-              Select your field of interest to discover top institutes, average fees, and degrees
+              Live streams, college counts, and average fees from database
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowAll((prev) => !prev)}
-            className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 fw-semibold"
-          >
-            {showAll ? (
-              <>
-                Show Less <i className="bi bi-chevron-up ms-1"></i>
-              </>
-            ) : (
-              <>
-                View All Streams <i className="bi bi-arrow-right ms-1"></i>
-              </>
-            )}
-          </button>
+          {streamCards.length > 4 && (
+            <button
+              type="button"
+              onClick={() => setShowAll((prev) => !prev)}
+              className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 fw-semibold"
+            >
+              {showAll ? (
+                <>
+                  Show Less <i className="bi bi-chevron-up ms-1"></i>
+                </>
+              ) : (
+                <>
+                  View All Streams <i className="bi bi-arrow-right ms-1"></i>
+                </>
+              )}
+            </button>
+          )}
         </div>
 
-        {/* Compact Cards Grid */}
-        <div className="row g-3">
-          {visibleStreams.map((stream, index) => (
-            <div key={stream.id} className="col-sm-6 col-lg-3">
-              <button
-                type="button"
-                onClick={() => router.push(stream.href)}
-                className="cm-card card h-100 w-100 text-start p-3"
-                style={{
-                  '--cm-bg': stream.cardBg,
-                  '--cm-footer-bg': stream.footerBg,
-                  '--cm-pill-bg': stream.pillBg,
-                  '--cm-border': stream.borderColor,
-                  '--cm-accent': stream.accentColor,
-                  '--cm-accent-light': stream.accentLight,
-                  '--cm-icon-bg': stream.iconBg,
-                  '--cm-glow': stream.glowColor,
-                  '--cm-shadow': stream.shadowColor,
-                  '--cm-shadow-hover': stream.shadowHover,
-                }}
-                data-anim="fade-up"
-                data-delay={String(Math.min((index % 4) + 1, 4))}
-              >
-                {/* Top Row: Icon + Title + Arrow */}
-                <div className="d-flex justify-content-between align-items-center w-100 gap-2 mb-2">
-                  <div className="d-flex align-items-center gap-2 min-w-0">
-                    <span className="cm-icon">
-                      <i className={`bi ${stream.icon}`}></i>
+        {visibleStreams.length === 0 ? (
+          <div className="text-center py-4 text-secondary small">
+            No streams available yet. Add colleges from Admin Dashboard.
+          </div>
+        ) : (
+          <div className="row g-3">
+            {visibleStreams.map((stream, index) => (
+              <div key={stream.id} className="col-sm-6 col-lg-3">
+                <button
+                  type="button"
+                  onClick={() => router.push(stream.href)}
+                  className="cm-card card h-100 w-100 text-start p-3"
+                  style={{
+                    '--cm-bg': stream.cardBg,
+                    '--cm-footer-bg': stream.footerBg,
+                    '--cm-pill-bg': stream.pillBg,
+                    '--cm-border': stream.borderColor,
+                    '--cm-accent': stream.accentColor,
+                    '--cm-accent-light': stream.accentLight,
+                    '--cm-icon-bg': stream.iconBg,
+                    '--cm-glow': stream.glowColor,
+                    '--cm-shadow': stream.shadowColor,
+                    '--cm-shadow-hover': stream.shadowHover,
+                  }}
+                  data-anim="fade-up"
+                  data-delay={String(Math.min((index % 4) + 1, 4))}
+                >
+                  <div className="d-flex justify-content-between align-items-center w-100 gap-2 mb-2">
+                    <div className="d-flex align-items-center gap-2 min-w-0">
+                      <span className="cm-icon">
+                        <i className={`bi ${stream.icon}`}></i>
+                      </span>
+                      <h3 className="h6 fw-bold text-dark mb-0 text-truncate">
+                        {stream.title}
+                      </h3>
+                    </div>
+                    <span className="cm-arrow" aria-hidden="true">
+                      <i className="bi bi-arrow-up-right"></i>
                     </span>
-                    <h3 className="h6 fw-bold text-dark mb-0 text-truncate">
-                      {stream.title}
-                    </h3>
                   </div>
-                  <span className="cm-arrow" aria-hidden="true">
-                    <i className="bi bi-arrow-up-right"></i>
-                  </span>
-                </div>
 
-                {/* Degree Chips */}
-                <div className="d-flex flex-wrap gap-1 mb-2">
-                  {stream.degrees.map((deg) => (
-                    <span key={deg} className="cm-degree-pill">
-                      {deg}
+                  <div className="d-flex flex-wrap gap-1 mb-2">
+                    {stream.degrees.map((deg) => (
+                      <span key={deg} className="cm-degree-pill">
+                        {deg}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div
+                    className="cm-footer mt-auto w-100 d-flex justify-content-between align-items-center"
+                    style={{ fontSize: '0.76rem' }}
+                  >
+                    <span className="fw-bold" style={{ color: stream.accentColor }}>
+                      {stream.collegesCount}
                     </span>
-                  ))}
-                </div>
-
-                {/* Compact Bottom Stats */}
-                <div className="cm-footer mt-auto w-100 d-flex justify-content-between align-items-center" style={{ fontSize: '0.76rem' }}>
-                  <span className="fw-bold" style={{ color: stream.accentColor }}>
-                    {stream.collegesCount}
-                  </span>
-                  <span className="text-secondary fw-medium">{stream.avgFee}</span>
-                </div>
-              </button>
-            </div>
-          ))}
-        </div>
+                    <span className="text-secondary fw-medium">{stream.avgFee}</span>
+                  </div>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
