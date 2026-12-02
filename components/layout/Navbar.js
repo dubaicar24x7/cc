@@ -12,11 +12,17 @@ import './Navbar.css';
 const ADMIN_EMAILS = ['admin@careercounselor.co.in', 'carreecaousel24x7@gmail.com'];
 
 function NavbarInner() {
+  const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [user, setUser] = useState(null);
   const pathname = usePathname();
   const router = useRouter();
+
+  useEffect(() => {
+    setMenuOpen(false);
+    setSearchOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!auth) return;
@@ -32,7 +38,7 @@ function NavbarInner() {
       }
       setUser({ name: u.displayName || u.email?.split('@')[0] || 'User', role });
     });
-  }, [pathname]);
+  }, []);
 
   if (pathname?.startsWith('/auth/dashboard')) return null;
 
@@ -40,6 +46,8 @@ function NavbarInner() {
     user?.role === 'admin'
       ? '/auth/dashboard/admindashboard'
       : '/auth/dashboard/userdashboard';
+
+  const closeMenu = () => setMenuOpen(false);
 
   return (
     <>
@@ -50,11 +58,11 @@ function NavbarInner() {
             <span><i className="bi bi-envelope-fill text-warning me-1"></i>info@careercounselor.co.in</span>
           </div>
           <div className="d-flex gap-3">
-            <Link href="/predictor" className="uni-top-link">Cutoff Predictor</Link>
-            <Link href="/compare" className="uni-top-link">Compare</Link>
-            <Link href={user ? dashHref : '/auth/login'} className="uni-top-link">Dashboard</Link>
+            <Link href="/predictor" className="uni-top-link" onClick={closeMenu}>Cutoff Predictor</Link>
+            <Link href="/compare" className="uni-top-link" onClick={closeMenu}>Compare</Link>
+            <Link href={user ? dashHref : '/auth/login'} className="uni-top-link" onClick={closeMenu}>Dashboard</Link>
             {user?.role === 'admin' && (
-              <Link href="/auth/dashboard/admindashboard" className="uni-top-link text-warning fw-semibold">
+              <Link href="/auth/dashboard/admindashboard" className="uni-top-link text-warning fw-semibold" onClick={closeMenu}>
                 Admin
               </Link>
             )}
@@ -65,7 +73,7 @@ function NavbarInner() {
       <header className="uni-main-nav">
         <nav className="navbar navbar-expand-lg py-2">
           <div className="container">
-            <Link href="/" className="navbar-brand d-flex align-items-center gap-2 text-dark">
+            <Link href="/" className="navbar-brand d-flex align-items-center gap-2 text-dark" onClick={closeMenu}>
               <span className="uni-crest"><i className="bi bi-mortarboard-fill"></i></span>
               <div className="lh-1">
                 <div className="fw-bold fs-6 text-uppercase" style={{ color: '#0b2545' }}>CareerCounselor</div>
@@ -78,23 +86,49 @@ function NavbarInner() {
             <button
               className="navbar-toggler border-0 shadow-none"
               type="button"
-              data-bs-toggle="collapse"
-              data-bs-target="#uniNavCollapse"
+              onClick={() => setMenuOpen((prev) => !prev)}
               aria-controls="uniNavCollapse"
-              aria-expanded="false"
+              aria-expanded={menuOpen}
               aria-label="Toggle navigation"
             >
-              <span className="navbar-toggler-icon"></span>
+              <i className={`bi ${menuOpen ? 'bi-x-lg fs-5 text-dark' : 'navbar-toggler-icon'}`}></i>
             </button>
 
-            <div className="collapse navbar-collapse" id="uniNavCollapse">
-              <ul className="navbar-nav ms-auto align-items-lg-center gap-lg-1">
-                <li className="nav-item"><Link href="/" className={`nav-link uni-nav-link ${pathname === '/' ? 'active' : ''}`}>Home</Link></li>
-                <li className="nav-item"><Link href="/colleges" className={`nav-link uni-nav-link ${pathname === '/colleges' ? 'active' : ''}`}>Colleges &amp; Courses</Link></li>
-                <li className="nav-item"><Link href="/exams" className={`nav-link uni-nav-link ${pathname === '/exams' ? 'active' : ''}`}>Exams 2026</Link></li>
-                <li className="nav-item"><Link href="/about" className={`nav-link uni-nav-link ${pathname === '/about' ? 'active' : ''}`}>About Us</Link></li>
-                <li className="nav-item"><Link href="/compare" className={`nav-link uni-nav-link ${pathname === '/compare' ? 'active' : ''}`}>Compare</Link></li>
-                <li className="nav-item"><Link href="/counseling" className={`nav-link uni-nav-link ${pathname === '/counseling' ? 'active' : ''}`}>Counseling</Link></li>
+            <div
+              className={`collapse navbar-collapse ${menuOpen ? 'show' : ''}`}
+              id="uniNavCollapse"
+            >
+              <ul className="navbar-nav ms-auto align-items-lg-center gap-lg-1 pt-2 pt-lg-0">
+                <li className="nav-item">
+                  <Link href="/" onClick={closeMenu} className={`nav-link uni-nav-link ${pathname === '/' ? 'active' : ''}`}>
+                    Home
+                  </Link>
+                </li>
+                <li className="nav-item">
+                  <Link href="/colleges" onClick={closeMenu} className={`nav-link uni-nav-link ${pathname === '/colleges' ? 'active' : ''}`}>
+                    Colleges &amp; Courses
+                  </Link>
+                </li>
+                <li className="nav-item">
+                  <Link href="/exams" onClick={closeMenu} className={`nav-link uni-nav-link ${pathname === '/exams' ? 'active' : ''}`}>
+                    Exams 2026
+                  </Link>
+                </li>
+                <li className="nav-item">
+                  <Link href="/about" onClick={closeMenu} className={`nav-link uni-nav-link ${pathname === '/about' ? 'active' : ''}`}>
+                    About Us
+                  </Link>
+                </li>
+                <li className="nav-item">
+                  <Link href="/compare" onClick={closeMenu} className={`nav-link uni-nav-link ${pathname === '/compare' ? 'active' : ''}`}>
+                    Compare
+                  </Link>
+                </li>
+                <li className="nav-item">
+                  <Link href="/counseling" onClick={closeMenu} className={`nav-link uni-nav-link ${pathname === '/counseling' ? 'active' : ''}`}>
+                    Counseling
+                  </Link>
+                </li>
                 <li className="nav-item ms-lg-1">
                   <button
                     type="button"
@@ -106,13 +140,14 @@ function NavbarInner() {
                   </button>
                 </li>
                 {user ? (
-                  <li className="nav-item d-flex align-items-center gap-2 ms-lg-2 mt-2 mt-lg-0">
-                    <Link href={dashHref} className="uni-user-pill text-decoration-none">
+                  <li className="nav-item d-flex flex-wrap align-items-center gap-2 ms-lg-2 mt-2 mt-lg-0">
+                    <Link href={dashHref} onClick={closeMenu} className="uni-user-pill text-decoration-none">
                       <i className="bi bi-person-check-fill me-1"></i>{user.name}
                     </Link>
                     <button
                       type="button"
                       onClick={async () => {
+                        closeMenu();
                         await logoutUser();
                         setUser(null);
                         router.push('/auth/login');
@@ -124,8 +159,8 @@ function NavbarInner() {
                   </li>
                 ) : (
                   <li className="nav-item d-flex align-items-center gap-2 ms-lg-2 mt-2 mt-lg-0">
-                    <Link href="/auth/login" className="btn uni-login-btn">Login</Link>
-                    <Link href="/auth/signup" className="btn btn-outline-dark btn-sm fw-semibold py-2 px-3">Sign Up</Link>
+                    <Link href="/auth/login" onClick={closeMenu} className="btn uni-login-btn">Login</Link>
+                    <Link href="/auth/signup" onClick={closeMenu} className="btn btn-outline-dark btn-sm fw-semibold py-2 px-3">Sign Up</Link>
                   </li>
                 )}
               </ul>
@@ -139,6 +174,8 @@ function NavbarInner() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
+                  setSearchOpen(false);
+                  setMenuOpen(false);
                   router.push(query.trim() ? `/colleges?q=${encodeURIComponent(query.trim())}` : '/colleges');
                 }}
                 className="d-flex gap-2"
