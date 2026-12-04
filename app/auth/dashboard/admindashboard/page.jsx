@@ -7,6 +7,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { ref, get, onValue } from 'firebase/database';
 import { auth, db } from '@/services/firebase';
 import { logoutUser } from '@/services/authService';
+import { optimizeMediaUrl } from '@/services/cloudinaryUpload';
 import {
   getCachedColleges,
   getCachedLeads,
@@ -22,6 +23,8 @@ import ExamsSection from './ExamsSection';
 import StudentsSection from './StudentsSection';
 import CoursesSection from './CoursesSection';
 import FollowupsSection from './FollowupsSection';
+import AdminProfileSection from './AdminProfileSection';
+
 import './AdminDashboard.css';
 
 const ADMIN_EMAILS = ['admin@careercounselor.co.in', 'carreecaousel24x7@gmail.com'];
@@ -34,6 +37,7 @@ const MENU = [
   { id: 'students', label: 'Students', short: 'Students', icon: 'bi-people-fill' },
   { id: 'courses', label: 'Courses & Fees', short: 'Courses', icon: 'bi-journal-bookmark-fill' },
   { id: 'followups', label: 'Follow-ups', short: 'Follow-up', icon: 'bi-telephone-outbound-fill' },
+  { id: 'profile', label: 'Admin Profile', short: 'Profile', icon: 'bi-person-badge-fill' },
 ];
 
 const MOBILE_DOCK = [MENU[0], MENU[1], MENU[2], MENU[3], MENU[6]];
@@ -54,6 +58,12 @@ export default function AdminDashboardPage() {
   const [users, setUsers] = useState([]);
 
   useEffect(() => {
+    if (!msg) return;
+    const timer = setTimeout(() => setMsg(''), 3200);
+    return () => clearTimeout(timer);
+  }, [msg]);
+
+  useEffect(() => {
     if (!auth) return router.replace('/auth/login');
     let unsubC = () => {};
     let unsubE = () => {};
@@ -65,12 +75,14 @@ export default function AdminDashboardPage() {
       const isWhitelisted = ADMIN_EMAILS.includes((u.email || '').toLowerCase());
       let role = isWhitelisted ? 'admin' : 'user';
       let name = u.displayName || 'Admin';
+      let profileData = {};
 
       if (db) {
         try {
           const snap = await get(ref(db, `users/${u.uid}`));
           if (snap.exists()) {
             const p = snap.val();
+            profileData = p;
             role = isWhitelisted ? 'admin' : p.role || 'user';
             name = p.name || name;
           }
@@ -79,7 +91,14 @@ export default function AdminDashboardPage() {
 
       if (role !== 'admin') return router.replace('/auth/dashboard/userdashboard');
 
-      setAdmin({ name, email: u.email });
+      setAdmin({
+        uid: u.uid,
+        name,
+        email: u.email,
+        role,
+        photoURL: profileData.photoURL || u.photoURL || '',
+        ...profileData,
+      });
       setReady(true);
 
       unsubC();
@@ -151,6 +170,7 @@ export default function AdminDashboardPage() {
 
   const initials = (admin?.name || 'AD')
     .split(' ')
+    .filter(Boolean)
     .map((s) => s[0])
     .join('')
     .slice(0, 2)
@@ -164,7 +184,9 @@ export default function AdminDashboardPage() {
         <div>
           <div className="cc-brand d-flex align-items-center justify-content-between gap-2">
             <div className="d-flex align-items-center gap-2 min-w-0">
-              <span className="cc-brand-icon flex-shrink-0"><i className="bi bi-mortarboard-fill"></i></span>
+              <span className="cc-brand-icon flex-shrink-0">
+                <i className="bi bi-mortarboard-fill"></i>
+              </span>
               <div className="lh-1 cc-brand-text text-truncate">
                 <div className="fw-bold text-dark small text-truncate">CareerCounselor</div>
                 <small className="fw-semibold" style={{ fontSize: '0.68rem', color: '#2563eb' }}>
@@ -180,7 +202,10 @@ export default function AdminDashboardPage() {
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
-              <i className={`bi ${collapsed ? 'bi-chevron-right' : 'bi-chevron-left'}`} style={{ fontSize: '0.75rem' }}></i>
+              <i
+                className={`bi ${collapsed ? 'bi-chevron-right' : 'bi-chevron-left'}`}
+                style={{ fontSize: '0.75rem' }}
+              ></i>
             </button>
 
             <button
@@ -256,31 +281,64 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="d-flex align-items-center gap-2 flex-grow-1 justify-content-end">
-            <GlobalSearchBar
-              onSelectTab={setTab}
-              onSearchQuery={setSearch}
-            />
+            <GlobalSearchBar onSelectTab={setTab} onSearchQuery={setSearch} />
 
-            <div className="cc-profile-chip flex-shrink-0">
-              <span className="cc-avatar" style={{ width: 32, height: 32, fontSize: '0.75rem' }}>
-                {initials}
-              </span>
+            <button
+              type="button"
+              onClick={() => setTab('profile')}
+              className="cc-profile-chip flex-shrink-0 border-0 bg-transparent text-start"
+              title="Open Admin Profile"
+            >
+              {admin?.photoURL ? (
+                <img
+                  src={optimizeMediaUrl(admin.photoURL, 80)}
+                  alt={admin?.name || 'Admin'}
+                  width={32}
+                  height={32}
+                  className="rounded-circle object-fit-cover flex-shrink-0 border border-white"
+                />
+              ) : (
+                <span className="cc-avatar" style={{ width: 32, height: 32, fontSize: '0.75rem' }}>
+                  {initials}
+                </span>
+              )}
               <div className="lh-1 d-none d-md-block pe-1">
                 <div className="fw-semibold small text-dark">{admin?.name}</div>
-                <small className="text-muted" style={{ fontSize: '0.68rem' }}>Admin</small>
+                <small className="text-muted" style={{ fontSize: '0.68rem' }}>
+                  Admin
+                </small>
               </div>
-            </div>
+            </button>
           </div>
         </header>
 
-        <main className="cc-body d-flex flex-column gap-3">
-          {msg && (
-            <div className="alert alert-success alert-dismissible small py-2 mb-0">
-              {msg}
-              <button type="button" className="btn-close btn-sm" onClick={() => setMsg('')} />
+        {msg && (
+          <div
+            className="toast-container position-fixed top-0 end-0 p-3"
+            style={{ zIndex: 1090 }}
+          >
+            <div
+              className="toast show align-items-center text-bg-success border-0 shadow-lg rounded-3"
+              role="status"
+              aria-live="polite"
+            >
+              <div className="d-flex">
+                <div className="toast-body small fw-semibold d-flex align-items-center gap-2">
+                  <i className="bi bi-check-circle-fill"></i>
+                  <span>{msg}</span>
+                </div>
+                <button
+                  type="button"
+                  className="btn-close btn-close-white me-2 m-auto"
+                  aria-label="Close"
+                  onClick={() => setMsg('')}
+                />
+              </div>
             </div>
-          )}
+          </div>
+        )}
 
+        <main className="cc-body d-flex flex-column gap-3">
           {tab === 'overview' && (
             <OverviewSection
               colleges={filteredColleges}
@@ -310,6 +368,16 @@ export default function AdminDashboardPage() {
 
           {tab === 'followups' && (
             <FollowupsSection leads={filteredLeads} onNotify={setMsg} />
+          )}
+
+          {tab === 'profile' && (
+            <AdminProfileSection
+              admin={admin}
+              onUpdateAdmin={(updated) =>
+                setAdmin((prev) => ({ ...prev, ...updated }))
+              }
+              onNotify={setMsg}
+            />
           )}
         </main>
       </div>
