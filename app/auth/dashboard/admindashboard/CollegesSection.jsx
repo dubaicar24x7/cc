@@ -46,10 +46,19 @@ function normalizeHighlightsArray(raw) {
 }
 
 export default function CollegesSection({ colleges = [], onNotify }) {
+  const [viewMode, setViewMode] = useState('form'); // 'form' | 'list'
   const [form, setForm] = useState(EMPTY_FORM);
   const [editId, setEditId] = useState(null);
   const [uploadingPic, setUploadingPic] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const setField = (key) => (e) =>
+    setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  function resetEdit() {
+    setEditId(null);
+    setForm(EMPTY_FORM);
+  }
 
   async function handleFileChange(e) {
     const file = e.target.files?.[0];
@@ -81,15 +90,13 @@ export default function CollegesSection({ colleges = [], onNotify }) {
   }
 
   function removeHighlightField(index) {
-    setForm((prev) => {
-      if (prev.highlights.length <= 1) {
-        return { ...prev, highlights: [''] };
-      }
-      return {
-        ...prev,
-        highlights: prev.highlights.filter((_, i) => i !== index),
-      };
-    });
+    setForm((prev) => ({
+      ...prev,
+      highlights:
+        prev.highlights.length <= 1
+          ? ['']
+          : prev.highlights.filter((_, i) => i !== index),
+    }));
   }
 
   async function handleSubmit(e) {
@@ -161,38 +168,57 @@ export default function CollegesSection({ colleges = [], onNotify }) {
       highlights: normalizeHighlightsArray(col.highlights),
       image: col.image || '',
     });
+    setViewMode('form');
   }
 
   async function handleDelete(id) {
-    await deleteCollegeFromDb(id);
-    if (editId === id) {
-      setEditId(null);
-      setForm(EMPTY_FORM);
+    try {
+      await deleteCollegeFromDb(id);
+      if (editId === id) {
+        resetEdit();
+      }
+      onNotify?.('College deleted.');
+    } catch (err) {
+      onNotify?.(err.message || 'Could not delete college');
     }
-    onNotify?.('College deleted.');
   }
 
   return (
-    <>
-      <div className="cc-card p-3 p-md-4 mb-4">
-        <div className="d-flex justify-content-between align-items-center mb-3">
-          <h2 className="h6 fw-bold mb-0">
-            {editId ? 'Update College' : 'Add College for Students'}
-          </h2>
-          {editId && (
-            <button
-              type="button"
-              className="btn btn-sm btn-link text-decoration-none p-0"
-              onClick={() => {
-                setEditId(null);
-                setForm(EMPTY_FORM);
-              }}
-            >
-              Cancel Edit
-            </button>
-          )}
-        </div>
+    <div className="cc-card p-3 p-md-4">
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 className="h6 fw-bold mb-0">
+          {viewMode === 'list'
+            ? `Published Colleges (${colleges.length})`
+            : editId
+              ? 'Update College'
+              : 'Add College for Students'}
+        </h2>
 
+        <div className="d-flex align-items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setViewMode('form')}
+            className={`btn btn-sm rounded-pill px-3 fw-semibold ${
+              viewMode === 'form' ? 'btn-primary' : 'btn-light border text-dark'
+            }`}
+          >
+            <i className="bi bi-plus-circle me-1"></i>
+            Add
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            className={`btn btn-sm rounded-pill px-3 fw-semibold ${
+              viewMode === 'list' ? 'btn-primary' : 'btn-light border text-dark'
+            }`}
+          >
+            <i className="bi bi-list-ul me-1"></i>
+            View ({colleges.length})
+          </button>
+        </div>
+      </div>
+
+      {viewMode === 'form' ? (
         <form onSubmit={handleSubmit} className="row g-2 align-items-start">
           <div className="col-md-4">
             <input
@@ -200,7 +226,7 @@ export default function CollegesSection({ colleges = [], onNotify }) {
               className="form-control"
               placeholder="College Name *"
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={setField('name')}
               required
             />
           </div>
@@ -210,7 +236,7 @@ export default function CollegesSection({ colleges = [], onNotify }) {
               className="form-control"
               placeholder="City / State *"
               value={form.location}
-              onChange={(e) => setForm({ ...form, location: e.target.value })}
+              onChange={setField('location')}
               required
             />
           </div>
@@ -220,7 +246,7 @@ export default function CollegesSection({ colleges = [], onNotify }) {
               className="form-control"
               placeholder="Stream *"
               value={form.stream}
-              onChange={(e) => setForm({ ...form, stream: e.target.value })}
+              onChange={setField('stream')}
               required
             />
           </div>
@@ -230,65 +256,65 @@ export default function CollegesSection({ colleges = [], onNotify }) {
               className="form-control"
               placeholder="1st Year / Annual Fees *"
               value={form.fees}
-              onChange={(e) => setForm({ ...form, fees: e.target.value })}
+              onChange={setField('fees')}
               required
             />
           </div>
 
-          <div className="col-md-2">
+          <div className="col-6 col-md-2">
             <input
               type="number"
               className="form-control"
               placeholder="Min %"
               value={form.minScore}
-              onChange={(e) => setForm({ ...form, minScore: e.target.value })}
+              onChange={setField('minScore')}
               required
             />
           </div>
-          <div className="col-md-2">
+          <div className="col-6 col-md-2">
             <select
               className="form-select"
               value={form.type}
-              onChange={(e) => setForm({ ...form, type: e.target.value })}
+              onChange={setField('type')}
             >
               <option value="Government">Government</option>
               <option value="Private">Private</option>
             </select>
           </div>
-          <div className="col-md-2">
+          <div className="col-6 col-md-2">
             <input
               type="text"
               className="form-control"
               placeholder="Rank (e.g. NIRF #1)"
               value={form.nirfBadge}
-              onChange={(e) => setForm({ ...form, nirfBadge: e.target.value })}
+              onChange={setField('nirfBadge')}
             />
           </div>
-          <div className="col-md-2">
+          <div className="col-6 col-md-2">
             <input
               type="text"
               className="form-control"
               placeholder="Rating (e.g. 4.9)"
               value={form.rating}
-              onChange={(e) => setForm({ ...form, rating: e.target.value })}
+              onChange={setField('rating')}
             />
           </div>
-          <div className="col-md-2">
+          <div className="col-6 col-md-2">
             <input
               type="text"
               className="form-control"
               placeholder="Reviews (e.g. 310 reviews)"
               value={form.reviews}
-              onChange={(e) => setForm({ ...form, reviews: e.target.value })}
+              onChange={setField('reviews')}
             />
           </div>
-          <div className="col-md-2">
+          <div className="col-6 col-md-2">
             <input
               type="text"
               className="form-control"
               placeholder="Placement % (e.g. 98%)"
               value={form.placementRate}
-              onChange={(e) => setForm({ ...form, placementRate: e.target.value })}
+              onChange={setField('placementRate')}
             />
           </div>
 
@@ -298,7 +324,7 @@ export default function CollegesSection({ colleges = [], onNotify }) {
               className="form-control"
               placeholder="Avg Package (e.g. ₹22.5 LPA)"
               value={form.avgPackage}
-              onChange={(e) => setForm({ ...form, avgPackage: e.target.value })}
+              onChange={setField('avgPackage')}
             />
           </div>
           <div className="col-md-3">
@@ -307,7 +333,7 @@ export default function CollegesSection({ colleges = [], onNotify }) {
               className="form-control"
               placeholder="Highest Package (e.g. ₹1.20 Cr/yr)"
               value={form.highestPackage}
-              onChange={(e) => setForm({ ...form, highestPackage: e.target.value })}
+              onChange={setField('highestPackage')}
             />
           </div>
           <div className="col-md-3">
@@ -316,7 +342,7 @@ export default function CollegesSection({ colleges = [], onNotify }) {
               className="form-control"
               placeholder="Accreditation (e.g. NAAC A+)"
               value={form.accreditation}
-              onChange={(e) => setForm({ ...form, accreditation: e.target.value })}
+              onChange={setField('accreditation')}
             />
           </div>
           <div className="col-md-3">
@@ -325,17 +351,17 @@ export default function CollegesSection({ colleges = [], onNotify }) {
               className="form-control"
               placeholder="Exams (e.g. JEE, CAT, NEET)"
               value={form.exams}
-              onChange={(e) => setForm({ ...form, exams: e.target.value })}
+              onChange={setField('exams')}
             />
           </div>
 
-          <div className="col-md-12">
+          <div className="col-12">
             <input
               type="text"
               className="form-control"
               placeholder="Short overview / description"
               value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              onChange={setField('description')}
             />
           </div>
 
@@ -367,7 +393,7 @@ export default function CollegesSection({ colleges = [], onNotify }) {
                   <button
                     type="button"
                     onClick={addHighlightField}
-                    className="btn btn-outline-primary fw-bold"
+                    className="btn btn-outline-primary fw-bold flex-shrink-0"
                     style={{ minWidth: '38px' }}
                     title="Add highlight"
                     aria-label="Add highlight"
@@ -378,7 +404,7 @@ export default function CollegesSection({ colleges = [], onNotify }) {
                     <button
                       type="button"
                       onClick={() => removeHighlightField(idx)}
-                      className="btn btn-outline-danger fw-bold"
+                      className="btn btn-outline-danger fw-bold flex-shrink-0"
                       style={{ minWidth: '38px' }}
                       title="Remove highlight"
                       aria-label="Remove highlight"
@@ -406,13 +432,24 @@ export default function CollegesSection({ colleges = [], onNotify }) {
                   alt="Preview"
                   width={44}
                   height={32}
+                  className="flex-shrink-0"
                   style={{ objectFit: 'cover', borderRadius: '6px' }}
                 />
               )}
             </div>
           </div>
 
-          <div className="col-md-6 mt-2 text-md-end">
+          <div className="col-md-6 mt-2 d-flex justify-content-md-end align-items-center gap-2">
+            {editId && (
+              <button
+                type="button"
+                onClick={resetEdit}
+                disabled={saving || uploadingPic}
+                className="btn btn-link btn-sm text-secondary text-decoration-none px-2"
+              >
+                Cancel
+              </button>
+            )}
             <button
               type="submit"
               disabled={saving || uploadingPic}
@@ -422,22 +459,17 @@ export default function CollegesSection({ colleges = [], onNotify }) {
             </button>
           </div>
         </form>
-      </div>
-
-      <div className="cc-card overflow-hidden">
-        <div className="p-3 border-bottom fw-bold small">
-          Published Colleges ({colleges.length})
-        </div>
+      ) : (
         <div className="table-responsive">
           <table className="table table-hover align-middle mb-0 small">
             <thead className="table-light">
               <tr>
                 <th>Pic</th>
                 <th>College</th>
-                <th>Location</th>
+                <th className="d-none d-md-table-cell">Location</th>
                 <th>Stream</th>
-                <th>Fees</th>
-                <th>Avg / Highest</th>
+                <th className="d-none d-sm-table-cell">Fees</th>
+                <th className="d-none d-lg-table-cell">Avg / Highest</th>
                 <th className="text-end">Actions</th>
               </tr>
             </thead>
@@ -456,8 +488,8 @@ export default function CollegesSection({ colleges = [], onNotify }) {
                         <img
                           src={optimizeMediaUrl(col.image, 120)}
                           alt={col.name}
-                          width={48}
-                          height={34}
+                          width={44}
+                          height={32}
                           loading="lazy"
                           style={{ objectFit: 'cover', borderRadius: '6px' }}
                         />
@@ -465,21 +497,27 @@ export default function CollegesSection({ colleges = [], onNotify }) {
                         <span className="text-muted">—</span>
                       )}
                     </td>
-                    <td className="fw-semibold">
-                      <Link href={`/colleges/${col.slug || col.id}`} className="text-decoration-none">
+                    <td>
+                      <Link
+                        href={`/colleges/${col.slug || col.id}`}
+                        className="fw-semibold text-decoration-none d-block"
+                      >
                         {col.name}
                       </Link>
+                      <span className="text-muted d-md-none" style={{ fontSize: '0.72rem' }}>
+                        {col.location}
+                      </span>
                     </td>
-                    <td>{col.location}</td>
+                    <td className="d-none d-md-table-cell">{col.location}</td>
                     <td>
                       <span className="badge text-bg-light border text-dark">{col.stream}</span>
                     </td>
-                    <td>{col.fees || col.firstYearFees || '—'}</td>
-                    <td>
+                    <td className="d-none d-sm-table-cell">{col.fees || col.firstYearFees || '—'}</td>
+                    <td className="d-none d-lg-table-cell">
                       <span className="text-success fw-semibold">{col.avgPackage || '—'}</span>
                       {col.highestPackage ? ` / ${col.highestPackage}` : ''}
                     </td>
-                    <td className="text-end">
+                    <td className="text-end text-nowrap">
                       <button
                         type="button"
                         onClick={() => startEdit(col)}
@@ -501,7 +539,7 @@ export default function CollegesSection({ colleges = [], onNotify }) {
             </tbody>
           </table>
         </div>
-      </div>
-    </>
+      )}
+    </div>
   );
 }

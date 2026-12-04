@@ -19,6 +19,20 @@ const EMPTY_EXAM_FORM = {
   description: '',
 };
 
+const TOP_FIELDS = [
+  { key: 'title', col: 'col-md-3', type: 'text', placeholder: 'Exam Title (e.g. JEE Main 2027) *', required: true },
+  { key: 'fullName', col: 'col-md-3', type: 'text', placeholder: 'Full Name' },
+  { key: 'stream', col: 'col-6 col-md-2', type: 'text', placeholder: 'Stream' },
+  { key: 'status', col: 'col-6 col-md-2', type: 'text', placeholder: 'Status' },
+  { key: 'mode', col: 'col-md-2', type: 'text', placeholder: 'Mode (e.g. CBT)' },
+];
+
+const DATE_FIELDS = [
+  { key: 'examDate', label: 'Exam Date' },
+  { key: 'applicationDeadline', label: 'Application Deadline' },
+  { key: 'resultDate', label: 'Result Date' },
+];
+
 function toIsoDateInput(raw) {
   if (!raw) return '';
   const str = String(raw).trim();
@@ -37,9 +51,18 @@ function slugifyExam(title) {
 }
 
 export default function ExamsSection({ exams = [], onNotify }) {
+  const [viewMode, setViewMode] = useState('form'); // 'form' | 'list'
   const [form, setForm] = useState(EMPTY_EXAM_FORM);
   const [editId, setEditId] = useState(null);
   const [saving, setSaving] = useState(false);
+
+  const setField = (key) => (e) =>
+    setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  function resetForm() {
+    setEditId(null);
+    setForm(EMPTY_EXAM_FORM);
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -67,7 +90,6 @@ export default function ExamsSection({ exams = [], onNotify }) {
       if (editId) {
         await update(ref(db, `exams/${editId}`), payload);
         onNotify?.('Entrance exam updated in database.');
-        setEditId(null);
       } else {
         await push(ref(db, 'exams'), {
           ...payload,
@@ -75,7 +97,7 @@ export default function ExamsSection({ exams = [], onNotify }) {
         });
         onNotify?.('Entrance exam published.');
       }
-      setForm(EMPTY_EXAM_FORM);
+      resetForm();
     } catch (err) {
       onNotify?.(err.message || 'Could not save exam');
     } finally {
@@ -100,114 +122,83 @@ export default function ExamsSection({ exams = [], onNotify }) {
         : exam.syllabus || '',
       description: exam.description || '',
     });
+    setViewMode('form');
   }
 
   async function handleDelete(id) {
     if (!db) return;
-    await remove(ref(db, `exams/${id}`));
-    if (editId === id) {
-      setEditId(null);
-      setForm(EMPTY_EXAM_FORM);
+    try {
+      await remove(ref(db, `exams/${id}`));
+      if (editId === id) {
+        resetForm();
+      }
+      onNotify?.('Entrance exam deleted.');
+    } catch (err) {
+      onNotify?.(err.message || 'Could not delete exam');
     }
-    onNotify?.('Entrance exam deleted.');
   }
 
   return (
-    <>
-      <div className="cc-card p-3 p-md-4 mb-4">
-        <div className="d-flex justify-content-between align-items-center mb-3">
-          <h2 className="h6 fw-bold mb-0">
-            {editId ? 'Update Entrance Exam' : 'Publish Entrance Exam'}
-          </h2>
-          {editId && (
-            <button
-              type="button"
-              className="btn btn-sm btn-link text-decoration-none p-0"
-              onClick={() => {
-                setEditId(null);
-                setForm(EMPTY_EXAM_FORM);
-              }}
-            >
-              Cancel Edit
-            </button>
-          )}
+    <div className="cc-card p-3 p-md-4">
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 className="h6 fw-bold mb-0">
+          {viewMode === 'list'
+            ? `Published Exams (${exams.length})`
+            : editId
+              ? 'Update Entrance Exam'
+              : 'Publish Entrance Exam'}
+        </h2>
+
+        <div className="d-flex align-items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setViewMode('form')}
+            className={`btn btn-sm rounded-pill px-3 fw-semibold ${
+              viewMode === 'form' ? 'btn-primary' : 'btn-light border text-dark'
+            }`}
+          >
+            <i className="bi bi-plus-circle me-1"></i>
+            Add
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            className={`btn btn-sm rounded-pill px-3 fw-semibold ${
+              viewMode === 'list' ? 'btn-primary' : 'btn-light border text-dark'
+            }`}
+          >
+            <i className="bi bi-list-ul me-1"></i>
+            View ({exams.length})
+          </button>
         </div>
+      </div>
 
-        <form onSubmit={handleSubmit} className="row g-2 align-items-center">
-          <div className="col-md-3">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Exam Title (e.g. JEE Main 2027) *"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              required
-            />
-          </div>
-          <div className="col-md-3">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Full Name"
-              value={form.fullName}
-              onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-            />
-          </div>
-          <div className="col-md-2">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Stream"
-              value={form.stream}
-              onChange={(e) => setForm({ ...form, stream: e.target.value })}
-            />
-          </div>
-          <div className="col-md-2">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Status"
-              value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value })}
-            />
-          </div>
-          <div className="col-md-2">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Mode (e.g. CBT)"
-              value={form.mode}
-              onChange={(e) => setForm({ ...form, mode: e.target.value })}
-            />
-          </div>
+      {viewMode === 'form' ? (
+        <form onSubmit={handleSubmit} className="row g-2 align-items-end">
+          {TOP_FIELDS.map((field) => (
+            <div key={field.key} className={field.col}>
+              <input
+                type={field.type}
+                className="form-control"
+                placeholder={field.placeholder}
+                value={form[field.key]}
+                onChange={setField(field.key)}
+                required={field.required}
+              />
+            </div>
+          ))}
 
-          <div className="col-md-4">
-            <label className="form-label small text-muted mb-1">Exam Date</label>
-            <input
-              type="date"
-              className="form-control"
-              value={form.examDate}
-              onChange={(e) => setForm({ ...form, examDate: e.target.value })}
-            />
-          </div>
-          <div className="col-md-4">
-            <label className="form-label small text-muted mb-1">Application Deadline</label>
-            <input
-              type="date"
-              className="form-control"
-              value={form.applicationDeadline}
-              onChange={(e) => setForm({ ...form, applicationDeadline: e.target.value })}
-            />
-          </div>
-          <div className="col-md-4">
-            <label className="form-label small text-muted mb-1">Result Date</label>
-            <input
-              type="date"
-              className="form-control"
-              value={form.resultDate}
-              onChange={(e) => setForm({ ...form, resultDate: e.target.value })}
-            />
-          </div>
+          {DATE_FIELDS.map((dt) => (
+            <div key={dt.key} className="col-sm-4">
+              <label className="form-label small text-muted mb-1">{dt.label}</label>
+              <input
+                type="date"
+                className="form-control"
+                value={form[dt.key]}
+                onChange={setField(dt.key)}
+              />
+            </div>
+          ))}
 
           <div className="col-md-6">
             <input
@@ -215,7 +206,7 @@ export default function ExamsSection({ exams = [], onNotify }) {
               className="form-control"
               placeholder="Accepting Colleges / Institutes"
               value={form.acceptingColleges}
-              onChange={(e) => setForm({ ...form, acceptingColleges: e.target.value })}
+              onChange={setField('acceptingColleges')}
             />
           </div>
           <div className="col-md-6">
@@ -224,42 +215,48 @@ export default function ExamsSection({ exams = [], onNotify }) {
               className="form-control"
               placeholder="Syllabus points (comma separated)"
               value={form.syllabus}
-              onChange={(e) => setForm({ ...form, syllabus: e.target.value })}
+              onChange={setField('syllabus')}
             />
           </div>
 
-          <div className="col-md-9">
+          <div className="col-md-8">
             <input
               type="text"
               className="form-control"
               placeholder="Short exam overview description"
               value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              onChange={setField('description')}
             />
           </div>
-          <div className="col-md-3">
+
+          <div className="col-md-4 d-flex justify-content-md-end align-items-center gap-2">
+            {editId && (
+              <button
+                type="button"
+                onClick={resetForm}
+                disabled={saving}
+                className="btn btn-link btn-sm text-secondary text-decoration-none px-2"
+              >
+                Cancel
+              </button>
+            )}
             <button
               type="submit"
               disabled={saving}
-              className="btn btn-primary w-100 fw-semibold"
+              className="btn btn-primary px-4 fw-semibold"
             >
               {saving ? 'Saving...' : editId ? 'Update Exam' : '+ Add Exam'}
             </button>
           </div>
         </form>
-      </div>
-
-      <div className="cc-card overflow-hidden">
-        <div className="p-3 border-bottom fw-bold small">
-          Published Exams ({exams.length})
-        </div>
+      ) : (
         <div className="table-responsive">
           <table className="table table-hover align-middle mb-0 small">
             <thead className="table-light">
               <tr>
                 <th>Exam</th>
-                <th>Stream</th>
-                <th>Exam Date</th>
+                <th className="d-none d-sm-table-cell">Stream</th>
+                <th className="d-none d-md-table-cell">Exam Date</th>
                 <th>Status</th>
                 <th className="text-end">Actions</th>
               </tr>
@@ -274,18 +271,25 @@ export default function ExamsSection({ exams = [], onNotify }) {
               ) : (
                 exams.map((exam) => (
                   <tr key={exam.id}>
-                    <td className="fw-semibold">
+                    <td>
                       <Link
                         href={`/exams/${exam.slug || exam.id}`}
-                        className="text-decoration-none"
+                        className="fw-semibold text-decoration-none d-block"
                       >
                         {exam.title || exam.name}
                       </Link>
+                      <span className="text-muted d-md-none" style={{ fontSize: '0.72rem' }}>
+                        {exam.examDate || '—'}
+                      </span>
                     </td>
-                    <td>{exam.stream || '—'}</td>
-                    <td>{exam.examDate || '—'}</td>
-                    <td>{exam.status || '—'}</td>
-                    <td className="text-end">
+                    <td className="d-none d-sm-table-cell">{exam.stream || '—'}</td>
+                    <td className="d-none d-md-table-cell">{exam.examDate || '—'}</td>
+                    <td>
+                      <span className="badge text-bg-light border text-dark">
+                        {exam.status || '—'}
+                      </span>
+                    </td>
+                    <td className="text-end text-nowrap">
                       <button
                         type="button"
                         onClick={() => startEdit(exam)}
@@ -307,7 +311,7 @@ export default function ExamsSection({ exams = [], onNotify }) {
             </tbody>
           </table>
         </div>
-      </div>
-    </>
+      )}
+    </div>
   );
 }

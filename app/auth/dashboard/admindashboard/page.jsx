@@ -14,6 +14,7 @@ import {
   subscribeLeads,
 } from '@/services/collegesDb';
 import { getCachedExams, subscribeExams } from '@/services/examsDb';
+import GlobalSearchBar from './GlobalSearchBar';
 import OverviewSection from './OverviewSection';
 import CollegesSection from './CollegesSection';
 import ContactLeadsSection from './ContactLeadsSection';
@@ -238,53 +239,43 @@ export default function AdminDashboardPage() {
       </aside>
 
       <div className="cc-main">
-        <header className="cc-topbar d-flex align-items-center justify-content-between gap-2">
-          <div className="d-flex align-items-center gap-2 flex-grow-1">
+        <header className="cc-topbar d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div className="d-flex align-items-center gap-2.5 min-w-0">
             <button
               type="button"
-              className="btn btn-white border d-lg-none rounded-3"
+              className="btn btn-light border d-lg-none rounded-3 flex-shrink-0"
               onClick={() => setMenuOpen(true)}
               aria-label="Open menu"
             >
               <i className="bi bi-list fs-5"></i>
             </button>
-            <div className="position-relative w-100" style={{ maxWidth: '340px' }}>
-              <i
-                className="bi bi-search position-absolute text-muted"
-                style={{ left: '11px', top: '50%', transform: 'translateY(-50%)', fontSize: '0.82rem' }}
-              ></i>
-              <input
-                type="text"
-                className="cc-search"
-                placeholder="Search colleges, exams, contacts..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+
+            <h1 className="h5 fw-bold mb-0 text-truncate">
+              Welcome Back, {admin?.name?.split(' ')[0]}!
+            </h1>
           </div>
 
-          <div className="d-flex align-items-center gap-2">
-            <span className="cc-avatar">{initials}</span>
-            <div className="lh-1 d-none d-sm-block">
-              <div className="fw-semibold small">{admin?.name}</div>
-              <small className="text-muted" style={{ fontSize: '0.7rem' }}>Administrator</small>
+          <div className="d-flex align-items-center gap-2 flex-grow-1 justify-content-end">
+            <GlobalSearchBar
+              onSelectTab={setTab}
+              onSearchQuery={setSearch}
+            />
+
+            <div className="cc-profile-chip flex-shrink-0">
+              <span className="cc-avatar" style={{ width: 32, height: 32, fontSize: '0.75rem' }}>
+                {initials}
+              </span>
+              <div className="lh-1 d-none d-md-block pe-1">
+                <div className="fw-semibold small text-dark">{admin?.name}</div>
+                <small className="text-muted" style={{ fontSize: '0.68rem' }}>Admin</small>
+              </div>
             </div>
           </div>
         </header>
 
-        <main className="cc-body">
-          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div>
-              <h1 className="h4 fw-bold mb-0">Welcome Back, {admin?.name?.split(' ')[0]}!</h1>
-              <small className="text-muted">Realtime snapshot &amp; modular CRUD</small>
-            </div>
-            <Link href="/exams" className="btn btn-outline-primary btn-sm fw-semibold bg-white rounded-pill px-3">
-              Public Exams Page
-            </Link>
-          </div>
-
+        <main className="cc-body d-flex flex-column gap-3">
           {msg && (
-            <div className="alert alert-success alert-dismissible small py-2 mb-3">
+            <div className="alert alert-success alert-dismissible small py-2 mb-0">
               {msg}
               <button type="button" className="btn-close btn-sm" onClick={() => setMsg('')} />
             </div>

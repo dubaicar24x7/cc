@@ -289,7 +289,6 @@ export default function OverviewSection({
           '0 16px 40px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.98)',
       }}
     >
-      {/* Water Caustic / Ripple Glows */}
       <div
         style={{
           position: 'absolute',
@@ -315,7 +314,6 @@ export default function OverviewSection({
         }}
       />
 
-      {/* Top 4 Ultra-Glass KPI Cards */}
       <div className="row g-3 position-relative" style={{ zIndex: 1 }}>
         {kpiCards.map((card) => (
           <div key={card.title} className="col-6 col-xl-3">
@@ -358,7 +356,6 @@ export default function OverviewSection({
         ))}
       </div>
 
-      {/* Middle Row: Trend Chart + Donut Chart + Admission Pipeline */}
       <div className="row g-3 position-relative" style={{ zIndex: 1 }}>
         <div className="col-lg-5">
           <div className="cc-card p-3 p-md-4 h-100 d-flex flex-column">
@@ -518,7 +515,6 @@ export default function OverviewSection({
         </div>
       </div>
 
-      {/* Lower Row: Recent Enquiries + Upcoming Follow-ups */}
       <div className="row g-3 position-relative" style={{ zIndex: 1 }}>
         <div className="col-lg-7">
           <div className="cc-card p-3 p-md-4 h-100">
@@ -622,7 +618,6 @@ export default function OverviewSection({
         </div>
       </div>
 
-      {/* Bottom Quick Action Bar */}
       <div className="row g-3 position-relative" style={{ zIndex: 1 }}>
         {[
           { icon: 'bi-building-add', color: '#2563eb', bg: '#dbeafe', title: 'Add / Edit College', sub: 'Manage universities & fees', tab: 'colleges' },
