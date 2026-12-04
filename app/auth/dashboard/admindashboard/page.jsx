@@ -26,14 +26,16 @@ import './AdminDashboard.css';
 const ADMIN_EMAILS = ['admin@careercounselor.co.in', 'carreecaousel24x7@gmail.com'];
 
 const MENU = [
-  { id: 'overview', label: 'Dashboard', icon: 'bi-grid-1x2-fill' },
-  { id: 'colleges', label: 'Universities / Colleges', icon: 'bi-bank2' },
-  { id: 'exams', label: 'Entrance Exams', icon: 'bi-journal-check' },
-  { id: 'leads', label: 'Contact & Enquiries', icon: 'bi-chat-left-text-fill' },
-  { id: 'students', label: 'Students', icon: 'bi-people-fill' },
-  { id: 'courses', label: 'Courses & Fees', icon: 'bi-journal-bookmark-fill' },
-  { id: 'followups', label: 'Follow-ups', icon: 'bi-telephone-outbound-fill' },
+  { id: 'overview', label: 'Dashboard', short: 'Home', icon: 'bi-grid-1x2-fill' },
+  { id: 'colleges', label: 'Universities / Colleges', short: 'Colleges', icon: 'bi-bank2' },
+  { id: 'exams', label: 'Entrance Exams', short: 'Exams', icon: 'bi-journal-check' },
+  { id: 'leads', label: 'Contact & Enquiries', short: 'Leads', icon: 'bi-chat-left-text-fill' },
+  { id: 'students', label: 'Students', short: 'Students', icon: 'bi-people-fill' },
+  { id: 'courses', label: 'Courses & Fees', short: 'Courses', icon: 'bi-journal-bookmark-fill' },
+  { id: 'followups', label: 'Follow-ups', short: 'Follow-up', icon: 'bi-telephone-outbound-fill' },
 ];
+
+const MOBILE_DOCK = [MENU[0], MENU[1], MENU[2], MENU[3], MENU[6]];
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -41,6 +43,7 @@ export default function AdminDashboardPage() {
   const [admin, setAdmin] = useState(null);
   const [tab, setTab] = useState('overview');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [search, setSearch] = useState('');
   const [msg, setMsg] = useState('');
 
@@ -156,19 +159,33 @@ export default function AdminDashboardPage() {
     <div className="cc-shell">
       <div className={`cc-backdrop ${menuOpen ? 'show' : ''}`} onClick={() => setMenuOpen(false)} />
 
-      <aside className={`cc-sidebar ${menuOpen ? 'open' : ''}`}>
+      <aside className={`cc-sidebar ${menuOpen ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
         <div>
-          <div className="cc-brand d-flex align-items-center justify-content-between">
-            <div className="d-flex align-items-center gap-2">
-              <span className="cc-brand-icon"><i className="bi bi-mortarboard-fill"></i></span>
-              <div className="lh-1">
-                <div className="fw-bold text-white small">CareerCounselor</div>
-                <small style={{ fontSize: '0.68rem', color: '#93c5fd' }}>Admin Portal</small>
+          <div className="cc-brand d-flex align-items-center justify-content-between gap-2">
+            <div className="d-flex align-items-center gap-2 min-w-0">
+              <span className="cc-brand-icon flex-shrink-0"><i className="bi bi-mortarboard-fill"></i></span>
+              <div className="lh-1 cc-brand-text text-truncate">
+                <div className="fw-bold text-dark small text-truncate">CareerCounselor</div>
+                <small className="fw-semibold" style={{ fontSize: '0.68rem', color: '#2563eb' }}>
+                  Admin Portal
+                </small>
               </div>
             </div>
+
             <button
               type="button"
-              className="btn btn-sm text-white d-lg-none p-1"
+              className="cc-collapse-btn d-none d-lg-inline-flex"
+              onClick={() => setCollapsed((prev) => !prev)}
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              <i className={`bi ${collapsed ? 'bi-chevron-right' : 'bi-chevron-left'}`} style={{ fontSize: '0.75rem' }}></i>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-sm btn-light border d-lg-none rounded-circle p-1"
+              style={{ width: 30, height: 30 }}
               onClick={() => setMenuOpen(false)}
               aria-label="Close menu"
             >
@@ -182,6 +199,7 @@ export default function AdminDashboardPage() {
                 key={m.id}
                 type="button"
                 className={`cc-nav-btn ${tab === m.id ? 'active' : ''}`}
+                title={collapsed ? m.label : undefined}
                 onClick={() => {
                   setTab(m.id);
                   setMenuOpen(false);
@@ -195,18 +213,27 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="cc-sidebar-foot">
-          <div className="mb-2">&ldquo;Empowering Students. Building Brighter Futures.&rdquo;</div>
-          <Link href="/" className="btn btn-sm btn-outline-info w-100 mb-2">Main Site</Link>
-          <button
-            type="button"
-            onClick={async () => {
-              await logoutUser();
-              router.push('/auth/login');
-            }}
-            className="btn btn-sm btn-outline-light w-100"
-          >
-            Logout
-          </button>
+          <div className="cc-sidebar-quote">
+            &ldquo;Empowering Students. Building Brighter Futures.&rdquo;
+          </div>
+          <div className="d-grid gap-2">
+            <Link href="/" className="btn btn-sm cc-side-action" title="Main Site">
+              <i className="bi bi-box-arrow-up-right"></i>
+              <span className="cc-btn-label ms-1">Main Site</span>
+            </Link>
+            <button
+              type="button"
+              onClick={async () => {
+                await logoutUser();
+                router.push('/auth/login');
+              }}
+              className="btn btn-sm cc-side-logout"
+              title="Logout"
+            >
+              <i className="bi bi-box-arrow-right"></i>
+              <span className="cc-btn-label ms-1">Logout</span>
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -215,7 +242,7 @@ export default function AdminDashboardPage() {
           <div className="d-flex align-items-center gap-2 flex-grow-1">
             <button
               type="button"
-              className="btn btn-light border d-lg-none"
+              className="btn btn-white border d-lg-none rounded-3"
               onClick={() => setMenuOpen(true)}
               aria-label="Open menu"
             >
@@ -251,7 +278,7 @@ export default function AdminDashboardPage() {
               <h1 className="h4 fw-bold mb-0">Welcome Back, {admin?.name?.split(' ')[0]}!</h1>
               <small className="text-muted">Realtime snapshot &amp; modular CRUD</small>
             </div>
-            <Link href="/exams" className="btn btn-outline-primary btn-sm fw-semibold">
+            <Link href="/exams" className="btn btn-outline-primary btn-sm fw-semibold bg-white rounded-pill px-3">
               Public Exams Page
             </Link>
           </div>
@@ -266,6 +293,7 @@ export default function AdminDashboardPage() {
           {tab === 'overview' && (
             <OverviewSection
               colleges={filteredColleges}
+              exams={filteredExams}
               leads={filteredLeads}
               users={users}
               onSelectTab={setTab}
@@ -294,6 +322,20 @@ export default function AdminDashboardPage() {
           )}
         </main>
       </div>
+
+      <nav className="cc-mobile-dock" aria-label="Mobile navigation">
+        {MOBILE_DOCK.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`cc-dock-btn ${tab === item.id ? 'active' : ''}`}
+            onClick={() => setTab(item.id)}
+          >
+            <i className={`bi ${item.icon} fs-6`}></i>
+            <span>{item.short}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }

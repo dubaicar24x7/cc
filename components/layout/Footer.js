@@ -2,14 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import './Footer.css';
 
 export default function Footer() {
+  const pathname = usePathname();
   const [year, setYear] = useState(2026);
 
   useEffect(() => {
     setYear(new Date().getFullYear());
   }, []);
+
+  if (pathname?.startsWith('/auth/dashboard')) {
+    return null;
+  }
 
   return (
     <footer className="glass-footer pt-5 pb-4 mt-5">
