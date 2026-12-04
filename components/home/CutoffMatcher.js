@@ -5,11 +5,55 @@ import { useRouter } from 'next/navigation';
 import { getCachedColleges, subscribeColleges } from '@/services/collegesDb';
 import './CutoffMatcher.css';
 
-const STREAM_THEMES = [
-  { icon: 'bi-gear-fill', cardBg: '#eff6ff', borderColor: '#bfdbfe', accentColor: '#1d4ed8', iconBg: '#dbeafe' },
-  { icon: 'bi-briefcase-fill', cardBg: '#fffbeb', borderColor: '#fde68a', accentColor: '#b45309', iconBg: '#fef3c7' },
-  { icon: 'bi-heart-pulse-fill', cardBg: '#fdf2f8', borderColor: '#fbcfe8', accentColor: '#be185d', iconBg: '#fce7f3' },
-  { icon: 'bi-bar-chart-line-fill', cardBg: '#eef2ff', borderColor: '#c7d2fe', accentColor: '#4338ca', iconBg: '#e0e7ff' },
+const BLUE_STREAM_THEMES = [
+  {
+    icon: 'bi-gear-fill',
+    cardBg: '#eff6ff',
+    borderColor: '#93c5fd',
+    accentColor: '#1d4ed8',
+    topGrad: 'linear-gradient(90deg, #1d4ed8 0%, #06b6d4 100%)',
+    iconGrad: 'linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%)',
+    titleGrad: 'linear-gradient(90deg, #1e3a8a 0%, #0284c7 100%)',
+    countGrad: 'linear-gradient(90deg, #1d4ed8 0%, #06b6d4 100%)',
+    feeGrad: 'linear-gradient(90deg, #4f46e5 0%, #0284c7 100%)',
+    pillColor: '#1d4ed8',
+  },
+  {
+    icon: 'bi-briefcase-fill',
+    cardBg: '#e0f2fe',
+    borderColor: '#7dd3fc',
+    accentColor: '#0369a1',
+    topGrad: 'linear-gradient(90deg, #0284c7 0%, #6366f1 100%)',
+    iconGrad: 'linear-gradient(135deg, #0284c7 0%, #4f46e5 100%)',
+    titleGrad: 'linear-gradient(90deg, #0c4a6e 0%, #4338ca 100%)',
+    countGrad: 'linear-gradient(90deg, #0284c7 0%, #6366f1 100%)',
+    feeGrad: 'linear-gradient(90deg, #0d9488 0%, #2563eb 100%)',
+    pillColor: '#0369a1',
+  },
+  {
+    icon: 'bi-heart-pulse-fill',
+    cardBg: '#eef2ff',
+    borderColor: '#a5b4fc',
+    accentColor: '#4338ca',
+    topGrad: 'linear-gradient(90deg, #4338ca 0%, #0ea5e9 100%)',
+    iconGrad: 'linear-gradient(135deg, #4338ca 0%, #0ea5e9 100%)',
+    titleGrad: 'linear-gradient(90deg, #312e81 0%, #0369a1 100%)',
+    countGrad: 'linear-gradient(90deg, #4338ca 0%, #0ea5e9 100%)',
+    feeGrad: 'linear-gradient(90deg, #2563eb 0%, #0d9488 100%)',
+    pillColor: '#4338ca',
+  },
+  {
+    icon: 'bi-bar-chart-line-fill',
+    cardBg: '#f0f9ff',
+    borderColor: '#bae6fd',
+    accentColor: '#2563eb',
+    topGrad: 'linear-gradient(90deg, #2563eb 0%, #0d9488 100%)',
+    iconGrad: 'linear-gradient(135deg, #2563eb 0%, #0d9488 100%)',
+    titleGrad: 'linear-gradient(90deg, #1e40af 0%, #0f766e 100%)',
+    countGrad: 'linear-gradient(90deg, #2563eb 0%, #0d9488 100%)',
+    feeGrad: 'linear-gradient(90deg, #1d4ed8 0%, #06b6d4 100%)',
+    pillColor: '#2563eb',
+  },
 ];
 
 function parseFeeValue(raw) {
@@ -57,7 +101,7 @@ function buildStreamCards(colleges) {
   }
 
   return Array.from(map.values()).map((item, idx) => {
-    const theme = STREAM_THEMES[idx % STREAM_THEMES.length];
+    const theme = BLUE_STREAM_THEMES[idx % BLUE_STREAM_THEMES.length];
     const avgLakhs = item.feeCount > 0 ? item.feeTotal / item.feeCount : 0;
     const avgFee =
       avgLakhs > 0
@@ -95,15 +139,18 @@ export default function CutoffMatcher() {
   );
 
   return (
-    <section id="matcher" className="py-4 bg-white border-top border-bottom">
+    <section id="matcher" className="cm-blue-section py-4">
       <div className="container">
-        <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 pb-2 mb-3 border-bottom">
+        <div
+          className="d-flex flex-wrap justify-content-between align-items-end gap-2 pb-2 mb-3"
+          style={{ borderBottom: '1px solid rgba(59, 130, 246, 0.22)' }}
+        >
           <div>
-            <h2 className="h5 fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-              <span className="rounded-pill bg-warning d-inline-block" style={{ width: 4, height: 18 }}></span>
-              Explore by Popular Stream
+            <h2 className="h5 fw-bold mb-0 d-flex align-items-center gap-2" style={{ color: '#0f172a' }}>
+              <span className="cm-blue-bar" />
+              <span>Explore by Popular Stream</span>
             </h2>
-            <p className="text-secondary small mb-0 mt-1">
+            <p className="small mb-0 mt-1" style={{ color: '#3b82f6' }}>
               Live streams, college counts, and average fees from database
             </p>
           </div>
@@ -112,7 +159,7 @@ export default function CutoffMatcher() {
             <button
               type="button"
               onClick={() => setShowAll((prev) => !prev)}
-              className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 fw-semibold"
+              className="btn cm-blue-btn btn-sm rounded-pill px-3 py-1"
             >
               {showAll ? 'Show Less' : 'View All Streams'}
             </button>
@@ -120,7 +167,7 @@ export default function CutoffMatcher() {
         </div>
 
         {visibleStreams.length === 0 ? (
-          <div className="text-center py-4 text-secondary small">
+          <div className="text-center py-4 small text-primary">
             No streams available yet. Add colleges from Admin Dashboard.
           </div>
         ) : (
@@ -135,19 +182,24 @@ export default function CutoffMatcher() {
                     '--cm-bg': stream.cardBg,
                     '--cm-border': stream.borderColor,
                     '--cm-accent': stream.accentColor,
-                    '--cm-icon-bg': stream.iconBg,
+                    '--cm-top-grad': stream.topGrad,
+                    '--cm-icon-grad': stream.iconGrad,
+                    '--cm-title-grad': stream.titleGrad,
+                    '--cm-count-grad': stream.countGrad,
+                    '--cm-fee-grad': stream.feeGrad,
+                    '--cm-pill-color': stream.pillColor,
                   }}
                 >
                   <div className="d-flex justify-content-between align-items-center w-100 gap-2 mb-2">
                     <div className="d-flex align-items-center gap-2 min-w-0">
                       <span className="cm-icon">
-                        <i className={`bi ${stream.icon}`}></i>
+                        <i className={`bi ${stream.icon}`} />
                       </span>
-                      <h3 className="h6 fw-bold text-dark mb-0 text-truncate">
+                      <h3 className="h6 mb-0 text-truncate cm-title-gradient">
                         {stream.title}
                       </h3>
                     </div>
-                    <i className="bi bi-arrow-up-right small text-secondary"></i>
+                    <i className="bi bi-arrow-up-right small" style={{ color: stream.accentColor }} />
                   </div>
 
                   <div className="d-flex flex-wrap gap-1 mb-2">
@@ -159,10 +211,12 @@ export default function CutoffMatcher() {
                   </div>
 
                   <div className="cm-footer mt-auto w-100 d-flex justify-content-between align-items-center small">
-                    <span className="fw-bold" style={{ color: stream.accentColor }}>
+                    <span className="cm-count-gradient">
                       {stream.collegesCount}
                     </span>
-                    <span className="text-secondary fw-medium">{stream.avgFee}</span>
+                    <span className="cm-fee-gradient">
+                      {stream.avgFee}
+                    </span>
                   </div>
                 </button>
               </div>
