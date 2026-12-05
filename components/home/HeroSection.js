@@ -52,25 +52,25 @@ const PILLARS = [
     title: 'Undergraduate Programmes',
     href: '/colleges?stream=B.Tech%20%2F%20Engineering',
     icon: 'bi-person-badge-fill',
-    delay: '1',
+    delayClass: 'hero-anim-delay-1',
   },
   {
     title: 'Postgraduate Programmes',
     href: '/colleges?stream=MBA%20%2F%20PGDM',
     icon: 'bi-mortarboard-fill',
-    delay: '2',
+    delayClass: 'hero-anim-delay-2',
   },
   {
     title: 'College & Cutoff Predictor',
     href: '/predictor',
     icon: 'bi-laptop',
-    delay: '3',
+    delayClass: 'hero-anim-delay-3',
   },
   {
     title: 'Direct Counseling Desk',
     href: '/counseling',
     icon: 'bi-headset',
-    delay: '4',
+    delayClass: 'hero-anim-delay-4',
   },
 ];
 
@@ -86,7 +86,7 @@ export default function HeroSection() {
       if (cancelled || !carouselRef.current) return;
 
       instance = bootstrap.Carousel.getOrCreateInstance(carouselRef.current, {
-        interval: 2000,
+        interval: 2500,
         ride: 'carousel',
         pause: false,
       });
@@ -110,7 +110,7 @@ export default function HeroSection() {
         id="heroCarousel"
         className="carousel slide carousel-fade"
         data-bs-ride="carousel"
-        data-bs-interval="2000"
+        data-bs-interval="2500"
       >
         <div className="carousel-indicators">
           {SLIDES.map((s, idx) => (
@@ -131,7 +131,7 @@ export default function HeroSection() {
             <div
               key={slide.id}
               className={`carousel-item ${index === 0 ? 'active' : ''}`}
-              data-bs-interval="2000"
+              data-bs-interval="2500"
             >
               <div
                 className="hero-carousel-slide"
@@ -141,38 +141,40 @@ export default function HeroSection() {
               >
                 <div className="container hero-slide-overlay">
                   <div className="col-lg-7">
-                    <div className="hero-anim-heading">
-                      <span
-                        className="badge mb-3 px-3 py-2 text-uppercase"
-                        style={{
-                          backgroundColor: 'rgba(234, 179, 8, 0.18)',
-                          color: '#facc15',
-                          border: '1px solid rgba(250, 204, 21, 0.45)',
-                          borderRadius: '2px',
-                          letterSpacing: '0.8px',
-                        }}
-                      >
-                        {slide.badge}
-                      </span>
+                    <span
+                      className="badge mb-3 px-3 py-2 text-uppercase hero-anim-in"
+                      style={{
+                        backgroundColor: 'rgba(234, 179, 8, 0.18)',
+                        color: '#facc15',
+                        border: '1px solid rgba(250, 204, 21, 0.45)',
+                        borderRadius: '2px',
+                        letterSpacing: '0.8px',
+                      }}
+                    >
+                      {slide.badge}
+                    </span>
 
-                      <h1 className="display-5 fw-bold mb-3" style={{ lineHeight: 1.15 }}>
-                        {slide.title}
-                      </h1>
-                    </div>
+                    <h1
+                      className="display-5 fw-bold mb-3 hero-anim-in hero-anim-delay-1"
+                      style={{ lineHeight: 1.15 }}
+                    >
+                      {slide.title}
+                    </h1>
 
-                    <div className="hero-anim-subtitle">
-                      <p className="fs-6 mb-4 text-light opacity-90" style={{ maxWidth: 560 }}>
-                        {slide.subtitle}
-                      </p>
+                    <p
+                      className="fs-6 mb-4 text-light opacity-90 hero-anim-in hero-anim-delay-2"
+                      style={{ maxWidth: 560 }}
+                    >
+                      {slide.subtitle}
+                    </p>
 
-                      <div className="d-flex flex-wrap gap-3">
-                        <Link href={slide.ctaHref} className="hero-apply-btn">
-                          {slide.ctaLabel}
-                        </Link>
-                        <Link href={slide.secondaryHref} className="hero-secondary-link">
-                          {slide.secondaryLabel}
-                        </Link>
-                      </div>
+                    <div className="d-flex flex-wrap gap-3 hero-anim-in hero-anim-delay-3">
+                      <Link href={slide.ctaHref} className="hero-apply-btn">
+                        {slide.ctaLabel}
+                      </Link>
+                      <Link href={slide.secondaryHref} className="hero-secondary-link">
+                        {slide.secondaryLabel}
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -208,9 +210,7 @@ export default function HeroSection() {
             {PILLARS.map((item) => (
               <div
                 key={item.title}
-                className="col-sm-6 col-lg-3"
-                data-anim="fade-up"
-                data-delay={item.delay}
+                className={`col-sm-6 col-lg-3 hero-anim-in ${item.delayClass}`}
               >
                 <Link href={item.href} className="hero-pillar-box">
                   <span className="hero-pillar-text">{item.title}</span>
@@ -221,6 +221,7 @@ export default function HeroSection() {
           </div>
         </div>
       </div>
+
       <RecruitersSlider />
     </>
   );

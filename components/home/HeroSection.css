@@ -1,9 +1,29 @@
+@keyframes heroFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-anim-in {
+  animation: heroFadeUp 0.45s ease-out both;
+}
+
+.hero-anim-delay-1 { animation-delay: 0.06s; }
+.hero-anim-delay-2 { animation-delay: 0.12s; }
+.hero-anim-delay-3 { animation-delay: 0.18s; }
+.hero-anim-delay-4 { animation-delay: 0.24s; }
+
 .hero-carousel-slide {
   position: relative;
-  min-height: 500px;
+  min-height: 480px;
   display: flex;
   align-items: center;
-  padding: 64px 0 112px;
+  padding: 56px 0 96px;
   color: #ffffff;
   background-size: cover;
   background-position: center;
@@ -19,13 +39,12 @@
   background-color: #eab308;
   color: #0b2545;
   font-weight: 700;
-  letter-spacing: 0.6px;
-  padding: 10px 28px;
-  border: none;
-  border-radius: 2px;
+  letter-spacing: 0.5px;
+  padding: 10px 26px;
+  border-radius: 4px;
   text-decoration: none;
   display: inline-block;
-  transition: background-color 0.2s ease, transform 0.2s ease;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .hero-apply-btn:hover {
@@ -37,12 +56,12 @@
 .hero-secondary-link {
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.55);
-  padding: 10px 22px;
-  border-radius: 2px;
+  padding: 10px 20px;
+  border-radius: 4px;
   text-decoration: none;
   font-weight: 600;
   display: inline-block;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .hero-secondary-link:hover {
@@ -52,7 +71,7 @@
 }
 
 .hero-pillars-strip {
-  margin-top: -64px;
+  margin-top: -54px;
   position: relative;
   z-index: 15;
 }
@@ -60,32 +79,39 @@
 .hero-pillar-box {
   background-color: #0b2545;
   color: #ffffff;
-  padding: 22px 20px;
+  padding: 20px 18px;
   border-bottom: 4px solid #eab308;
+  border-radius: 6px;
   text-decoration: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   height: 100%;
-  box-shadow: 0 12px 24px rgba(11, 37, 69, 0.16);
-  transition: background-color 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 10px 22px rgba(11, 37, 69, 0.16);
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .hero-pillar-box:hover {
   background-color: #133863;
   color: #ffffff;
-  transform: translateY(-4px);
+  transform: translateY(-3px);
 }
 
 .hero-pillar-text {
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 600;
   line-height: 1.25;
 }
 
 .hero-pillar-icon {
   color: #eab308;
-  font-size: 1.85rem;
+  font-size: 1.75rem;
   flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-anim-in {
+    animation: none !important;
+  }
 }

@@ -85,14 +85,23 @@
 .uni-user-menu {
   position: absolute;
   right: 0;
-  top: calc(100% + 6px);
-  min-width: 155px;
+  top: calc(100% + 8px);
+  min-width: 185px;
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
-  padding: 4px;
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+  padding: 8px;
   z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.uni-user-menu .dropdown-item {
+  padding: 9px 12px;
+  font-size: 0.9rem;
+  border-radius: 7px;
 }
 
 .uni-search-drawer {
