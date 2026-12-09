@@ -1,3 +1,4 @@
+// services\cloudinaryUpload.js
 export async function uploadImage(file) {
   const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
   const preset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;

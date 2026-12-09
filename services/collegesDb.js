@@ -77,6 +77,47 @@ export function subscribeLeads(cb) {
   });
 }
 
+export function subscribeStudentApplications(uid, email, cb) {
+  if (!db || (!uid && !email)) {
+    cb([]);
+    return () => {};
+  }
+
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  let userApps = [];
+  let matchedLeads = [];
+
+  const emit = () => {
+    const merged = [...userApps, ...matchedLeads];
+    const unique = Array.from(new Map(merged.map((item) => [item.id, item])).values());
+    cb(sortDesc(unique));
+  };
+
+  const unsubUserApps = uid
+    ? onValue(ref(db, `users/${uid}/applications`), (snap) => {
+        userApps = snap?.exists()
+          ? Object.entries(snap.val()).map(([id, v]) => ({ id, ...v }))
+          : [];
+        emit();
+      })
+    : () => {};
+
+  const unsubLeads = onValue(ref(db, 'leads'), (snap) => {
+    const all = mapLeads(snap);
+    matchedLeads = all.filter((l) => {
+      const sameUid = uid && l.userId === uid;
+      const sameEmail = cleanEmail && String(l.email || '').trim().toLowerCase() === cleanEmail;
+      return sameUid || sameEmail;
+    });
+    emit();
+  });
+
+  return () => {
+    unsubUserApps();
+    unsubLeads();
+  };
+}
+
 export async function getCollegesFromDb() {
   const cached = readCache('colleges');
   if (cached) return cached;
