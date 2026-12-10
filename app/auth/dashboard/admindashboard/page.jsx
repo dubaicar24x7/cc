@@ -19,10 +19,12 @@ import GlobalSearchBar from './GlobalSearchBar';
 import OverviewSection from './OverviewSection';
 import CollegesSection from './CollegesSection';
 import ContactLeadsSection from './ContactLeadsSection';
+import AdminCounselingLeadsSection from './AdminCounselingLeadsSection';
 import ExamsSection from './ExamsSection';
 import StudentsSection from './StudentsSection';
 import CoursesSection from './CoursesSection';
 import FollowupsSection from './FollowupsSection';
+import AdminAdvisorChatSection from './AdminAdvisorChatSection';
 import AdminProfileSection from './AdminProfileSection';
 
 import './AdminDashboard.css';
@@ -33,14 +35,16 @@ const MENU = [
   { id: 'overview', label: 'Dashboard', short: 'Home', icon: 'bi-grid-1x2-fill' },
   { id: 'colleges', label: 'Universities / Colleges', short: 'Colleges', icon: 'bi-bank2' },
   { id: 'exams', label: 'Entrance Exams', short: 'Exams', icon: 'bi-journal-check' },
+  { id: 'counseling', label: 'Counseling Requests', short: 'Counseling', icon: 'bi-calendar2-check-fill' },
   { id: 'leads', label: 'Contact & Enquiries', short: 'Leads', icon: 'bi-chat-left-text-fill' },
+  { id: 'chats', label: 'Advisor Chats', short: 'Chats', icon: 'bi-whatsapp' },
   { id: 'students', label: 'Students', short: 'Students', icon: 'bi-people-fill' },
   { id: 'courses', label: 'Courses & Fees', short: 'Courses', icon: 'bi-journal-bookmark-fill' },
   { id: 'followups', label: 'Follow-ups', short: 'Follow-up', icon: 'bi-telephone-outbound-fill' },
   { id: 'profile', label: 'Admin Profile', short: 'Profile', icon: 'bi-person-badge-fill' },
 ];
 
-const MOBILE_DOCK = [MENU[0], MENU[1], MENU[2], MENU[3], MENU[6]];
+const MOBILE_DOCK = [MENU[0], MENU[1], MENU[3], MENU[5], MENU[8]];
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -156,7 +160,7 @@ export default function AdminDashboardPage() {
     () =>
       q
         ? leads.filter((l) =>
-            [l.studentName, l.phone, l.notes, l.status].some((v) =>
+            [l.studentName, l.phone, l.notes, l.status, l.city, l.stream].some((v) =>
               (v || '').toLowerCase().includes(q)
             )
           )
@@ -358,8 +362,16 @@ export default function AdminDashboardPage() {
             <ExamsSection exams={filteredExams} onNotify={setMsg} />
           )}
 
+          {tab === 'counseling' && (
+            <AdminCounselingLeadsSection leads={filteredLeads} onNotify={setMsg} />
+          )}
+
           {tab === 'leads' && (
             <ContactLeadsSection leads={filteredLeads} onNotify={setMsg} />
+          )}
+
+          {tab === 'chats' && (
+            <AdminAdvisorChatSection adminName={admin?.name || 'Admin Counselor'} />
           )}
 
           {tab === 'students' && <StudentsSection users={users} />}

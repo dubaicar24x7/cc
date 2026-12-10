@@ -17,6 +17,7 @@ import StudentOverviewSection from './StudentOverviewSection';
 import StudentApplicationsSection from './StudentApplicationsSection';
 import StudentDocumentsSection from './StudentDocumentsSection';
 import AdmissionStatusSection from './AdmissionStatusSection';
+import StudentCounselingStatusSection from './StudentCounselingStatusSection';
 import StudentProfileSection from './StudentProfileSection';
 import StudentPaymentsSection from './StudentPaymentsSection';
 import StudentAdvisorChatSection from './StudentAdvisorChatSection';
@@ -36,7 +37,7 @@ const NAV_ITEMS = [
   { id: 'applications', label: 'My Applications', icon: 'bi-file-earmark-text-fill', type: 'tab' },
   { id: 'documents', label: 'My Documents', icon: 'bi-folder-fill', type: 'tab' },
   { id: 'payments', label: 'Fee & Payments', icon: 'bi-credit-card-fill', type: 'tab' },
-  { id: 'counselling', label: 'Counselling Booking', icon: 'bi-calendar2-check-fill', type: 'link', href: '/counseling' },
+  { id: 'counselling', label: 'Counselling Booking', icon: 'bi-calendar2-check-fill', type: 'tab' },
   { id: 'chat', label: 'Chat with Advisor', icon: 'bi-chat-dots-fill', type: 'tab' },
   { id: 'notifications', label: 'Notifications', icon: 'bi-bell-fill', type: 'tab' },
   { id: 'status', label: 'Admission Status', icon: 'bi-shield-check', type: 'tab' },
@@ -343,7 +344,7 @@ export default function UserDashboardPage() {
 
   return (
     <div className="ud-shell d-flex flex-column">
-      <header className="bg-white border-bottom sticky-top z-3">
+      <header className="bg-white border-bottom sticky-top z-3 shadow-2xs">
         <div className="container-fluid px-2 px-sm-3 px-lg-4 py-2">
           <div className="d-flex align-items-center justify-content-between gap-2 gap-md-3">
             <div className="d-flex align-items-center gap-2 flex-shrink-0">
@@ -359,7 +360,10 @@ export default function UserDashboardPage() {
               </button>
 
               <Link href="/" className="text-decoration-none d-flex align-items-center gap-2">
-                <span className="rounded-3 bg-primary text-white d-inline-flex align-items-center justify-content-center" style={{ width: 36, height: 36 }}>
+                <span
+                  className="rounded-3 bg-primary text-white d-inline-flex align-items-center justify-content-center shadow-sm"
+                  style={{ width: 36, height: 36 }}
+                >
                   <i className="bi bi-mortarboard-fill"></i>
                 </span>
                 <div className="lh-1">
@@ -378,7 +382,7 @@ export default function UserDashboardPage() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="form-control form-control-sm bg-light rounded-pill px-3 py-2"
+                className="form-control form-control-sm bg-light rounded-pill px-3 py-2 shadow-2xs"
                 placeholder="Search Universities, Courses..."
                 aria-label="Search Universities, Courses"
               />
@@ -388,7 +392,7 @@ export default function UserDashboardPage() {
               <button
                 type="button"
                 onClick={() => setTab('notifications')}
-                className="btn btn-light border rounded-circle position-relative d-inline-flex align-items-center justify-content-center"
+                className="btn btn-light border rounded-circle position-relative d-inline-flex align-items-center justify-content-center shadow-2xs"
                 style={{ width: 34, height: 34 }}
                 aria-label="Notifications"
               >
@@ -403,7 +407,7 @@ export default function UserDashboardPage() {
               <button
                 type="button"
                 onClick={() => setTab('profile')}
-                className="btn btn-light border rounded-pill d-inline-flex align-items-center gap-2 px-2 py-1"
+                className="btn btn-light border rounded-pill d-inline-flex align-items-center gap-2 px-2 py-1 shadow-2xs"
               >
                 {profile.photoURL && (
                   <img
@@ -417,7 +421,11 @@ export default function UserDashboardPage() {
                 <span className="small fw-semibold d-none d-sm-inline">{profile.name}</span>
               </button>
 
-              <button type="button" onClick={handleLogout} className="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold"
+              >
                 Logout
               </button>
             </div>
@@ -456,13 +464,18 @@ export default function UserDashboardPage() {
           {renderNavContent({ compact: collapsed, isOffcanvas: false })}
         </aside>
 
-        <main className="flex-grow-1 p-2 p-sm-3 p-lg-4">
-          {msg && <div className="alert alert-info py-2 px-3 small rounded-3 mb-3">{msg}</div>}
+        <main
+          className={`flex-grow-1 ${
+            tab === 'chat' ? 'p-1 p-sm-3 p-lg-4' : 'p-2 p-sm-3 p-lg-4'
+          }`}
+        >
+          {msg && <div className="alert alert-info py-2 px-3 small rounded-3 mb-3 shadow-sm">{msg}</div>}
 
           {isDashboardTab ? (
             <StudentOverviewSection
               profile={profile}
               collegesCount={filteredColleges.length}
+              applications={applications}
               applicationsCount={applications.length}
               docsPercent={docsPercent}
               latestStatus={latestStatus}
@@ -473,6 +486,21 @@ export default function UserDashboardPage() {
               savingAlerts={savingAlerts}
               onToggleAlerts={handleToggleAlerts}
               onSelectTab={setTab}
+            />
+          ) : tab === 'chat' ? (
+            <StudentAdvisorChatSection
+              userId={userId}
+              profile={profile}
+              onUpdateMessages={(nextMsgs) =>
+                setProfile((prev) => ({ ...prev, advisorMessages: nextMsgs }))
+              }
+              onNotify={setMsg}
+            />
+          ) : tab === 'status' ? (
+            <AdmissionStatusSection
+              progressSteps={progressSteps}
+              upcomingActivities={upcomingActivities}
+              onOpenApplications={() => setTab('applications')}
             />
           ) : (
             <div className="row g-3">
@@ -513,15 +541,8 @@ export default function UserDashboardPage() {
                   />
                 )}
 
-                {tab === 'chat' && (
-                  <StudentAdvisorChatSection
-                    userId={userId}
-                    profile={profile}
-                    onUpdateMessages={(nextMsgs) =>
-                      setProfile((prev) => ({ ...prev, advisorMessages: nextMsgs }))
-                    }
-                    onNotify={setMsg}
-                  />
+                {tab === 'counselling' && (
+                  <StudentCounselingStatusSection items={applications} />
                 )}
 
                 {tab === 'notifications' && (
@@ -530,14 +551,6 @@ export default function UserDashboardPage() {
                     alertsEnabled={alertsEnabled}
                     savingAlerts={savingAlerts}
                     onToggleAlerts={handleToggleAlerts}
-                  />
-                )}
-
-                {tab === 'status' && (
-                  <AdmissionStatusSection
-                    progressSteps={progressSteps}
-                    upcomingActivities={upcomingActivities}
-                    onOpenApplications={() => setTab('applications')}
                   />
                 )}
 

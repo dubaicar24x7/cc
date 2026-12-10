@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { auth } from '@/services/firebase';
 import { submitAdmissionLead } from '@/services/collegesDb';
 import './CounselingSection.css';
 
@@ -58,22 +59,26 @@ export default function CounselingSection() {
     setStatus(null);
 
     const trimmedName = formData.fullName.trim();
+    const trimmedEmail = formData.email.trim();
+    const currentUser = auth?.currentUser || null;
 
     try {
       await submitAdmissionLead({
+        userId: currentUser?.uid || null,
         studentName: trimmedName,
         phone: formData.phone.trim(),
-        email: formData.email.trim(),
+        email: trimmedEmail,
         city: formData.city.trim(),
         stream: formData.course,
         interestArea: formData.course,
         notes: formData.message.trim(),
+        requestType: 'Counseling Booking',
         source: 'Counseling Page & Section',
       });
 
       setStatus({
         type: 'success',
-        text: `Thank you, ${trimmedName}! Your counseling request for ${formData.course} has been submitted.`,
+        text: `Thank you, ${trimmedName}! Your counseling request for ${formData.course} has been submitted and sent to our admissions team.`,
       });
       setFormData((prev) => ({ ...INITIAL_FORM, course: prev.course }));
     } catch {
@@ -89,7 +94,6 @@ export default function CounselingSection() {
   return (
     <section id="counseling-desk" className="git-section py-5">
       <div className="container py-2">
-        {/* Colorful Heading + Plain Subtitle */}
         <div className="text-center mb-5">
           <h2 className="h2 git-heading mb-2">Get In Touch</h2>
           <p className="git-subtitle">
@@ -98,10 +102,8 @@ export default function CounselingSection() {
           </p>
         </div>
 
-        {/* Split Card: Teal Info Left + Clean Form Right */}
         <div id="counseling-form" className="git-card mx-auto" style={{ maxWidth: '980px' }}>
           <div className="row g-0 align-items-stretch">
-            {/* Left Panel */}
             <div className="col-lg-5">
               <div className="git-info-panel">
                 <div className="git-info-content">
@@ -135,7 +137,6 @@ export default function CounselingSection() {
               </div>
             </div>
 
-            {/* Right Form Panel */}
             <div className="col-lg-7">
               <div className="git-form-panel">
                 <form onSubmit={handleSubmit}>
@@ -287,7 +288,6 @@ export default function CounselingSection() {
           </div>
         </div>
 
-        {/* Soft Gradient 3-Point Value Strip Below Card */}
         <div className="row g-3 mx-auto mt-4" style={{ maxWidth: '980px' }}>
           {HIGHLIGHTS.map((item) => (
             <div key={item.title} className="col-md-4">

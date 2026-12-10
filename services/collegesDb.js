@@ -170,10 +170,26 @@ export async function deleteCollegeFromDb(id) {
 
 export async function submitAdmissionLead(lead) {
   if (!db) throw new Error('Database not connected');
+  const now = Date.now();
   const node = push(ref(db, 'leads'));
-  const data = { ...lead, status: 'New Inquiry', createdAt: Date.now() };
+  const data = {
+    ...lead,
+    userId: lead.userId || auth?.currentUser?.uid || null,
+    status: 'New Inquiry',
+    createdAt: now,
+  };
+
   await set(node, data);
   writeCache('leads', [{ id: node.key, ...data }, ...getCachedLeads()]);
+
+  if (data.userId) {
+    await update(ref(db, `users/${data.userId}`), {
+      counsellingBooked: true,
+      counsellingLabel: data.stream || 'Counseling Booked',
+      updatedAt: now,
+    });
+  }
+
   return node.key;
 }
 

@@ -12,6 +12,10 @@
   --shadow-hover: 0 20px 44px rgba(67, 56, 202, 0.1);
 }
 
+/* .bg-primary{
+  background-color: #2b197e !important;
+} */
+
 html,
 body {
   background-color: var(--bg-canvas);
