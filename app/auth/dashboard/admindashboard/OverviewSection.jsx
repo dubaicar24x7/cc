@@ -3,12 +3,12 @@
 import { useMemo, useState } from 'react';
 
 const STREAM_PALETTE = [
-  '#2563eb', // Blue
-  '#10b981', // Green
-  '#ef4444', // Red
-  '#f59e0b', // Amber
-  '#8b5cf6', // Violet
-  '#06b6d4', // Cyan
+  '#2563eb',
+  '#10b981',
+  '#ef4444',
+  '#f59e0b',
+  '#8b5cf6',
+  '#06b6d4',
 ];
 
 function parseItemDate(item) {
@@ -97,21 +97,22 @@ export default function OverviewSection({
     [users]
   );
 
-  const totalCourses = useMemo(() => {
-    return colleges.reduce((sum, c) => {
-      if (Array.isArray(c.courses)) return sum + c.courses.length;
-      if (typeof c.courses === 'string' && c.courses.trim()) {
-        return sum + c.courses.split(',').filter(Boolean).length;
-      }
-      return sum + (c.degree ? 1 : 0);
-    }, 0);
-  }, [colleges]);
+  const totalCourses = useMemo(
+    () =>
+      colleges.reduce((sum, c) => {
+        if (Array.isArray(c.courses)) return sum + c.courses.length;
+        if (typeof c.courses === 'string' && c.courses.trim()) {
+          return sum + c.courses.split(',').filter(Boolean).length;
+        }
+        return sum + (c.degree ? 1 : 0);
+      }, 0),
+    [colleges]
+  );
 
   const streamStats = useMemo(() => {
     const counts = new Map();
     for (const col of colleges) {
-      const stream =
-        String(col.stream || col.streamKey || 'General').trim() || 'General';
+      const stream = String(col.stream || col.streamKey || 'General').trim() || 'General';
       counts.set(stream, (counts.get(stream) || 0) + 1);
     }
     const total = colleges.length || 1;
@@ -136,8 +137,7 @@ export default function OverviewSection({
       0,
       ...trendSeries.map((d) => Math.max(d.enquiries, d.admissions))
     );
-    if (rawMax <= 4) return 4;
-    return Math.ceil(rawMax / 4) * 4;
+    return rawMax <= 4 ? 4 : Math.ceil(rawMax / 4) * 4;
   }, [trendSeries]);
 
   const yTicks = useMemo(() => [yMax, Math.round(yMax * 0.5), 0], [yMax]);
@@ -162,12 +162,8 @@ export default function OverviewSection({
 
     const enqPts = toPts('enquiries');
     const admPts = toPts('admissions');
-
     const linePath = (pts) =>
-      pts
-        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-        .join(' ');
-
+      pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
     const areaPath = (pts) => {
       if (!pts.length) return '';
       const baseY = padT + plotH;
@@ -218,10 +214,8 @@ export default function OverviewSection({
       sub: 'Live DB Snapshot',
       subColor: '#1d4ed8',
       icon: 'bi-people-fill',
-      iconColor: '#ffffff',
       iconGrad: 'linear-gradient(135deg, #2563eb, #06b6d4)',
-      cardGrad:
-        'linear-gradient(140deg, rgba(219, 234, 254, 0.82) 0%, rgba(255, 255, 255, 0.52) 100%)',
+      cardGrad: 'linear-gradient(140deg, rgba(219, 234, 254, 0.82) 0%, rgba(255, 255, 255, 0.52) 100%)',
     },
     {
       value: colleges.length,
@@ -229,10 +223,8 @@ export default function OverviewSection({
       sub: `${totalCourses} Courses Listed`,
       subColor: '#047857',
       icon: 'bi-bank2',
-      iconColor: '#ffffff',
       iconGrad: 'linear-gradient(135deg, #10b981, #059669)',
-      cardGrad:
-        'linear-gradient(140deg, rgba(209, 250, 229, 0.82) 0%, rgba(255, 255, 255, 0.52) 100%)',
+      cardGrad: 'linear-gradient(140deg, rgba(209, 250, 229, 0.82) 0%, rgba(255, 255, 255, 0.52) 100%)',
     },
     {
       value: confirmedLeads.length,
@@ -240,10 +232,8 @@ export default function OverviewSection({
       sub: `${exams.length} Exams Active`,
       subColor: '#dc2626',
       icon: 'bi-mortarboard-fill',
-      iconColor: '#ffffff',
       iconGrad: 'linear-gradient(135deg, #ef4444, #f97316)',
-      cardGrad:
-        'linear-gradient(140deg, rgba(254, 226, 226, 0.82) 0%, rgba(255, 255, 255, 0.52) 100%)',
+      cardGrad: 'linear-gradient(140deg, rgba(254, 226, 226, 0.82) 0%, rgba(255, 255, 255, 0.52) 100%)',
     },
     {
       value: studentUsers.length,
@@ -251,10 +241,8 @@ export default function OverviewSection({
       sub: `${counselingLeads.length} In Counseling`,
       subColor: '#6d28d9',
       icon: 'bi-person-check-fill',
-      iconColor: '#ffffff',
       iconGrad: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
-      cardGrad:
-        'linear-gradient(140deg, rgba(237, 233, 254, 0.82) 0%, rgba(255, 255, 255, 0.52) 100%)',
+      cardGrad: 'linear-gradient(140deg, rgba(237, 233, 254, 0.82) 0%, rgba(255, 255, 255, 0.52) 100%)',
     },
   ];
 
@@ -267,6 +255,13 @@ export default function OverviewSection({
     { label: 'Admissions Confirmed', value: confirmedLeads.length, color: '#16a34a', pill: true },
   ];
 
+  const quickActions = [
+    { label: 'Add / Edit College', sub: 'Manage universities & fees', icon: 'bi-building-add', tab: 'colleges' },
+    { label: 'Publish Entrance Exam', sub: 'Update dates & syllabus', icon: 'bi-journal-plus', tab: 'exams' },
+    { label: 'Follow-ups', sub: 'Track counseling calls', icon: 'bi-telephone-outbound', tab: 'followups' },
+    { label: 'Public Colleges', sub: 'View live student page', icon: 'bi-eye', onClick: onGoCollegesPage },
+  ];
+
   const recentLeads = useMemo(() => leads.slice(0, 5), [leads]);
   const upcomingFollowups = useMemo(
     () => leads.filter((l) => l.followupDate || l.nextFollowup || l.notes).slice(0, 4),
@@ -274,60 +269,14 @@ export default function OverviewSection({
   );
 
   return (
-    <div
-      className="d-flex flex-column gap-3 position-relative"
-      style={{
-        background:
-          'linear-gradient(135deg, rgba(219, 234, 254, 0.58) 0%, rgba(252, 231, 243, 0.48) 52%, rgba(209, 250, 229, 0.58) 100%)',
-        backdropFilter: 'blur(18px) saturate(160%)',
-        WebkitBackdropFilter: 'blur(18px) saturate(160%)',
-        border: '1px solid rgba(255, 255, 255, 0.94)',
-        borderRadius: '24px',
-        padding: '16px',
-        overflow: 'hidden',
-        boxShadow:
-          '0 16px 40px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.98)',
-      }}
-    >
-      <div
-        style={{
-          position: 'absolute',
-          top: '-65px',
-          right: '-45px',
-          width: '270px',
-          height: '270px',
-          background: 'radial-gradient(circle, rgba(56, 189, 248, 0.34) 0%, transparent 72%)',
-          borderRadius: '50%',
-          pointerEvents: 'none',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          bottom: '-75px',
-          left: '12%',
-          width: '320px',
-          height: '320px',
-          background: 'radial-gradient(circle, rgba(52, 211, 153, 0.28) 0%, transparent 72%)',
-          borderRadius: '50%',
-          pointerEvents: 'none',
-        }}
-      />
-
-      <div className="row g-3 position-relative" style={{ zIndex: 1 }}>
+    <div className="d-flex flex-column gap-3">
+      {/* KPI Cards */}
+      <div className="row g-3">
         {kpiCards.map((card) => (
           <div key={card.title} className="col-6 col-xl-3">
             <div
-              className="p-3 h-100 d-flex justify-content-between align-items-center"
-              style={{
-                background: card.cardGrad,
-                backdropFilter: 'blur(14px) saturate(155%)',
-                WebkitBackdropFilter: 'blur(14px) saturate(155%)',
-                border: '1px solid rgba(255, 255, 255, 0.95)',
-                borderRadius: '18px',
-                boxShadow:
-                  '0 10px 24px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.98)',
-              }}
+              className="cc-card p-3 h-100 d-flex justify-content-between align-items-center"
+              style={{ background: card.cardGrad }}
             >
               <div className="min-w-0">
                 <div className="h4 fw-bold mb-0 text-dark">{card.value}</div>
@@ -340,144 +289,117 @@ export default function OverviewSection({
                 </div>
               </div>
               <span
-                className="d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0 ms-2"
-                style={{
-                  width: 42,
-                  height: 42,
-                  color: card.iconColor,
-                  background: card.iconGrad,
-                  boxShadow: '0 8px 16px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.45)',
-                }}
+                className="rounded-3 d-inline-flex align-items-center justify-content-center text-white flex-shrink-0"
+                style={{ width: 42, height: 42, background: card.iconGrad }}
               >
-                <i className={`bi ${card.icon} fs-6`}></i>
+                <i className={`bi ${card.icon} fs-5`} />
               </span>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="row g-3 position-relative" style={{ zIndex: 1 }}>
+      {/* Charts & Pipeline */}
+      <div className="row g-3">
         <div className="col-lg-5">
-          <div className="cc-card p-3 p-md-4 h-100 d-flex flex-column">
-            <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
-              <h2 className="h6 fw-bold mb-0">Enquiries &amp; Admissions Trend</h2>
-              <select
-                className="form-select form-select-sm w-auto"
-                style={{
-                  background: 'rgba(255, 255, 255, 0.82)',
-                  borderColor: 'rgba(255, 255, 255, 0.95)',
-                }}
-                value={rangeMonths}
-                onChange={(e) => setRangeMonths(Number(e.target.value))}
-                aria-label="Trend period"
-              >
-                <option value={3}>Last 3 Months</option>
-                <option value={6}>Last 6 Months</option>
-                <option value={12}>Last 12 Months</option>
-              </select>
+          <div className="cc-card p-3 h-100">
+            <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+              <div className="fw-bold small text-dark">Enquiries &amp; Admissions Trend</div>
+              <div className="d-flex gap-1">
+                {[3, 6, 12].map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setRangeMonths(m)}
+                    className={`cc-pill-btn ${rangeMonths === m ? 'active' : ''}`}
+                  >
+                    {m}M
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="d-flex gap-3 small mb-2">
-              <span className="d-inline-flex align-items-center gap-1 fw-semibold text-primary">
-                <span className="rounded-circle d-inline-block" style={{ width: 8, height: 8, background: '#2563eb' }} />
-                Enquiries
-              </span>
-              <span className="d-inline-flex align-items-center gap-1 fw-semibold text-success">
-                <span className="rounded-circle d-inline-block" style={{ width: 8, height: 8, background: '#10b981' }} />
-                Admissions
-              </span>
+              <span className="text-primary fw-semibold">● Enquiries</span>
+              <span className="text-success fw-semibold">● Admissions</span>
             </div>
 
-            <div className="mt-auto">
-              <svg viewBox={`0 0 ${chartGeom.w} ${chartGeom.h}`} className="w-100" style={{ height: 180, overflow: 'visible' }}>
-                <defs>
-                  <linearGradient id="ccEnqFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#2563eb" stopOpacity="0.34" />
-                    <stop offset="100%" stopColor="#2563eb" stopOpacity="0.02" />
-                  </linearGradient>
-                  <linearGradient id="ccAdmFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.34" />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
-                  </linearGradient>
-                </defs>
-
-                {yTicks.map((val, idx) => {
-                  const frac = idx / (yTicks.length - 1);
-                  const y = chartGeom.padT + chartGeom.plotH * frac;
-                  return (
-                    <g key={val}>
-                      <line x1={chartGeom.padL} y1={y} x2={chartGeom.w - 14} y2={y} stroke="rgba(148, 163, 184, 0.45)" strokeDasharray="3 3" />
-                      <text x={chartGeom.padL - 6} y={y + 4} textAnchor="end" fontSize="10" fill="#475569">
-                        {val}
-                      </text>
-                    </g>
-                  );
-                })}
-
-                {trendSeries.length > 0 && (
-                  <>
-                    <path d={chartGeom.enqArea} fill="url(#ccEnqFill)" />
-                    <path d={chartGeom.enqLine} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" />
-                    <path d={chartGeom.admArea} fill="url(#ccAdmFill)" />
-                    <path d={chartGeom.admLine} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" />
-                  </>
-                )}
-
-                {chartGeom.enqPts.map((pt, i) => (
-                  <g key={pt.label}>
-                    <circle cx={pt.x} cy={pt.y} r="3.5" fill="#2563eb" />
-                    <circle cx={chartGeom.admPts[i].x} cy={chartGeom.admPts[i].y} r="3.5" fill="#10b981" />
-                    <text x={pt.x} y={chartGeom.h - 6} textAnchor="middle" fontSize="10" fill="#475569">
-                      {pt.label}
+            <svg viewBox={`0 0 ${chartGeom.w} ${chartGeom.h}`} className="w-100" role="img" aria-label="Trend chart">
+              {yTicks.map((tick) => {
+                const y = chartGeom.padT + chartGeom.plotH - (tick / yMax) * chartGeom.plotH;
+                return (
+                  <g key={tick}>
+                    <line
+                      x1={chartGeom.padL}
+                      x2={chartGeom.w - 14}
+                      y1={y}
+                      y2={y}
+                      stroke="#e2e8f0"
+                      strokeDasharray="3 3"
+                    />
+                    <text x={4} y={y + 4} fontSize="10" fill="#64748b">
+                      {tick}
                     </text>
                   </g>
-                ))}
-              </svg>
-            </div>
+                );
+              })}
+
+              <path d={chartGeom.enqArea} fill="rgba(37, 99, 235, 0.14)" />
+              <path d={chartGeom.enqLine} fill="none" stroke="#2563eb" strokeWidth="2.5" />
+
+              <path d={chartGeom.admArea} fill="rgba(16, 185, 129, 0.14)" />
+              <path d={chartGeom.admLine} fill="none" stroke="#10b981" strokeWidth="2.5" />
+
+              {chartGeom.enqPts.map((pt) => (
+                <g key={pt.label}>
+                  <circle cx={pt.x} cy={pt.y} r="3.5" fill="#2563eb" />
+                  <text x={pt.x} y={chartGeom.h - 6} textAnchor="middle" fontSize="10" fill="#64748b">
+                    {pt.label}
+                  </text>
+                </g>
+              ))}
+            </svg>
           </div>
         </div>
 
         <div className="col-lg-4">
-          <div className="cc-card p-3 p-md-4 h-100 d-flex flex-column">
-            <h2 className="h6 fw-bold mb-3">Colleges by Stream</h2>
-
-            {donut.total === 0 ? (
-              <div className="my-auto text-center text-muted small py-4">No colleges in database yet.</div>
+          <div className="cc-card p-3 h-100">
+            <div className="fw-bold small text-dark mb-3">Colleges by Stream</div>
+            {donut.segments.length === 0 ? (
+              <div className="text-muted small py-4 text-center">No colleges listed yet.</div>
             ) : (
-              <div className="d-flex align-items-center justify-content-between gap-3 my-auto">
-                <div className="position-relative flex-shrink-0" style={{ width: 122, height: 122 }}>
-                  <svg viewBox="0 0 120 120" className="w-100 h-100">
-                    <circle cx="60" cy="60" r={donut.r} fill="none" stroke="rgba(255, 255, 255, 0.72)" strokeWidth="14" />
-                    <g transform="rotate(-90 60 60)">
-                      {donut.segments.map((seg) => (
-                        <circle
-                          key={seg.name}
-                          cx="60"
-                          cy="60"
-                          r={donut.r}
-                          fill="none"
-                          stroke={seg.color}
-                          strokeWidth="14"
-                          strokeDasharray={seg.dashArray}
-                          strokeDashoffset={seg.dashOffset}
-                        />
-                      ))}
-                    </g>
-                  </svg>
-                  <div className="position-absolute top-50 start-50 translate-middle text-center lh-1">
-                    <div className="fw-bold small text-dark">{donut.total}</div>
-                    <div style={{ fontSize: '0.65rem', color: '#475569' }}>Colleges</div>
-                  </div>
-                </div>
+              <div className="d-flex align-items-center gap-3">
+                <svg viewBox="0 0 120 120" style={{ width: 112, height: 112 }} className="flex-shrink-0">
+                  <g transform="rotate(-90 60 60)">
+                    {donut.segments.map((seg) => (
+                      <circle
+                        key={seg.name}
+                        cx="60"
+                        cy="60"
+                        r={donut.r}
+                        fill="transparent"
+                        stroke={seg.color}
+                        strokeWidth="14"
+                        strokeDasharray={seg.dashArray}
+                        strokeDashoffset={seg.dashOffset}
+                      />
+                    ))}
+                  </g>
+                  <text x="60" y="58" textAnchor="middle" fontSize="15" fontWeight="700" fill="#0f172a">
+                    {donut.total}
+                  </text>
+                  <text x="60" y="72" textAnchor="middle" fontSize="9" fill="#64748b">
+                    Colleges
+                  </text>
+                </svg>
 
-                <div className="flex-grow-1 d-flex flex-column gap-1.5 small">
-                  {streamStats.map((st) => (
-                    <div key={st.name} className="d-flex justify-content-between align-items-center gap-2">
-                      <span className="d-inline-flex align-items-center gap-1.5 text-truncate">
-                        <span className="rounded-circle flex-shrink-0" style={{ width: 8, height: 8, background: st.color }} />
-                        <span className="text-truncate fw-medium">{st.name}</span>
+                <div className="d-flex flex-column gap-1.5 small flex-grow-1 min-w-0">
+                  {donut.segments.map((seg) => (
+                    <div key={seg.name} className="d-flex align-items-center justify-content-between gap-2">
+                      <span className="text-truncate">
+                        <span style={{ color: seg.color }}>●</span> {seg.name}
                       </span>
-                      <span className="fw-semibold text-dark">{st.pct}%</span>
+                      <span className="fw-semibold text-dark">{seg.pct}%</span>
                     </div>
                   ))}
                 </div>
@@ -487,22 +409,16 @@ export default function OverviewSection({
         </div>
 
         <div className="col-lg-3">
-          <div className="cc-card p-3 p-md-4 h-100 d-flex flex-column">
-            <h2 className="h6 fw-bold mb-3">Admission Pipeline</h2>
-
-            <div className="d-flex flex-column justify-content-between flex-grow-1 gap-2 small">
+          <div className="cc-card p-3 h-100">
+            <div className="fw-bold small text-dark mb-3">Admission Pipeline</div>
+            <div className="d-flex flex-column gap-2 small">
               {pipelineRows.map((row) => (
-                <div
-                  key={row.label}
-                  className="d-flex justify-content-between align-items-center gap-2 py-1"
-                  style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.75)' }}
-                >
-                  <span className="d-inline-flex align-items-center gap-2 text-secondary">
-                    <span className="rounded-1 flex-shrink-0" style={{ width: 8, height: 8, background: row.color }} />
-                    <span className="text-truncate fw-medium">{row.label}</span>
+                <div key={row.label} className="d-flex align-items-center justify-content-between gap-2">
+                  <span className="text-secondary text-truncate">
+                    <span style={{ color: row.color }}>●</span> {row.label}
                   </span>
                   {row.pill ? (
-                    <span className="badge rounded-pill text-bg-success px-2">{row.value}</span>
+                    <span className="badge rounded-pill text-bg-success">{row.value}</span>
                   ) : (
                     <span className="fw-bold" style={{ color: row.color }}>
                       {row.value}
@@ -515,28 +431,28 @@ export default function OverviewSection({
         </div>
       </div>
 
-      <div className="row g-3 position-relative" style={{ zIndex: 1 }}>
+      {/* Recent Enquiries & Follow-ups */}
+      <div className="row g-3">
         <div className="col-lg-7">
-          <div className="cc-card p-3 p-md-4 h-100">
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h2 className="h6 fw-bold mb-0">Recent Enquiries &amp; Applications</h2>
+          <div className="cc-card p-3 h-100">
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <div className="fw-bold small text-dark">Recent Enquiries &amp; Applications</div>
               <button
                 type="button"
-                className="btn btn-link btn-sm text-decoration-none p-0 fw-semibold text-primary"
                 onClick={() => onSelectTab?.('leads')}
+                className="btn btn-link btn-sm p-0 text-decoration-none fw-semibold"
               >
-                View All <i className="bi bi-arrow-right ms-1"></i>
+                View All →
               </button>
             </div>
 
             <div className="table-responsive">
-              <table className="table table-hover align-middle mb-0 small">
+              <table className="table table-sm align-middle mb-0 small">
                 <thead>
-                  <tr>
+                  <tr className="text-muted">
                     <th>#</th>
                     <th>Student</th>
-                    <th>Course / Stream</th>
-                    <th>College</th>
+                    <th>Stream</th>
                     <th>Status</th>
                     <th>Date</th>
                   </tr>
@@ -544,23 +460,22 @@ export default function OverviewSection({
                 <tbody>
                   {recentLeads.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="text-center py-4 text-muted">
-                        No enquiries in database yet.
+                      <td colSpan={5} className="text-center text-muted py-3">
+                        No enquiries yet.
                       </td>
                     </tr>
                   ) : (
-                    recentLeads.map((lead, idx) => (
-                      <tr key={lead.id || idx}>
-                        <td className="text-muted">{idx + 1}</td>
-                        <td className="fw-semibold">{lead.studentName || lead.name || 'Student'}</td>
-                        <td>{lead.course || lead.stream || '—'}</td>
-                        <td>{lead.collegeName || lead.college || '—'}</td>
+                    recentLeads.map((item, idx) => (
+                      <tr key={item.id || idx}>
+                        <td>{idx + 1}</td>
+                        <td className="fw-semibold text-dark">{item.studentName || 'Student'}</td>
+                        <td>{item.stream || item.interestArea || '—'}</td>
                         <td>
-                          <span className="badge rounded-pill bg-primary-subtle text-primary">
-                            {lead.status || 'New'}
+                          <span className="badge rounded-pill text-bg-primary-subtle text-primary">
+                            {item.status || 'New'}
                           </span>
                         </td>
-                        <td className="text-muted">{formatShortDate(lead)}</td>
+                        <td className="text-muted">{formatShortDate(item)}</td>
                       </tr>
                     ))
                   )}
@@ -571,82 +486,62 @@ export default function OverviewSection({
         </div>
 
         <div className="col-lg-5">
-          <div className="cc-card p-3 p-md-4 h-100">
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h2 className="h6 fw-bold mb-0">Upcoming Follow-ups</h2>
+          <div className="cc-card p-3 h-100">
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <div className="fw-bold small text-dark">Upcoming Follow-ups</div>
               <button
                 type="button"
-                className="btn btn-link btn-sm text-decoration-none p-0 fw-semibold text-primary"
                 onClick={() => onSelectTab?.('followups')}
+                className="btn btn-link btn-sm p-0 text-decoration-none fw-semibold"
               >
-                View All <i className="bi bi-arrow-right ms-1"></i>
+                View All →
               </button>
             </div>
 
-            {upcomingFollowups.length === 0 ? (
-              <div className="text-center py-4 text-muted small">
-                No follow-ups scheduled in database yet.
-              </div>
-            ) : (
-              <div className="d-flex flex-column gap-2 small">
-                {upcomingFollowups.map((item, idx) => (
-                  <div
-                    key={item.id || idx}
-                    className="p-2.5 rounded-3 d-flex justify-content-between align-items-start gap-2"
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.72)',
-                      border: '1px solid rgba(255, 255, 255, 0.95)',
-                    }}
-                  >
-                    <div>
-                      <div className="fw-semibold text-dark">
-                        {item.studentName || item.name || 'Student'}
-                        {item.notes ? ` — ${item.notes}` : ''}
-                      </div>
-                      <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-                        {formatShortDate(item)}
-                      </div>
+            <div className="d-flex flex-column gap-2 small">
+              {upcomingFollowups.length === 0 ? (
+                <div className="text-muted text-center py-3">No follow-ups scheduled.</div>
+              ) : (
+                upcomingFollowups.map((item, idx) => (
+                  <div key={item.id || idx} className="p-2 rounded-3 bg-white bg-opacity-75 border">
+                    <div className="d-flex justify-content-between align-items-center gap-2">
+                      <span className="fw-semibold text-dark text-truncate">
+                        {item.studentName || 'Student'} — {item.notes || item.nextFollowup || 'Follow-up'}
+                      </span>
+                      <span className="badge rounded-pill text-bg-info text-dark flex-shrink-0">
+                        {item.status || 'Pending'}
+                      </span>
                     </div>
-                    <span className="badge rounded-pill bg-danger-subtle text-danger">
-                      {item.status || 'Follow-up'}
-                    </span>
+                    <div className="text-muted mt-0.5" style={{ fontSize: '0.72rem' }}>
+                      {formatShortDate(item)}
+                    </div>
                   </div>
-                ))}
-              </div>
-            )}
+                ))
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="row g-3 position-relative" style={{ zIndex: 1 }}>
-        {[
-          { icon: 'bi-building-add', color: '#2563eb', bg: '#dbeafe', title: 'Add / Edit College', sub: 'Manage universities & fees', tab: 'colleges' },
-          { icon: 'bi-journal-check', color: '#10b981', bg: '#d1fae5', title: 'Publish Entrance Exam', sub: 'Update dates & syllabus', tab: 'exams' },
-          { icon: 'bi-telephone-outbound', color: '#ef4444', bg: '#fee2e2', title: 'Follow-ups', sub: 'Track counseling calls', tab: 'followups' },
-          { icon: 'bi-eye', color: '#8b5cf6', bg: '#ede9fe', title: 'Public Colleges', sub: 'View live student page', action: onGoCollegesPage },
-        ].map((item, idx) => (
-          <div className="col-6 col-lg-3" key={idx}>
+      {/* Quick Actions */}
+      <div className="row g-3">
+        {quickActions.map((act) => (
+          <div key={act.label} className="col-6 col-lg-3">
             <button
               type="button"
-              onClick={() => (item.action ? item.action() : onSelectTab?.(item.tab))}
-              className="cc-card w-100 text-start d-flex justify-content-between align-items-center p-3"
-              style={{ cursor: 'pointer' }}
+              onClick={() => (act.onClick ? act.onClick() : onSelectTab?.(act.tab))}
+              className="cc-card p-3 w-100 text-start border-0 d-flex align-items-center justify-content-between gap-2"
             >
-              <div className="d-flex align-items-center gap-2.5 min-w-0">
-                <span
-                  className="d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
-                  style={{ width: 38, height: 38, background: item.bg, color: item.color }}
-                >
-                  <i className={`bi ${item.icon}`}></i>
-                </span>
-                <div className="lh-sm min-w-0">
-                  <div className="fw-bold small text-dark text-truncate">{item.title}</div>
-                  <small className="text-muted d-none d-sm-block" style={{ fontSize: '0.72rem' }}>
-                    {item.sub}
-                  </small>
+              <div className="min-w-0">
+                <div className="fw-bold small text-dark text-truncate">
+                  <i className={`bi ${act.icon} text-primary me-1.5`} />
+                  {act.label}
+                </div>
+                <div className="text-muted text-truncate mt-0.5" style={{ fontSize: '0.72rem' }}>
+                  {act.sub}
                 </div>
               </div>
-              <i className="bi bi-chevron-right text-muted ms-1"></i>
+              <i className="bi bi-chevron-right text-muted flex-shrink-0" />
             </button>
           </div>
         ))}

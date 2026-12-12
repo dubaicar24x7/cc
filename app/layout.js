@@ -4,11 +4,11 @@ import './scroll-motion.css';
 import './globals.css';
 import '@/components/common/MouseSpotlight.css';
 import Script from 'next/script';
+import { Toaster } from 'sonner';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ScrollMotionObserver from '@/components/shared/ScrollMotionObserver';
 import MouseSpotlight from '@/components/common/MouseSpotlight';
-
 export const metadata = {
   title: 'CareerCounselor — College Admissions, Exams & Cutoff Portal',
   description:
@@ -28,6 +28,7 @@ export default function RootLayout({ children }) {
             style={{ zIndex: 999 }}
           >
             {children}
+            <Toaster position="top-right" richColors closeButton />
           </MouseSpotlight>
         </main>
         <Footer />

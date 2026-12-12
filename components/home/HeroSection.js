@@ -1,7 +1,10 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import heroImage1 from '../../assets/hero-image1.avif';
+import heroImage2 from '../../assets/hero-image2.avif';
+import heroImage3 from '../../assets/hero-image3.avif';
 import './HeroSection.css';
 import RecruitersSlider from './RecruitersSlider';
 
@@ -16,8 +19,7 @@ const SLIDES = [
     ctaHref: '/counseling',
     secondaryLabel: 'EXPLORE COLLEGES',
     secondaryHref: '/colleges',
-    image:
-      'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1600&q=80',
+    image: heroImage1.src,
   },
   {
     id: 'slide-2',
@@ -29,8 +31,7 @@ const SLIDES = [
     ctaHref: '/predictor',
     secondaryLabel: 'COMPARE UNIVERSITIES',
     secondaryHref: '/compare',
-    image:
-      'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1600&q=80',
+    image: heroImage2.src,
   },
   {
     id: 'slide-3',
@@ -42,8 +43,7 @@ const SLIDES = [
     ctaHref: '/exams',
     secondaryLabel: 'FREE COUNSELING',
     secondaryHref: '/counseling',
-    image:
-      'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=80',
+    image: heroImage3.src,
   },
 ];
 
@@ -76,17 +76,27 @@ const PILLARS = [
 
 export default function HeroSection() {
   const carouselRef = useRef(null);
+  const [activeSlide, setActiveSlide] = useState(0);
 
   useEffect(() => {
     let instance = null;
     let cancelled = false;
+    const el = carouselRef.current;
+
+    const handleSlid = (event) => {
+      if (typeof event.to === 'number') {
+        setActiveSlide(event.to);
+      }
+    };
 
     async function initCarousel() {
       const bootstrap = await import('bootstrap');
-      if (cancelled || !carouselRef.current) return;
+      if (cancelled || !el) return;
 
-      instance = bootstrap.Carousel.getOrCreateInstance(carouselRef.current, {
-        interval: 2500,
+      el.addEventListener('slid.bs.carousel', handleSlid);
+
+      instance = bootstrap.Carousel.getOrCreateInstance(el, {
+        interval: 4500,
         ride: 'carousel',
         pause: false,
       });
@@ -97,6 +107,9 @@ export default function HeroSection() {
 
     return () => {
       cancelled = true;
+      if (el) {
+        el.removeEventListener('slid.bs.carousel', handleSlid);
+      }
       if (instance) {
         instance.dispose();
       }
@@ -108,9 +121,9 @@ export default function HeroSection() {
       <section
         ref={carouselRef}
         id="heroCarousel"
-        className="carousel slide carousel-fade"
+        className="carousel slide carousel-fade hero-slow-carousel"
         data-bs-ride="carousel"
-        data-bs-interval="2500"
+        data-bs-interval="4500"
       >
         <div className="carousel-indicators">
           {SLIDES.map((s, idx) => (
@@ -127,74 +140,74 @@ export default function HeroSection() {
         </div>
 
         <div className="carousel-inner">
-          {SLIDES.map((slide, index) => (
-            <div
-              key={slide.id}
-              className={`carousel-item ${index === 0 ? 'active' : ''}`}
-              data-bs-interval="2500"
-            >
+          {SLIDES.map((slide, index) => {
+            const isActive = activeSlide === index;
+
+            return (
               <div
-                className="hero-carousel-slide"
-                style={{
-                  backgroundImage: `linear-gradient(90deg, rgba(8, 23, 46, 0.9) 0%, rgba(8, 23, 46, 0.68) 58%, rgba(8, 23, 46, 0.36) 100%), url('${slide.image}')`,
-                }}
+                key={slide.id}
+                className={`carousel-item ${index === 0 ? 'active' : ''}`}
+                data-bs-interval="4500"
               >
-                <div className="container hero-slide-overlay">
-                  <div className="col-lg-7">
-                    <span
-                      className="badge mb-3 px-3 py-2 text-uppercase hero-anim-in"
-                      style={{
-                        backgroundColor: 'rgba(234, 179, 8, 0.18)',
-                        color: '#facc15',
-                        border: '1px solid rgba(250, 204, 21, 0.45)',
-                        borderRadius: '2px',
-                        letterSpacing: '0.8px',
-                      }}
-                    >
-                      {slide.badge}
-                    </span>
+                <div className="hero-carousel-slide">
+                  <div
+                    className={`hero-slide-bg ${isActive ? 'is-zooming' : ''}`}
+                    style={{ backgroundImage: `url('${slide.image}')` }}
+                  />
+                  <div className="hero-slide-scrim" />
 
-                    <h1
-                      className="display-5 fw-bold mb-3 hero-anim-in hero-anim-delay-1"
-                      style={{ lineHeight: 1.15 }}
-                    >
-                      {slide.title}
-                    </h1>
+                  <div className="container hero-slide-overlay">
+                    <div className="col-lg-7">
+                      <span
+                        key={`${slide.id}-badge-${isActive ? 'a' : 'i'}`}
+                        className={`badge mb-3 px-3 py-2 text-uppercase hero-badge ${
+                          isActive ? 'hero-anim-in' : ''
+                        }`}
+                      >
+                        {slide.badge}
+                      </span>
 
-                    <p
-                      className="fs-6 mb-4 text-light opacity-90 hero-anim-in hero-anim-delay-2"
-                      style={{ maxWidth: 560 }}
-                    >
-                      {slide.subtitle}
-                    </p>
+                      <h1
+                        key={`${slide.id}-title-${isActive ? 'a' : 'i'}`}
+                        className={`display-5 fw-bold mb-3 hero-title ${
+                          isActive ? 'hero-anim-in hero-anim-delay-1' : ''
+                        }`}
+                      >
+                        {slide.title}
+                      </h1>
 
-                    <div className="d-flex flex-wrap gap-3 hero-anim-in hero-anim-delay-3">
-                      <Link href={slide.ctaHref} className="hero-apply-btn">
-                        {slide.ctaLabel}
-                      </Link>
-                      <Link href={slide.secondaryHref} className="hero-secondary-link">
-                        {slide.secondaryLabel}
-                      </Link>
+                      <p
+                        key={`${slide.id}-sub-${isActive ? 'a' : 'i'}`}
+                        className={`fs-6 mb-4 text-light hero-subtitle ${
+                          isActive ? 'hero-anim-in hero-anim-delay-2' : ''
+                        }`}
+                      >
+                        {slide.subtitle}
+                      </p>
+
+                      <div
+                        key={`${slide.id}-cta-${isActive ? 'a' : 'i'}`}
+                        className={`d-flex flex-wrap gap-3 ${
+                          isActive ? 'hero-anim-in hero-anim-delay-3' : ''
+                        }`}
+                      >
+                        <Link href={slide.ctaHref} className="hero-apply-btn">
+                          {slide.ctaLabel}
+                        </Link>
+                        <Link href={slide.secondaryHref} className="hero-secondary-link">
+                          {slide.secondaryLabel}
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         <button
-          className="carousel-control-prev"
-          type="button"
-          data-bs-target="#heroCarousel"
-          data-bs-slide="prev"
-        >
-          <span className="carousel-control-prev-icon" aria-hidden="true"></span>
-          <span className="visually-hidden">Previous</span>
-        </button>
-
-        <button
-          className="carousel-control-next"
+          className="carousel-control-next hero-next-btn"
           type="button"
           data-bs-target="#heroCarousel"
           data-bs-slide="next"

@@ -12,20 +12,6 @@
   overflow: hidden;
 }
 
-/* Subtle Grid Texture */
-.ranked-colleges-section::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-  background-size: 38px 38px;
-  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 85%);
-  -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 85%);
-  pointer-events: none;
-}
-
 .ranked-section-bar {
   border-left: 4px solid #f97316;
   padding-left: 14px;
@@ -42,7 +28,6 @@
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   transition: all 0.22s ease;
 }
 
@@ -51,49 +36,6 @@
   color: #ffffff;
   border-color: transparent;
   transform: translateY(-2px) scale(1.05);
-  box-shadow: 0 10px 22px rgba(249, 115, 22, 0.38);
-}
-
-.ranked-filter-strip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 6px;
-}
-
-.ranked-filter-strip::-webkit-scrollbar {
-  display: none;
-}
-
-.ranked-stream-pill {
-  background: rgba(15, 23, 42, 0.78);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  color: #cbd5e1;
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 8px 16px;
-  border-radius: 999px;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: all 0.22s ease;
-}
-
-.ranked-stream-pill:hover {
-  border-color: rgba(251, 146, 60, 0.6);
-  color: #ffffff;
-  background: rgba(30, 41, 59, 0.9);
-  transform: translateY(-1px);
-}
-
-.ranked-stream-pill.active {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #f97316 100%);
-  color: #ffffff;
-  border-color: transparent;
-  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.35);
 }
 
 /* Draggable Viewport */
@@ -150,15 +92,12 @@
   border: 1px solid rgba(148, 163, 184, 0.18);
   border-radius: 18px;
   overflow: hidden;
-  box-shadow:
-    0 14px 34px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   animation: rankedCardReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   transform-style: preserve-3d;
   transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
-  transition: transform 0.18s ease-out, box-shadow 0.28s ease, border-color 0.28s ease;
+  transition: transform 0.18s ease-out, border-color 0.28s ease;
 }
 
 /* Cursor-Following Spotlight Layer */
@@ -183,9 +122,6 @@
 
 .ranked-college-card:hover {
   border-color: rgba(251, 146, 60, 0.55);
-  box-shadow:
-    0 24px 48px rgba(0, 0, 0, 0.68),
-    0 0 28px var(--card-glow, rgba(59, 130, 246, 0.25));
 }
 
 .ranked-media-box {
@@ -241,32 +177,6 @@
   font-weight: 800;
   padding: 4px 10px;
   border-radius: 7px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
-}
-
-.ranked-rating-strip {
-  background: linear-gradient(
-    135deg,
-    rgba(30, 41, 59, 0.75) 0%,
-    rgba(15, 23, 42, 0.9) 100%
-  );
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  border-radius: 10px;
-  padding: 8px 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.ranked-score-box {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: #ffffff;
-  font-size: 0.76rem;
-  font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
 }
 
 .ranked-metrics-grid {
@@ -290,17 +200,6 @@
   font-size: 0.86rem;
   font-weight: 700;
   color: #f8fafc;
-}
-
-.ranked-compare-check {
-  background-color: rgba(15, 23, 42, 0.9);
-  border-color: rgba(148, 163, 184, 0.35);
-  cursor: pointer;
-}
-
-.ranked-compare-check:checked {
-  background-color: #f97316;
-  border-color: #f97316;
 }
 
 .ranked-btn-brochure {
@@ -336,7 +235,6 @@
   padding: 8px 10px;
   text-decoration: none;
   text-align: center;
-  box-shadow: 0 8px 18px rgba(249, 115, 22, 0.32);
   transition: all 0.2s ease;
 }
 

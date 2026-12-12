@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -8,6 +8,7 @@ import { ref, get } from 'firebase/database';
 import { auth, db } from '@/services/firebase';
 import { logoutUser } from '@/services/authService';
 import { optimizeMediaUrl } from '@/services/cloudinaryUpload';
+import logo from '../../assets/logo.png';
 import './Navbar.css';
 
 const ADMIN_EMAILS = ['hridesh027@gmail.com', 'carreecaousel24x7@gmail.com'];
@@ -19,6 +20,28 @@ const NAV_LINKS = [
   { href: '/about', label: 'About Us' },
   { href: '/compare', label: 'Compare' },
   { href: '/counseling', label: 'Counseling' },
+  { href: '/contact', label: 'Contact Us' },
+];
+
+const GLOBAL_ITEMS = [
+  { title: 'Colleges & Courses', meta: 'All universities & streams', tag: 'Page', href: '/colleges' },
+  { title: 'Exams 2026', meta: 'Entrance exams & dates', tag: 'Page', href: '/exams' },
+  { title: 'Cutoff Predictor', meta: 'Check eligible colleges', tag: 'Tool', href: '/predictor' },
+  { title: 'Compare Colleges', meta: 'Side-by-side comparison', tag: 'Tool', href: '/compare' },
+  { title: 'Free Counseling', meta: 'Talk to an advisor', tag: 'Page', href: '/counseling' },
+  { title: 'Contact Us', meta: 'Send an enquiry or message', tag: 'Page', href: '/contact' },
+  { title: 'B.Tech Engineering', meta: 'CSE, ECE, Mechanical', tag: 'Stream', href: '/colleges?q=B.Tech' },
+  { title: 'MBA / PGDM', meta: 'Management institutes', tag: 'Stream', href: '/colleges?q=MBA' },
+  { title: 'MBBS / Medical', meta: 'Medical & health colleges', tag: 'Stream', href: '/colleges?q=MBBS' },
+  { title: 'BCA / MCA', meta: 'IT & software programs', tag: 'Stream', href: '/colleges?q=BCA' },
+  { title: 'JEE Main & Advanced', meta: 'Engineering entrance exam', tag: 'Exam', href: '/exams?q=JEE' },
+  { title: 'NEET UG', meta: 'Medical entrance exam', tag: 'Exam', href: '/exams?q=NEET' },
+  { title: 'CUET UG / PG', meta: 'Central university entrance', tag: 'Exam', href: '/exams?q=CUET' },
+  { title: 'CAT / MAT', meta: 'MBA entrance exams', tag: 'Exam', href: '/exams?q=CAT' },
+  { title: 'Delhi NCR', meta: 'Top colleges in Delhi NCR', tag: 'City', href: '/colleges?q=Delhi' },
+  { title: 'Noida', meta: 'Colleges & universities in Noida', tag: 'City', href: '/colleges?q=Noida' },
+  { title: 'Lucknow', meta: 'Colleges in Lucknow', tag: 'City', href: '/colleges?q=Lucknow' },
+  { title: 'Bengaluru', meta: 'Colleges in Bengaluru', tag: 'City', href: '/colleges?q=Bengaluru' },
 ];
 
 function NavbarInner() {
@@ -27,7 +50,10 @@ function NavbarInner() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [user, setUser] = useState(null);
+
   const menuRef = useRef(null);
+  const searchWrapRef = useRef(null);
+  const searchInputRef = useRef(null);
   const pathname = usePathname();
   const router = useRouter();
 
@@ -38,15 +64,25 @@ function NavbarInner() {
   }, [pathname]);
 
   useEffect(() => {
-    if (!profileOpen) return;
+    if (!searchOpen) return;
+    setMenuOpen(false);
+    const t = setTimeout(() => searchInputRef.current?.focus(), 20);
+    return () => clearTimeout(t);
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (!profileOpen && !searchOpen) return;
     const onDocClick = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
+      if (profileOpen && menuRef.current && !menuRef.current.contains(e.target)) {
         setProfileOpen(false);
+      }
+      if (searchOpen && searchWrapRef.current && !searchWrapRef.current.contains(e.target)) {
+        setSearchOpen(false);
       }
     };
     document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);
-  }, [profileOpen]);
+  }, [profileOpen, searchOpen]);
 
   useEffect(() => {
     if (!auth) return;
@@ -73,6 +109,14 @@ function NavbarInner() {
     });
   }, []);
 
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return GLOBAL_ITEMS.slice(0, 5);
+    return GLOBAL_ITEMS.filter((item) =>
+      [item.title, item.meta, item.tag].some((v) => v.toLowerCase().includes(q))
+    ).slice(0, 6);
+  }, [query]);
+
   if (pathname?.startsWith('/auth/dashboard')) return null;
 
   const dashHref =
@@ -82,8 +126,27 @@ function NavbarInner() {
 
   const closeAll = () => {
     setMenuOpen(false);
+    setSearchOpen(false);
     setProfileOpen(false);
   };
+
+  const goSearch = (term = query) => {
+    const q = term.trim();
+    closeAll();
+    router.push(q ? `/colleges?q=${encodeURIComponent(q)}` : '/colleges');
+  };
+
+  const searchBtn = (
+    <button
+      type="button"
+      onClick={() => setSearchOpen((v) => !v)}
+      className="uni-search-btn"
+      aria-label="Search"
+      aria-expanded={searchOpen}
+    >
+      <i className={`bi ${searchOpen ? 'bi-x-lg' : 'bi-search'}`}></i>
+    </button>
+  );
 
   return (
     <>
@@ -100,29 +163,33 @@ function NavbarInner() {
         </div>
       </div>
 
-      <header className="uni-main-nav">
+      <header className="uni-main-nav" ref={searchWrapRef}>
         <nav className="navbar navbar-expand-lg py-2">
           <div className="container">
-            <Link href="/" className="navbar-brand d-flex align-items-center gap-2 text-dark" onClick={closeAll}>
-              <span className="uni-crest"><i className="bi bi-mortarboard-fill"></i></span>
-              <div className="lh-1">
-                <div className="fw-bold fs-6 text-uppercase" style={{ color: '#0b2545' }}>CareerCounselor</div>
-                <small className="text-muted fw-semibold" style={{ fontSize: '0.65rem' }}>
-                  ADMISSIONS &amp; UNIVERSITY PORTAL
-                </small>
-              </div>
+            <Link href="/" className="navbar-brand uni-brand-logo" onClick={closeAll}>
+              <img
+                src={logo.src}
+                alt="CareerCounselor"
+                className="uni-logo-img"
+              />
             </Link>
 
-            <button
-              className="navbar-toggler border-0 shadow-none"
-              type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              aria-controls="uniNavCollapse"
-              aria-expanded={menuOpen}
-              aria-label="Toggle navigation"
-            >
-              <i className={`bi ${menuOpen ? 'bi-x-lg fs-5 text-dark' : 'navbar-toggler-icon'}`}></i>
-            </button>
+            <div className="d-flex align-items-center gap-1 d-lg-none">
+              {searchBtn}
+              <button
+                className="navbar-toggler border-0 shadow-none"
+                type="button"
+                onClick={() => {
+                  setSearchOpen(false);
+                  setMenuOpen((prev) => !prev);
+                }}
+                aria-controls="uniNavCollapse"
+                aria-expanded={menuOpen}
+                aria-label="Toggle navigation"
+              >
+                <i className={`bi ${menuOpen ? 'bi-x-lg fs-5 text-dark' : 'navbar-toggler-icon'}`}></i>
+              </button>
+            </div>
 
             <div className={`collapse navbar-collapse ${menuOpen ? 'show' : ''}`} id="uniNavCollapse">
               <ul className="navbar-nav ms-auto align-items-lg-center gap-lg-1 pt-2 pt-lg-0">
@@ -138,16 +205,7 @@ function NavbarInner() {
                   </li>
                 ))}
 
-                <li className="nav-item ms-lg-1">
-                  <button
-                    type="button"
-                    onClick={() => setSearchOpen((v) => !v)}
-                    className="btn btn-light border-0 text-dark"
-                    aria-label="Search"
-                  >
-                    <i className="bi bi-search fs-6"></i>
-                  </button>
-                </li>
+                <li className="nav-item ms-lg-1 d-none d-lg-block">{searchBtn}</li>
 
                 {user ? (
                   <li ref={menuRef} className="nav-item position-relative ms-lg-2 mt-2 mt-lg-0">
@@ -211,31 +269,55 @@ function NavbarInner() {
 
         {searchOpen && (
           <div className="uni-search-drawer">
-            <div className="container">
+            <div className="container position-relative">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  setSearchOpen(false);
-                  setMenuOpen(false);
-                  router.push(query.trim() ? `/colleges?q=${encodeURIComponent(query.trim())}` : '/colleges');
+                  goSearch();
                 }}
                 className="d-flex gap-2"
               >
                 <input
-                  type="text"
-                  className="form-control"
-                  placeholder="Search college, B.Tech, MBA, city..."
+                  ref={searchInputRef}
+                  type="search"
+                  className="form-control uni-search-input"
+                  placeholder="Search college, B.Tech, MBA, city, exam..."
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Escape' && setSearchOpen(false)}
                 />
-                <button
-                  type="submit"
-                  className="btn fw-bold px-4"
-                  style={{ backgroundColor: '#eab308', color: '#0b2545' }}
-                >
+                <button type="submit" className="btn fw-bold px-4 uni-search-go">
                   Search
                 </button>
               </form>
+
+              <div className="uni-search-pop small">
+                {matches.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => goSearch()}
+                    className="uni-search-row w-100 border-0 bg-transparent text-start"
+                  >
+                    <span>Search &ldquo;{query.trim()}&rdquo; in Colleges</span>
+                    <span className="badge bg-light text-dark border">Go</span>
+                  </button>
+                ) : (
+                  matches.map((item) => (
+                    <Link
+                      key={item.title}
+                      href={item.href}
+                      onClick={closeAll}
+                      className="uni-search-row"
+                    >
+                      <span className="text-truncate">
+                        <strong className="d-block text-truncate">{item.title}</strong>
+                        <span className="text-muted small text-truncate d-block">{item.meta}</span>
+                      </span>
+                      <span className="badge bg-light text-dark border flex-shrink-0">{item.tag}</span>
+                    </Link>
+                  ))
+                )}
+              </div>
             </div>
           </div>
         )}

@@ -1,5 +1,5 @@
 .uni-top-bar {
-  background-color: #0b2545;
+  background: linear-gradient(90deg, #0b2545 0%, #10325c 100%);
   color: #e2e8f0;
   font-size: 0.78rem;
   padding: 6px 0;
@@ -16,26 +16,36 @@
 }
 
 .uni-main-nav {
-  background-color: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 2px 12px rgba(11, 37, 69, 0.06);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+  box-shadow: 0 4px 18px rgba(11, 37, 69, 0.06);
   position: sticky;
   top: 0;
   z-index: 1030;
 }
 
-.uni-crest {
-  width: 42px;
-  height: 42px;
-  background-color: #0b2545;
-  color: #facc15;
+.uni-brand-logo {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
-  border: 2px solid #facc15;
-  flex-shrink: 0;
-  border-radius: 8px;
+  padding: 0;
+  margin-right: 12px;
+}
+
+.uni-logo-img {
+  height: 44px;
+  width: auto;
+  max-width: 240px;
+  object-fit: contain;
+  display: block;
+}
+
+@media (max-width: 575.98px) {
+  .uni-logo-img {
+    height: 36px;
+    max-width: 185px;
+  }
 }
 
 .uni-nav-link {
@@ -52,6 +62,23 @@
 .uni-nav-link.active {
   color: #0b2545 !important;
   border-bottom-color: #eab308;
+}
+
+.uni-search-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(203, 213, 225, 0.85);
+  background: rgba(248, 250, 252, 0.85);
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.uni-search-btn:hover {
+  background: #ffffff;
 }
 
 .uni-login-btn {
@@ -72,7 +99,7 @@
 }
 
 .uni-user-pill {
-  background-color: #f1f5f9;
+  background: rgba(241, 245, 249, 0.9);
   color: #0b2545;
   border: 1px solid #cbd5e1;
   font-weight: 600;
@@ -82,15 +109,21 @@
   white-space: nowrap;
 }
 
+.uni-user-menu,
+.uni-search-pop {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+}
+
 .uni-user-menu {
   position: absolute;
   right: 0;
   top: calc(100% + 8px);
   min-width: 185px;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
   border-radius: 10px;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
   padding: 8px;
   z-index: 1050;
   display: flex;
@@ -105,7 +138,56 @@
 }
 
 .uni-search-drawer {
-  background-color: #f8fafc;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: rgba(248, 250, 252, 0.92);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
   border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
   padding: 10px 0;
+  z-index: 1060;
+}
+
+.uni-search-input {
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 10px;
+}
+
+.uni-search-go {
+  background-color: #eab308;
+  color: #0b2545;
+  border-radius: 10px;
+}
+
+.uni-search-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 12px;
+  right: 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  z-index: 1070;
+}
+
+.uni-search-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  color: #0f172a;
+  text-decoration: none;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.uni-search-row:last-child {
+  border-bottom: 0;
+}
+
+.uni-search-row:hover {
+  background: rgba(241, 245, 249, 0.85);
 }

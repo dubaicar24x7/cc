@@ -18,7 +18,7 @@ export default function ComparePage() {
   }, []);
 
   return (
-    <div className="py-3">
+    <div className="">
       <CollegeCompare colleges={colleges} />
       <LeadHelpdesk />
     </div>

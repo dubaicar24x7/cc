@@ -19,7 +19,6 @@ const CARD_GRADS = [
 
 export default function TopRankingCourse() {
   const [colleges, setColleges] = useState([]);
-  const [activeStream, setActiveStream] = useState('All');
   const [selectedBrochureCollege, setSelectedBrochureCollege] = useState(null);
   const trackRef = useRef(null);
 
@@ -31,17 +30,7 @@ export default function TopRankingCourse() {
     return subscribeColleges(setColleges);
   }, []);
 
-  const streams = useMemo(() => {
-    const unique = [
-      ...new Set(colleges.map((c) => (c.stream || '').trim()).filter(Boolean)),
-    ];
-    return ['All', ...unique];
-  }, [colleges]);
-
-  const filtered = useMemo(() => {
-    if (activeStream === 'All') return colleges;
-    return colleges.filter((c) => (c.stream || '').trim() === activeStream);
-  }, [colleges, activeStream]);
+  const items = useMemo(() => colleges, [colleges]);
 
   function slideTrack(dir) {
     trackRef.current?.scrollBy({
@@ -53,7 +42,7 @@ export default function TopRankingCourse() {
   return (
     <section className="ranked-colleges-section" data-anim="fade-up">
       <div className="container-fluid position-relative" style={{ zIndex: 1 }}>
-        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
           <div className="ranked-section-bar">
             <h2 className="fw-bold mb-1 text-white">Colleges Published by Admin</h2>
             <p className="small mb-0" style={{ color: '#94a3b8' }}>
@@ -88,20 +77,7 @@ export default function TopRankingCourse() {
           </div>
         </div>
 
-        <div className="ranked-filter-strip mb-4">
-          {streams.map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setActiveStream(st)}
-              className={`ranked-stream-pill ${activeStream === st ? 'active' : ''}`}
-            >
-              {st === 'All' ? 'All Colleges' : st}
-            </button>
-          ))}
-        </div>
-
-        {filtered.length === 0 ? (
+        {items.length === 0 ? (
           <div
             className="p-4 rounded-3 text-center small"
             style={{
@@ -113,7 +89,7 @@ export default function TopRankingCourse() {
           </div>
         ) : (
           <div ref={trackRef} className="ranked-carousel-viewport">
-            {filtered.map((col, idx) => {
+            {items.map((col, idx) => {
               const slug = col.slug || col.id;
               const imgSrc = optimizeMediaUrl(col.image || DEFAULT_IMG, 800);
               const badgeText = col.nirfBadge || col.stream || 'General';

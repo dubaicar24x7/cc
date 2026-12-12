@@ -17,7 +17,7 @@ export default function PredictorPage() {
   }, []);
 
   return (
-    <div className="py-3">
+    <div>
       <CutoffMatcher colleges={colleges} />
     </div>
   );

@@ -276,8 +276,8 @@ export default function EntranceExamsGrid({
   };
 
   return (
-    <section id="entrance-exams" className="exams-glass-section" data-anim="fade-up">
-      <div className="container">
+    <section id="entrance-exams" className="exams-glass-section mb-5" data-anim="fade-up">
+      <div className="container  mb-3">
         {showHeader && (
           <div
             className="d-flex flex-wrap justify-content-between align-items-end gap-3 pb-3 mb-4"

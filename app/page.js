@@ -7,7 +7,7 @@ import HeroSection from '@/components/home/HeroSection';
 import CutoffMatcher from '@/components/home/CutoffMatcher';
 // import ServicesGrid from '@/components/home/ServicesGrid';
 import TopRankingCourse from '@/components/colleges/TopRankingCourse';
-import CollegeCompare from '@/components/home/CollegeCompare';
+// import CollegeCompare from '@/components/home/CollegeCompare';
 import Testimonials from '@/components/home/Testimonials';
 import LeadHelpdesk from '@/components/home/CounselingSection';
 import EntranceExamsGrid from '@/components/exams/EntranceExamsGrid';
@@ -39,7 +39,7 @@ export default function HomePage() {
       <CutoffMatcher colleges={colleges} />
       {/* <ServicesGrid /> */}
       <TopRankingCourse colleges={colleges} />
-      <CollegeCompare colleges={colleges} />
+      {/* <CollegeCompare colleges={colleges} /> */}
       <Testimonials />
       <EntranceExamsGrid limit={3} showSyllabus={false} viewAllHref="/exams" />
       <LeadHelpdesk />

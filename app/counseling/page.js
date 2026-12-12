@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function CounselingPage() {
   return (
-    <main className="py-3">
+    <main>
       <CounselingSection />
     </main>
   );

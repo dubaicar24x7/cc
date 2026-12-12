@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ref, push, update, remove } from 'firebase/database';
+import { toast } from 'sonner';
 import { db } from '@/services/firebase';
 
-const EMPTY_EXAM_FORM = {
+const EMPTY_FORM = {
   title: '',
   fullName: '',
   stream: 'Engineering',
@@ -20,11 +21,11 @@ const EMPTY_EXAM_FORM = {
 };
 
 const TOP_FIELDS = [
-  { key: 'title', col: 'col-md-3', type: 'text', placeholder: 'Exam Title (e.g. JEE Main 2027) *', required: true },
-  { key: 'fullName', col: 'col-md-3', type: 'text', placeholder: 'Full Name' },
-  { key: 'stream', col: 'col-6 col-md-2', type: 'text', placeholder: 'Stream' },
-  { key: 'status', col: 'col-6 col-md-2', type: 'text', placeholder: 'Status' },
-  { key: 'mode', col: 'col-md-2', type: 'text', placeholder: 'Mode (e.g. CBT)' },
+  { key: 'title', icon: 'bi-journal-check', col: 'col-md-3', placeholder: 'Exam Title (e.g. JEE Main) *', required: true },
+  { key: 'fullName', icon: 'bi-card-heading', col: 'col-md-3', placeholder: 'Full Name' },
+  { key: 'stream', icon: 'bi-mortarboard-fill', col: 'col-6 col-md-2', placeholder: 'Stream' },
+  { key: 'status', icon: 'bi-activity', col: 'col-6 col-md-2', placeholder: 'Status' },
+  { key: 'mode', icon: 'bi-laptop', col: 'col-md-2', placeholder: 'Mode (e.g. CBT)' },
 ];
 
 const DATE_FIELDS = [
@@ -33,16 +34,21 @@ const DATE_FIELDS = [
   { key: 'resultDate', label: 'Result Date' },
 ];
 
-function toIsoDateInput(raw) {
+const EXTRA_FIELDS = [
+  { key: 'acceptingColleges', icon: 'bi-bank2', col: 'col-md-6', placeholder: 'Accepting Colleges / Institutes' },
+  { key: 'syllabus', icon: 'bi-list-check', col: 'col-md-6', placeholder: 'Syllabus points (comma separated)' },
+  { key: 'description', icon: 'bi-card-text', col: 'col-12', placeholder: 'Short exam overview description' },
+];
+
+function toIsoDate(raw) {
   if (!raw) return '';
   const str = String(raw).trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
   const parsed = new Date(str);
-  if (Number.isNaN(parsed.getTime())) return '';
-  return parsed.toISOString().slice(0, 10);
+  return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
 }
 
-function slugifyExam(title) {
+function slugify(title) {
   return String(title || '')
     .toLowerCase()
     .trim()
@@ -50,30 +56,30 @@ function slugifyExam(title) {
     .replace(/^-+|-+$/g, '');
 }
 
-export default function ExamsSection({ exams = [], onNotify }) {
-  const [viewMode, setViewMode] = useState('form'); // 'form' | 'list'
-  const [form, setForm] = useState(EMPTY_EXAM_FORM);
+export default function ExamsSection({ exams = [] }) {
+  const [viewMode, setViewMode] = useState('form');
+  const [form, setForm] = useState(EMPTY_FORM);
   const [editId, setEditId] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const setField = (key) => (e) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
-  function resetForm() {
+  const resetForm = () => {
     setEditId(null);
-    setForm(EMPTY_EXAM_FORM);
-  }
+    setForm(EMPTY_FORM);
+  };
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!db) return;
+    if (!db || saving) return;
 
     setSaving(true);
     try {
-      const cleanTitle = form.title.trim();
+      const title = form.title.trim();
       const payload = {
-        title: cleanTitle,
-        slug: slugifyExam(cleanTitle),
+        title,
+        slug: slugify(title),
         fullName: form.fullName.trim(),
         stream: form.stream.trim() || 'Engineering',
         status: form.status.trim() || 'Registration Open',
@@ -89,17 +95,14 @@ export default function ExamsSection({ exams = [], onNotify }) {
 
       if (editId) {
         await update(ref(db, `exams/${editId}`), payload);
-        onNotify?.('Entrance exam updated in database.');
+        toast.success('Entrance exam updated.');
       } else {
-        await push(ref(db, 'exams'), {
-          ...payload,
-          createdAt: Date.now(),
-        });
-        onNotify?.('Entrance exam published.');
+        await push(ref(db, 'exams'), { ...payload, createdAt: Date.now() });
+        toast.success('Entrance exam published.');
       }
       resetForm();
     } catch (err) {
-      onNotify?.(err.message || 'Could not save exam');
+      toast.error(err.message || 'Could not save exam');
     } finally {
       setSaving(false);
     }
@@ -108,18 +111,16 @@ export default function ExamsSection({ exams = [], onNotify }) {
   function startEdit(exam) {
     setEditId(exam.id);
     setForm({
-      title: exam.title || exam.name || '',
+      title: exam.title || '',
       fullName: exam.fullName || '',
       stream: exam.stream || 'Engineering',
       status: exam.status || 'Registration Open',
       mode: exam.mode || 'CBT',
-      examDate: toIsoDateInput(exam.examDate),
-      applicationDeadline: toIsoDateInput(exam.applicationDeadline),
-      resultDate: toIsoDateInput(exam.resultDate),
+      examDate: toIsoDate(exam.examDate),
+      applicationDeadline: toIsoDate(exam.applicationDeadline),
+      resultDate: toIsoDate(exam.resultDate),
       acceptingColleges: exam.acceptingColleges || '',
-      syllabus: Array.isArray(exam.syllabus)
-        ? exam.syllabus.join(', ')
-        : exam.syllabus || '',
+      syllabus: Array.isArray(exam.syllabus) ? exam.syllabus.join(', ') : exam.syllabus || '',
       description: exam.description || '',
     });
     setViewMode('form');
@@ -129,189 +130,181 @@ export default function ExamsSection({ exams = [], onNotify }) {
     if (!db) return;
     try {
       await remove(ref(db, `exams/${id}`));
-      if (editId === id) {
-        resetForm();
-      }
-      onNotify?.('Entrance exam deleted.');
+      if (editId === id) resetForm();
+      toast.success('Entrance exam deleted.');
     } catch (err) {
-      onNotify?.(err.message || 'Could not delete exam');
+      toast.error(err.message || 'Could not delete exam');
     }
   }
 
-  return (
-    <div className="cc-card p-3 p-md-4">
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h2 className="h6 fw-bold mb-0">
-          {viewMode === 'list'
-            ? `Published Exams (${exams.length})`
-            : editId
-              ? 'Update Entrance Exam'
-              : 'Publish Entrance Exam'}
-        </h2>
+  const renderInputBox = (field, isDate = false) => (
+    <div className="d-flex align-items-center bg-white cc-px-sm cc-field-box">
+      {!isDate && <i className={`bi ${field.icon} me-2 flex-shrink-0 cc-field-icon`} />}
+      <input
+        type={isDate ? 'date' : field.type || 'text'}
+        className="form-control border-0 bg-transparent p-0 shadow-none text-reset"
+        placeholder={field.placeholder}
+        value={form[field.key]}
+        onChange={setField(field.key)}
+        required={Boolean(field.required)}
+      />
+    </div>
+  );
 
-        <div className="d-flex align-items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setViewMode('form')}
-            className={`btn btn-sm rounded-pill px-3 fw-semibold ${
-              viewMode === 'form' ? 'btn-primary' : 'btn-light border text-dark'
-            }`}
-          >
-            <i className="bi bi-plus-circle me-1"></i>
-            Add
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('list')}
-            className={`btn btn-sm rounded-pill px-3 fw-semibold ${
-              viewMode === 'list' ? 'btn-primary' : 'btn-light border text-dark'
-            }`}
-          >
-            <i className="bi bi-list-ul me-1"></i>
-            View ({exams.length})
-          </button>
+  return (
+    <div className="cc-card overflow-hidden p-0">
+      <div className="px-3 px-md-4 pt-3 pb-4 d-flex justify-content-between align-items-center gap-2 cc-sec-hero">
+        <div className="d-flex align-items-center gap-2">
+          <span className="cc-brand-icon cc-sec-icon">
+            <i className={`bi ${viewMode === 'list' ? 'bi-list-ul' : 'bi-journal-check'}`} />
+          </span>
+          <div>
+            <h2 className="h6 fw-bold mb-0 text-dark">
+              {viewMode === 'list'
+                ? `Published Exams (${exams.length})`
+                : editId
+                  ? 'Update Entrance Exam'
+                  : 'Publish Entrance Exam'}
+            </h2>
+            <small className="text-secondary">
+              {viewMode === 'list' ? 'Manage entrance exams' : 'Add dates, stream & syllabus'}
+            </small>
+          </div>
         </div>
       </div>
 
-      {viewMode === 'form' ? (
-        <form onSubmit={handleSubmit} className="row g-2 align-items-end">
-          {TOP_FIELDS.map((field) => (
-            <div key={field.key} className={field.col}>
-              <input
-                type={field.type}
-                className="form-control"
-                placeholder={field.placeholder}
-                value={form[field.key]}
-                onChange={setField(field.key)}
-                required={field.required}
-              />
-            </div>
-          ))}
-
-          {DATE_FIELDS.map((dt) => (
-            <div key={dt.key} className="col-sm-4">
-              <label className="form-label small text-muted mb-1">{dt.label}</label>
-              <input
-                type="date"
-                className="form-control"
-                value={form[dt.key]}
-                onChange={setField(dt.key)}
-              />
-            </div>
-          ))}
-
-          <div className="col-md-6">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Accepting Colleges / Institutes"
-              value={form.acceptingColleges}
-              onChange={setField('acceptingColleges')}
-            />
-          </div>
-          <div className="col-md-6">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Syllabus points (comma separated)"
-              value={form.syllabus}
-              onChange={setField('syllabus')}
-            />
-          </div>
-
-          <div className="col-md-8">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Short exam overview description"
-              value={form.description}
-              onChange={setField('description')}
-            />
-          </div>
-
-          <div className="col-md-4 d-flex justify-content-md-end align-items-center gap-2">
-            {editId && (
-              <button
-                type="button"
-                onClick={resetForm}
-                disabled={saving}
-                className="btn btn-link btn-sm text-secondary text-decoration-none px-2"
-              >
-                Cancel
-              </button>
-            )}
+      <div className="px-3 px-md-4">
+        <div className="d-grid p-1 mx-auto shadow-sm cc-sec-tabs">
+          {[
+            { mode: 'form', icon: 'bi-plus-circle-fill', label: 'Add' },
+            { mode: 'list', icon: 'bi-list-ul', label: `View (${exams.length})` },
+          ].map((tab) => (
             <button
-              type="submit"
-              disabled={saving}
-              className="btn btn-primary px-4 fw-semibold"
+              key={tab.mode}
+              type="button"
+              onClick={() => setViewMode(tab.mode)}
+              className={`btn btn-sm rounded-pill py-1 px-3 fw-semibold d-flex align-items-center justify-content-center gap-1 border-0 cc-sec-tab-btn ${
+                viewMode === tab.mode ? 'active' : ''
+              }`}
             >
-              {saving ? 'Saving...' : editId ? 'Update Exam' : '+ Add Exam'}
+              <i className={`bi ${tab.icon}`} />
+              <span>{tab.label}</span>
             </button>
-          </div>
-        </form>
-      ) : (
-        <div className="table-responsive">
-          <table className="table table-hover align-middle mb-0 small">
-            <thead className="table-light">
-              <tr>
-                <th>Exam</th>
-                <th className="d-none d-sm-table-cell">Stream</th>
-                <th className="d-none d-md-table-cell">Exam Date</th>
-                <th>Status</th>
-                <th className="text-end">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {exams.length === 0 ? (
+          ))}
+        </div>
+      </div>
+
+      <div className="p-3 p-md-4 pt-3">
+        {viewMode === 'form' ? (
+          <form onSubmit={handleSubmit} className="row g-2 align-items-end">
+            {TOP_FIELDS.map((field) => (
+              <div key={field.key} className={field.col}>
+                {renderInputBox(field)}
+              </div>
+            ))}
+
+            {DATE_FIELDS.map((dt) => (
+              <div key={dt.key} className="col-sm-4">
+                <label className="form-label small fw-medium mb-1 text-secondary">
+                  {dt.label}
+                </label>
+                {renderInputBox(dt, true)}
+              </div>
+            ))}
+
+            {EXTRA_FIELDS.map((field) => (
+              <div key={field.key} className={field.col}>
+                {renderInputBox(field)}
+              </div>
+            ))}
+
+            <div className="col-12 mt-2 d-flex justify-content-md-end align-items-center gap-2">
+              {editId && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  disabled={saving}
+                  className="btn btn-sm bg-white border rounded-pill px-3 fw-semibold text-secondary"
+                >
+                  Cancel
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={saving}
+                className={`btn text-white px-4 fw-semibold rounded-pill d-inline-flex align-items-center justify-content-center gap-2 border-0 shadow-sm w-100 w-md-auto cc-cta-btn ${
+                  editId ? 'is-edit' : ''
+                }`}
+              >
+                <i className="bi bi-send-fill" />
+                <span>{saving ? 'Saving...' : editId ? 'Update Exam' : 'Publish Exam'}</span>
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="table-responsive bg-white cc-table-wrap">
+            <table className="table table-hover align-middle mb-0 small">
+              <thead className="cc-table-head">
                 <tr>
-                  <td colSpan={5} className="text-center py-4 text-muted">
-                    No exams added yet.
-                  </td>
+                  <th>Exam</th>
+                  <th className="d-none d-sm-table-cell">Stream</th>
+                  <th className="d-none d-md-table-cell">Exam Date</th>
+                  <th>Status</th>
+                  <th className="text-end">Actions</th>
                 </tr>
-              ) : (
-                exams.map((exam) => (
-                  <tr key={exam.id}>
-                    <td>
-                      <Link
-                        href={`/exams/${exam.slug || exam.id}`}
-                        className="fw-semibold text-decoration-none d-block"
-                      >
-                        {exam.title || exam.name}
-                      </Link>
-                      <span className="text-muted d-md-none" style={{ fontSize: '0.72rem' }}>
-                        {exam.examDate || '—'}
-                      </span>
-                    </td>
-                    <td className="d-none d-sm-table-cell">{exam.stream || '—'}</td>
-                    <td className="d-none d-md-table-cell">{exam.examDate || '—'}</td>
-                    <td>
-                      <span className="badge text-bg-light border text-dark">
-                        {exam.status || '—'}
-                      </span>
-                    </td>
-                    <td className="text-end text-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => startEdit(exam)}
-                        className="btn btn-sm btn-outline-primary me-1"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(exam.id)}
-                        className="btn btn-sm btn-outline-danger"
-                      >
-                        Delete
-                      </button>
+              </thead>
+              <tbody>
+                {exams.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="text-center py-4 text-muted">
+                      No exams added yet.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
+                ) : (
+                  exams.map((exam) => (
+                    <tr key={exam.id}>
+                      <td>
+                        <Link
+                          href={`/exams/${exam.slug || exam.id}`}
+                          className="fw-semibold text-decoration-none d-block cc-link-indigo"
+                        >
+                          {exam.title}
+                        </Link>
+                        <span className="text-muted d-md-none small">
+                          {exam.examDate || '—'}
+                        </span>
+                      </td>
+                      <td className="d-none d-sm-table-cell">{exam.stream || '—'}</td>
+                      <td className="d-none d-md-table-cell">{exam.examDate || '—'}</td>
+                      <td>
+                        <span className="badge rounded-pill px-2 py-1 fw-semibold cc-badge-indigo">
+                          {exam.status || '—'}
+                        </span>
+                      </td>
+                      <td className="text-end text-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(exam)}
+                          className="btn btn-sm btn-outline-primary rounded-pill px-2 me-1"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(exam.id)}
+                          className="btn btn-sm btn-outline-danger rounded-pill px-2"
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

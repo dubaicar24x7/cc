@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { onAuthStateChanged } from 'firebase/auth';
 import { ref, get, onValue } from 'firebase/database';
+import { toast } from 'sonner';
 import { auth, db } from '@/services/firebase';
 import { logoutUser } from '@/services/authService';
 import { optimizeMediaUrl } from '@/services/cloudinaryUpload';
@@ -54,28 +55,33 @@ export default function AdminDashboardPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [search, setSearch] = useState('');
-  const [msg, setMsg] = useState('');
 
   const [colleges, setColleges] = useState(getCachedColleges);
   const [exams, setExams] = useState(getCachedExams);
   const [leads, setLeads] = useState(getCachedLeads);
   const [users, setUsers] = useState([]);
 
-  useEffect(() => {
-    if (!msg) return;
-    const timer = setTimeout(() => setMsg(''), 3200);
-    return () => clearTimeout(timer);
-  }, [msg]);
+  const notify = (message) => {
+    if (message) toast(message);
+  };
 
   useEffect(() => {
-    if (!auth) return router.replace('/auth/login');
+    if (!auth) {
+      router.replace('/auth/login');
+      return;
+    }
+
     let unsubC = () => {};
     let unsubE = () => {};
     let unsubL = () => {};
     let unsubU = () => {};
 
     const unsubAuth = onAuthStateChanged(auth, async (u) => {
-      if (!u) return router.replace('/auth/login');
+      if (!u) {
+        router.replace('/auth/login');
+        return;
+      }
+
       const isWhitelisted = ADMIN_EMAILS.includes((u.email || '').toLowerCase());
       let role = isWhitelisted ? 'admin' : 'user';
       let name = u.displayName || 'Admin';
@@ -93,7 +99,10 @@ export default function AdminDashboardPage() {
         } catch {}
       }
 
-      if (role !== 'admin') return router.replace('/auth/dashboard/userdashboard');
+      if (role !== 'admin') {
+        router.replace('/auth/dashboard/userdashboard');
+        return;
+      }
 
       setAdmin({
         uid: u.uid,
@@ -189,13 +198,11 @@ export default function AdminDashboardPage() {
           <div className="cc-brand d-flex align-items-center justify-content-between gap-2">
             <div className="d-flex align-items-center gap-2 min-w-0">
               <span className="cc-brand-icon flex-shrink-0">
-                <i className="bi bi-mortarboard-fill"></i>
+                <i className="bi bi-mortarboard-fill" />
               </span>
               <div className="lh-1 cc-brand-text text-truncate">
                 <div className="fw-bold text-dark small text-truncate">CareerCounselor</div>
-                <small className="fw-semibold" style={{ fontSize: '0.68rem', color: '#2563eb' }}>
-                  Admin Portal
-                </small>
+                <small className="fw-semibold text-primary">Admin Portal</small>
               </div>
             </div>
 
@@ -206,20 +213,16 @@ export default function AdminDashboardPage() {
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
-              <i
-                className={`bi ${collapsed ? 'bi-chevron-right' : 'bi-chevron-left'}`}
-                style={{ fontSize: '0.75rem' }}
-              ></i>
+              <i className={`bi ${collapsed ? 'bi-chevron-right' : 'bi-chevron-left'} small`} />
             </button>
 
             <button
               type="button"
               className="btn btn-sm btn-light border d-lg-none rounded-circle p-1"
-              style={{ width: 30, height: 30 }}
               onClick={() => setMenuOpen(false)}
               aria-label="Close menu"
             >
-              <i className="bi bi-x-lg"></i>
+              <i className="bi bi-x-lg" />
             </button>
           </div>
 
@@ -235,7 +238,7 @@ export default function AdminDashboardPage() {
                   setMenuOpen(false);
                 }}
               >
-                <i className={`bi ${m.icon}`}></i>
+                <i className={`bi ${m.icon}`} />
                 <span>{m.label}</span>
               </button>
             ))}
@@ -248,7 +251,7 @@ export default function AdminDashboardPage() {
           </div>
           <div className="d-grid gap-2">
             <Link href="/" className="btn btn-sm cc-side-action" title="Main Site">
-              <i className="bi bi-box-arrow-up-right"></i>
+              <i className="bi bi-box-arrow-up-right" />
               <span className="cc-btn-label ms-1">Main Site</span>
             </Link>
             <button
@@ -260,7 +263,7 @@ export default function AdminDashboardPage() {
               className="btn btn-sm cc-side-logout"
               title="Logout"
             >
-              <i className="bi bi-box-arrow-right"></i>
+              <i className="bi bi-box-arrow-right" />
               <span className="cc-btn-label ms-1">Logout</span>
             </button>
           </div>
@@ -269,14 +272,14 @@ export default function AdminDashboardPage() {
 
       <div className="cc-main">
         <header className="cc-topbar d-flex flex-wrap align-items-center justify-content-between gap-3">
-          <div className="d-flex align-items-center gap-2.5 min-w-0">
+          <div className="d-flex align-items-center gap-2 min-w-0">
             <button
               type="button"
               className="btn btn-light border d-lg-none rounded-3 flex-shrink-0"
               onClick={() => setMenuOpen(true)}
               aria-label="Open menu"
             >
-              <i className="bi bi-list fs-5"></i>
+              <i className="bi bi-list fs-5" />
             </button>
 
             <h1 className="h5 fw-bold mb-0 text-truncate">
@@ -290,7 +293,7 @@ export default function AdminDashboardPage() {
             <button
               type="button"
               onClick={() => setTab('profile')}
-              className="cc-profile-chip flex-shrink-0 border-0 bg-transparent text-start"
+              className="cc-profile-chip flex-shrink-0 border-0 text-start"
               title="Open Admin Profile"
             >
               {admin?.photoURL ? (
@@ -302,45 +305,15 @@ export default function AdminDashboardPage() {
                   className="rounded-circle object-fit-cover flex-shrink-0 border border-white"
                 />
               ) : (
-                <span className="cc-avatar" style={{ width: 32, height: 32, fontSize: '0.75rem' }}>
-                  {initials}
-                </span>
+                <span className="cc-avatar">{initials}</span>
               )}
               <div className="lh-1 d-none d-md-block pe-1">
                 <div className="fw-semibold small text-dark">{admin?.name}</div>
-                <small className="text-muted" style={{ fontSize: '0.68rem' }}>
-                  Admin
-                </small>
+                <small className="text-muted">Admin</small>
               </div>
             </button>
           </div>
         </header>
-
-        {msg && (
-          <div
-            className="toast-container position-fixed top-0 end-0 p-3"
-            style={{ zIndex: 1090 }}
-          >
-            <div
-              className="toast show align-items-center text-bg-success border-0 shadow-lg rounded-3"
-              role="status"
-              aria-live="polite"
-            >
-              <div className="d-flex">
-                <div className="toast-body small fw-semibold d-flex align-items-center gap-2">
-                  <i className="bi bi-check-circle-fill"></i>
-                  <span>{msg}</span>
-                </div>
-                <button
-                  type="button"
-                  className="btn-close btn-close-white me-2 m-auto"
-                  aria-label="Close"
-                  onClick={() => setMsg('')}
-                />
-              </div>
-            </div>
-          </div>
-        )}
 
         <main className="cc-body d-flex flex-column gap-3">
           {tab === 'overview' && (
@@ -354,20 +327,16 @@ export default function AdminDashboardPage() {
             />
           )}
 
-          {tab === 'colleges' && (
-            <CollegesSection colleges={filteredColleges} onNotify={setMsg} />
-          )}
+          {tab === 'colleges' && <CollegesSection colleges={filteredColleges} />}
 
-          {tab === 'exams' && (
-            <ExamsSection exams={filteredExams} onNotify={setMsg} />
-          )}
+          {tab === 'exams' && <ExamsSection exams={filteredExams} />}
 
           {tab === 'counseling' && (
-            <AdminCounselingLeadsSection leads={filteredLeads} onNotify={setMsg} />
+            <AdminCounselingLeadsSection leads={filteredLeads} onNotify={notify} />
           )}
 
           {tab === 'leads' && (
-            <ContactLeadsSection leads={filteredLeads} onNotify={setMsg} />
+            <ContactLeadsSection leads={filteredLeads} onNotify={notify} />
           )}
 
           {tab === 'chats' && (
@@ -379,16 +348,14 @@ export default function AdminDashboardPage() {
           {tab === 'courses' && <CoursesSection colleges={filteredColleges} />}
 
           {tab === 'followups' && (
-            <FollowupsSection leads={filteredLeads} onNotify={setMsg} />
+            <FollowupsSection leads={filteredLeads} onNotify={notify} />
           )}
 
           {tab === 'profile' && (
             <AdminProfileSection
               admin={admin}
-              onUpdateAdmin={(updated) =>
-                setAdmin((prev) => ({ ...prev, ...updated }))
-              }
-              onNotify={setMsg}
+              onUpdateAdmin={(updated) => setAdmin((prev) => ({ ...prev, ...updated }))}
+              onNotify={notify}
             />
           )}
         </main>
@@ -402,7 +369,7 @@ export default function AdminDashboardPage() {
             className={`cc-dock-btn ${tab === item.id ? 'active' : ''}`}
             onClick={() => setTab(item.id)}
           >
-            <i className={`bi ${item.icon} fs-6`}></i>
+            <i className={`bi ${item.icon} fs-6`} />
             <span>{item.short}</span>
           </button>
         ))}
