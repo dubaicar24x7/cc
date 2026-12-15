@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { getAdmissionSummary } from '@/services/admissionSteps';
 import { optimizeMediaUrl } from '@/services/cloudinaryUpload';
 
 const RIGHT_TOOLS = [
@@ -181,8 +182,8 @@ export default function StudentOverviewSection({
 }) {
   const [tableFilter, setTableFilter] = useState('ALL');
 
-  const completedStepsCount = useMemo(
-    () => progressSteps.filter((s) => s.status === 'done').length,
+  const { steps, doneCount, total, isFinalized } = useMemo(
+    () => getAdmissionSummary(progressSteps),
     [progressSteps]
   );
 
@@ -196,6 +197,7 @@ export default function StudentOverviewSection({
   }, [applications, tableFilter]);
 
   const firstName = profile?.name?.trim()?.split(/\s+/)[0] || 'Student';
+  const statusLabel = isFinalized ? 'Admission Finalized' : latestStatus;
 
   const kpis = [
     {
@@ -260,10 +262,10 @@ export default function StudentOverviewSection({
       cls: 'ud-kpi-rose',
       icon: 'bi-shield-check',
       iconColor: 'text-danger',
-      badge: 'Status',
-      badgeColor: 'text-danger',
+      badge: isFinalized ? 'Finalized' : 'Status',
+      badgeColor: isFinalized ? 'text-success' : 'text-danger',
       title: 'Admission Status',
-      value: latestStatus,
+      value: statusLabel,
       footer: (
         <button
           type="button"
@@ -342,8 +344,8 @@ export default function StudentOverviewSection({
                 <RealMetricsBarChart
                   docsPercent={docsPercent}
                   applicationsCount={applicationsCount}
-                  completedSteps={completedStepsCount}
-                  totalSteps={progressSteps.length || 4}
+                  completedSteps={doneCount}
+                  totalSteps={total}
                   collegesCount={collegesCount}
                 />
               </div>
@@ -573,19 +575,19 @@ export default function StudentOverviewSection({
               <span className="badge rounded-pill bg-primary text-white px-3 py-1.5 fs-6 fw-semibold shadow-sm">
                 Your Admission Progress
               </span>
-              <span className="badge rounded-pill bg-light text-dark fw-bold">
-                {completedStepsCount}/{progressSteps.length || 4}
+              <span className={`badge rounded-pill ${isFinalized ? 'bg-success text-white' : 'bg-light text-dark'} fw-bold`}>
+                {doneCount}/{total}
               </span>
             </div>
 
             <div className="d-flex flex-column gap-3">
-              {progressSteps.map((step, idx) => {
-                const isLast = idx === progressSteps.length - 1;
+              {steps.map((step, idx) => {
+                const isLast = idx === steps.length - 1;
                 const isDone = step.status === 'done';
                 const isActive = step.status === 'active';
 
                 return (
-                  <div key={step.title} className="position-relative d-flex align-items-start gap-3">
+                  <div key={step.key || step.title} className="position-relative d-flex align-items-start gap-3">
                     {!isLast && (
                       <span
                         className="position-absolute bg-secondary"

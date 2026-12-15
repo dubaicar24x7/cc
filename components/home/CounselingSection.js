@@ -96,10 +96,10 @@ const INITIAL_FORM = {
 };
 
 function readSavedPrefill() {
-  if (typeof window === 'undefined') return {};
+  if (typeof window === 'undefined') return { fullName: '', email: '', phone: '' };
   try {
     const raw = window.localStorage.getItem(PREFILL_STORAGE_KEY);
-    if (!raw) return {};
+    if (!raw) return { fullName: '', email: '', phone: '' };
     const parsed = JSON.parse(raw);
     return {
       fullName: String(parsed.fullName || '').trim(),
@@ -107,7 +107,7 @@ function readSavedPrefill() {
       phone: String(parsed.phone || '').trim(),
     };
   } catch {
-    return {};
+    return { fullName: '', email: '', phone: '' };
   }
 }
 
@@ -122,16 +122,12 @@ function savePrefill(data) {
     if (clean.fullName || clean.email || clean.phone) {
       window.localStorage.setItem(PREFILL_STORAGE_KEY, JSON.stringify(clean));
     }
-  } catch {
-    // Ignore storage errors
-  }
+  } catch {}
 }
 
 export default function CounselingSection({ heroImage = heroImage1 }) {
   const sectionRef = useRef(null);
   const nameRef = useRef(null);
-  const emailRef = useRef(null);
-  const phoneRef = useRef(null);
   const touchedRef = useRef({ fullName: false, email: false, phone: false });
 
   const [formData, setFormData] = useState(INITIAL_FORM);
@@ -139,8 +135,7 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState(null);
 
-  const heroSrc =
-    typeof heroImage === 'string' ? heroImage : heroImage?.src || '';
+  const heroSrc = typeof heroImage === 'string' ? heroImage : heroImage?.src || '';
 
   function handleScrollToForm(e) {
     e.preventDefault();
@@ -178,68 +173,38 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
     );
 
     targets.forEach((el) => observer.observe(el));
-
     return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
     let active = true;
 
-    const applyAutofill = (candidate) => {
+    const applyCandidate = (candidate) => {
       if (!active || !candidate) return;
-      const hasAny = Boolean(
-        candidate.fullName || candidate.email || candidate.phone
-      );
-      if (hasAny) {
-        setSavedInfo({
-          fullName: candidate.fullName || '',
-          email: candidate.email || '',
-          phone: candidate.phone || '',
-        });
+      const clean = {
+        fullName: candidate.fullName || '',
+        email: candidate.email || '',
+        phone: candidate.phone || '',
+      };
+
+      if (clean.fullName || clean.email || clean.phone) {
+        setSavedInfo(clean);
       }
 
       setFormData((prev) => ({
         ...prev,
-        fullName:
-          !touchedRef.current.fullName && candidate.fullName
-            ? candidate.fullName
-            : prev.fullName,
-        email:
-          !touchedRef.current.email && candidate.email
-            ? candidate.email
-            : prev.email,
-        phone:
-          !touchedRef.current.phone && candidate.phone
-            ? candidate.phone
-            : prev.phone,
+        fullName: !touchedRef.current.fullName && clean.fullName ? clean.fullName : prev.fullName,
+        email: !touchedRef.current.email && clean.email ? clean.email : prev.email,
+        phone: !touchedRef.current.phone && clean.phone ? clean.phone : prev.phone,
       }));
     };
 
-    const syncBrowserAutofill = () => {
-      if (!active) return;
-      const domName = nameRef.current?.value?.trim() || '';
-      const domEmail = emailRef.current?.value?.trim() || '';
-      const domPhone = phoneRef.current?.value?.trim() || '';
-
-      if (domName || domEmail || domPhone) {
-        applyAutofill({
-          fullName: domName,
-          email: domEmail,
-          phone: domPhone,
-        });
-      }
-    };
-
-    applyAutofill(readSavedPrefill());
-
-    const t1 = window.setTimeout(syncBrowserAutofill, 150);
-    const t2 = window.setTimeout(syncBrowserAutofill, 600);
+    applyCandidate(readSavedPrefill());
 
     let unsubscribe = () => {};
     if (auth) {
       unsubscribe = onAuthStateChanged(auth, async (user) => {
         if (!active) return;
-
         const latestSaved = readSavedPrefill();
         const merged = {
           fullName: user?.displayName || latestSaved.fullName || '',
@@ -253,30 +218,20 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
             if (snap.exists() && active) {
               const profile = snap.val() || {};
               merged.fullName =
-                profile.fullName ||
-                profile.name ||
-                profile.displayName ||
-                merged.fullName;
+                profile.fullName || profile.name || profile.displayName || merged.fullName;
               merged.email = profile.email || merged.email;
               merged.phone =
-                profile.phone ||
-                profile.phoneNumber ||
-                profile.mobile ||
-                merged.phone;
+                profile.phone || profile.phoneNumber || profile.mobile || merged.phone;
             }
-          } catch {
-            // Fallback to saved & auth values
-          }
+          } catch {}
         }
 
-        applyAutofill(merged);
+        applyCandidate(merged);
       });
     }
 
     return () => {
       active = false;
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
       unsubscribe();
     };
   }, []);
@@ -295,18 +250,6 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
     });
   }
 
-  function handleAutofillAnimationStart(e) {
-    if (e.animationName && e.animationName.includes('autofill')) {
-      const { name, value } = e.currentTarget;
-      if (name === 'fullName' || name === 'email' || name === 'phone') {
-        setFormData((prev) => ({
-          ...prev,
-          [name]: !touchedRef.current[name] && value ? value.trim() : prev[name],
-        }));
-      }
-    }
-  }
-
   function handleApplySavedInfo() {
     if (!savedInfo) return;
     touchedRef.current = { fullName: false, email: false, phone: false };
@@ -320,6 +263,8 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (submitting) return;
+
     setSubmitting(true);
     setStatus(null);
 
@@ -328,16 +273,13 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
     const trimmedPhone = formData.phone.trim();
     const currentUser = auth?.currentUser || null;
 
-    savePrefill({
+    const identity = {
       fullName: trimmedName,
       email: trimmedEmail,
       phone: trimmedPhone,
-    });
-    setSavedInfo({
-      fullName: trimmedName,
-      email: trimmedEmail,
-      phone: trimmedPhone,
-    });
+    };
+    savePrefill(identity);
+    setSavedInfo(identity);
 
     try {
       await submitAdmissionLead({
@@ -354,7 +296,7 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
 
       setStatus({
         type: 'success',
-        text: `Thank you, ${trimmedName}! Your counseling request for ${formData.course} has been submitted and sent to our admissions team.`,
+        text: `Thank you, ${trimmedName}! Your counseling request for ${formData.course} has been submitted.`,
       });
       setFormData((prev) => ({
         ...INITIAL_FORM,
@@ -375,7 +317,6 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
 
   return (
     <section ref={sectionRef} id="counseling-desk" className="git-section">
-      {/* TOP HERO BANNER WITH BACKGROUND PICTURE & CENTER CTA */}
       <div
         className="git-header-banner py-5 mb-5"
         style={{
@@ -414,7 +355,6 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
 
       <div className="container pb-5">
         <div className="row g-4 align-items-start">
-          {/* LEFT SIDE: Our Specialized Mentoring Services (2-2 Grid) */}
           <div className="col-lg-7">
             <div className="mb-3" data-anim="fade-right">
               <h3 className="h5 fw-bold mb-1 git-left-heading">
@@ -458,7 +398,6 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
             </div>
           </div>
 
-          {/* RIGHT SIDE: Counseling Info Header -> Form -> Contact Card Below Form */}
           <div className="col-lg-5" data-anim="fade-left">
             <div id="counseling-form" className="git-card">
               <div className="git-info-panel">
@@ -516,7 +455,6 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
                           placeholder="Aarav Verma"
                           value={formData.fullName}
                           onChange={handleChange}
-                          onAnimationStart={handleAutofillAnimationStart}
                           required
                         />
                       </div>
@@ -528,7 +466,6 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
                           Your Email *
                         </label>
                         <input
-                          ref={emailRef}
                           id="csEmail"
                           name="email"
                           type="email"
@@ -537,7 +474,6 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
                           placeholder="student@example.com"
                           value={formData.email}
                           onChange={handleChange}
-                          onAnimationStart={handleAutofillAnimationStart}
                           required
                         />
                       </div>
@@ -549,7 +485,6 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
                           Phone / WhatsApp *
                         </label>
                         <input
-                          ref={phoneRef}
                           id="csPhone"
                           name="phone"
                           type="tel"
@@ -558,7 +493,6 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
                           placeholder="+91 98765 43210"
                           value={formData.phone}
                           onChange={handleChange}
-                          onAnimationStart={handleAutofillAnimationStart}
                           required
                         />
                       </div>
@@ -620,7 +554,6 @@ export default function CounselingSection({ heroImage = heroImage1 }) {
                   </div>
                 </form>
 
-                {/* Light Background Card Below Form: Inline Mobile + Email, Desk Info, Socials */}
                 <div className="git-contact-subcard mt-4">
                   <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                     <a

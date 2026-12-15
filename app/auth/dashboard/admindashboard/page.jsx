@@ -27,6 +27,7 @@ import CoursesSection from './CoursesSection';
 import FollowupsSection from './FollowupsSection';
 import AdminAdvisorChatSection from './AdminAdvisorChatSection';
 import AdminProfileSection from './AdminProfileSection';
+import AdminAdmissionStepsModal from './AdminAdmissionStepsModal';
 
 import './AdminDashboard.css';
 
@@ -37,6 +38,7 @@ const MENU = [
   { id: 'colleges', label: 'Universities / Colleges', short: 'Colleges', icon: 'bi-bank2' },
   { id: 'exams', label: 'Entrance Exams', short: 'Exams', icon: 'bi-journal-check' },
   { id: 'counseling', label: 'Counseling Requests', short: 'Counseling', icon: 'bi-calendar2-check-fill' },
+  { id: 'admissions', label: 'Admission Finalize', short: 'Admissions', icon: 'bi-patch-check-fill' },
   { id: 'leads', label: 'Contact & Enquiries', short: 'Leads', icon: 'bi-chat-left-text-fill' },
   { id: 'chats', label: 'Advisor Chats', short: 'Chats', icon: 'bi-whatsapp' },
   { id: 'students', label: 'Students', short: 'Students', icon: 'bi-people-fill' },
@@ -45,7 +47,7 @@ const MENU = [
   { id: 'profile', label: 'Admin Profile', short: 'Profile', icon: 'bi-person-badge-fill' },
 ];
 
-const MOBILE_DOCK = [MENU[0], MENU[1], MENU[3], MENU[5], MENU[8]];
+const MOBILE_DOCK = [MENU[0], MENU[1], MENU[3], MENU[4], MENU[9]];
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -55,6 +57,7 @@ export default function AdminDashboardPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [search, setSearch] = useState('');
+  const [activeAdmissionRecord, setActiveAdmissionRecord] = useState(null);
 
   const [colleges, setColleges] = useState(getCachedColleges);
   const [exams, setExams] = useState(getCachedExams);
@@ -169,13 +172,35 @@ export default function AdminDashboardPage() {
     () =>
       q
         ? leads.filter((l) =>
-            [l.studentName, l.phone, l.notes, l.status, l.city, l.stream].some((v) =>
+            [l.studentName, l.name, l.phone, l.notes, l.status, l.city, l.stream].some((v) =>
               (v || '').toLowerCase().includes(q)
             )
           )
         : leads,
     [leads, q]
   );
+
+  const admissionCandidates = useMemo(() => {
+    const leadRows = filteredLeads.map((l) => ({
+      ...l,
+      id: l.id,
+      name: l.studentName || l.name || 'Student',
+      dbPath: `inquiries/${l.id}`,
+      _sourceLabel: 'Inquiry / Counseling',
+    }));
+
+    const studentRows = users
+      .filter((u) => (u.role || '').toLowerCase() !== 'admin')
+      .map((u) => ({
+        ...u,
+        id: u.uid || u.id,
+        name: u.name || 'Student',
+        dbPath: `users/${u.uid || u.id}`,
+        _sourceLabel: 'Student Profile',
+      }));
+
+    return [...leadRows, ...studentRows];
+  }, [filteredLeads, users]);
 
   if (!ready) {
     return <div className="p-5 text-center text-muted">Loading admin...</div>;
@@ -335,6 +360,72 @@ export default function AdminDashboardPage() {
             <AdminCounselingLeadsSection leads={filteredLeads} onNotify={notify} />
           )}
 
+          {tab === 'admissions' && (
+            <div className="cc-card p-3 p-md-4 rounded-4 bg-white border shadow-sm">
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                  <h2 className="h6 fw-bold mb-0 text-dark">
+                    Admission Step Verification &amp; Finalization ({admissionCandidates.length})
+                  </h2>
+                  <small className="text-muted">
+                    Check each admission step for a student and mark final admission
+                  </small>
+                </div>
+              </div>
+
+              {admissionCandidates.length === 0 ? (
+                <div className="text-center py-4 text-muted small border rounded-3 bg-light">
+                  No student or counseling records available.
+                </div>
+              ) : (
+                <div className="d-flex flex-column gap-2">
+                  {admissionCandidates.map((item) => {
+                    const doneSteps = Array.isArray(item.admissionSteps)
+                      ? item.admissionSteps.filter((s) => s.status === 'done').length
+                      : 0;
+                    const isFinal = Boolean(item.admissionCompleted || doneSteps === 4);
+
+                    return (
+                      <div
+                        key={`${item.dbPath}-${item.id}`}
+                        className="p-3 rounded-3 border bg-light d-flex flex-wrap align-items-center justify-content-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="fw-bold small text-dark">
+                            {item.name} •{' '}
+                            <span className="text-secondary fw-normal">{item._sourceLabel}</span>
+                          </div>
+                          <div className="small text-muted text-truncate">
+                            {[item.email, item.phone, item.stream || item.interestArea, item.city]
+                              .filter(Boolean)
+                              .join(' • ') || '—'}
+                          </div>
+                        </div>
+
+                        <div className="d-flex align-items-center gap-2">
+                          <span
+                            className={`badge rounded-pill ${
+                              isFinal ? 'bg-success text-white' : 'bg-primary-subtle text-primary'
+                            }`}
+                          >
+                            {isFinal ? '✓ Finalized' : `${doneSteps}/4 Steps Done`}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setActiveAdmissionRecord(item)}
+                            className="btn btn-sm btn-primary rounded-pill px-3 fw-semibold"
+                          >
+                            Verify &amp; Finalize
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           {tab === 'leads' && (
             <ContactLeadsSection leads={filteredLeads} onNotify={notify} />
           )}
@@ -360,6 +451,23 @@ export default function AdminDashboardPage() {
           )}
         </main>
       </div>
+
+      <AdminAdmissionStepsModal
+        record={activeAdmissionRecord}
+        dbPath={activeAdmissionRecord?.dbPath}
+        onClose={() => setActiveAdmissionRecord(null)}
+        onSaved={(updatedRecord) => {
+          if (activeAdmissionRecord?.dbPath?.startsWith('inquiries/')) {
+            setLeads((prev) =>
+              prev.map((l) => (l.id === updatedRecord.id ? { ...l, ...updatedRecord } : l))
+            );
+          } else if (activeAdmissionRecord?.dbPath?.startsWith('users/')) {
+            setUsers((prev) =>
+              prev.map((u) => ((u.uid || u.id) === updatedRecord.id ? { ...u, ...updatedRecord } : u))
+            );
+          }
+        }}
+      />
 
       <nav className="cc-mobile-dock" aria-label="Mobile navigation">
         {MOBILE_DOCK.map((item) => (

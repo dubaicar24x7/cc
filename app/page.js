@@ -9,8 +9,9 @@ import CutoffMatcher from '@/components/home/CutoffMatcher';
 import TopRankingCourse from '@/components/colleges/TopRankingCourse';
 // import CollegeCompare from '@/components/home/CollegeCompare';
 import Testimonials from '@/components/home/Testimonials';
-import LeadHelpdesk from '@/components/home/CounselingSection';
+// import LeadHelpdesk from '@/components/home/CounselingSection';
 import EntranceExamsGrid from '@/components/exams/EntranceExamsGrid';
+import ContactFormSection from '@/components/contact-page/ContactFormSection';
 
 export default function HomePage() {
   const [colleges, setColleges] = useState(COLLEGES_SEED);
@@ -42,7 +43,8 @@ export default function HomePage() {
       {/* <CollegeCompare colleges={colleges} /> */}
       <Testimonials />
       <EntranceExamsGrid limit={3} showSyllabus={false} viewAllHref="/exams" />
-      <LeadHelpdesk />
+      {/* <LeadHelpdesk /> */}
+      <ContactFormSection />
     </>
   );
 }

@@ -1,729 +1,530 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import Link from 'next/link';
-import { optimizeMediaUrl } from '@/services/cloudinaryUpload';
+import { useEffect, useState } from 'react';
+import { updateProfile } from 'firebase/auth';
+import { ref, update } from 'firebase/database';
+import { toast } from 'sonner';
+import { auth, db } from '@/services/firebase';
+import { uploadImage, optimizeMediaUrl } from '@/services/cloudinaryUpload';
 
-const QUICK_ACTIONS = [
-  { label: 'Eligibility Checker', icon: 'bi-patch-check-fill', color: 'text-success bg-success-subtle', tab: 'status' },
-  { label: 'Scholarship Finder', icon: 'bi-trophy-fill', color: 'text-warning bg-warning-subtle', href: '/colleges' },
-  { label: 'University Comparison', icon: 'bi-diagram-3-fill', color: 'text-info bg-info-subtle', href: '/colleges' },
-  { label: 'Apply Online', icon: 'bi-send-fill', color: 'text-primary bg-primary-subtle', tab: 'applications' },
-  { label: 'Fee Payment', icon: 'bi-credit-card-2-front-fill', color: 'text-indigo bg-primary-subtle', tab: 'payments' },
-  { label: 'Chat Support', icon: 'bi-headset', color: 'text-teal bg-info-subtle', tab: 'chat' },
+const EMPTY_PROFILE = {
+  name: '',
+  mobile: '',
+  city: '',
+  stream: '',
+  targetCourse: '',
+  about: '',
+  bio: '',
+  photoURL: '',
+};
+
+const FIELDS = [
+  {
+    key: 'name',
+    label: 'Name',
+    icon: 'bi-person-fill',
+    type: 'text',
+    placeholder: 'Full Name *',
+    tone: 'indigo',
+    required: true,
+  },
+  {
+    key: 'mobile',
+    label: 'Mobile',
+    icon: 'bi-telephone-fill',
+    type: 'tel',
+    placeholder: '+91 98765 43210',
+    tone: 'cyan',
+  },
+  {
+    key: 'city',
+    label: 'City',
+    icon: 'bi-geo-alt-fill',
+    type: 'text',
+    placeholder: 'e.g. Lucknow / Varanasi',
+    tone: 'orange',
+  },
+  {
+    key: 'stream',
+    label: 'Stream',
+    icon: 'bi-journal-bookmark-fill',
+    type: 'text',
+    placeholder: 'e.g. PCM / PCB / Commerce / Arts',
+    tone: 'rose',
+  },
+  {
+    key: 'targetCourse',
+    label: 'Target Course',
+    icon: 'bi-mortarboard-fill',
+    type: 'text',
+    placeholder: 'e.g. B.Tech / MBBS / BBA / BCA',
+    tone: 'amber',
+  },
+  {
+    key: 'about',
+    label: 'About',
+    icon: 'bi-info-circle-fill',
+    type: 'textarea',
+    rows: 2,
+    placeholder: 'Class, board, interests or goals...',
+    tone: 'indigo',
+  },
+  {
+    key: 'bio',
+    label: 'Bio',
+    icon: 'bi-card-text',
+    type: 'textarea',
+    rows: 3,
+    placeholder: 'Short bio...',
+    tone: 'cyan',
+  },
 ];
 
-function formatINR(fee) {
-  if (fee === undefined || fee === null || fee === '') return 'Check Details';
-  const num = Number(String(fee).replace(/[^\d.]/g, ''));
-  if (!Number.isFinite(num) || num <= 0) return String(fee);
-  if (num >= 100000) return `₹${(num / 100000).toFixed(2)} Lakhs`;
-  return `₹${num.toLocaleString('en-IN')}`;
-}
+const mapStudentToForm = (student) => ({
+  name: student?.name || '',
+  mobile: student?.mobile || student?.phone || '',
+  city: student?.city || '',
+  stream: student?.stream || '',
+  targetCourse: student?.targetCourse || '',
+  about: student?.about || '',
+  bio: student?.bio || '',
+  photoURL: student?.photoURL || '',
+});
 
-function getStatusBadge(status = '') {
-  const s = String(status).toLowerCase();
-  if (/confirm|admit|approv|paid|complete|done/i.test(s)) return 'text-bg-success';
-  if (/pend|review|process|active/i.test(s)) return 'text-bg-primary';
-  if (/reject|cancel|fail/i.test(s)) return 'text-bg-danger';
-  return 'bg-secondary-subtle text-dark';
-}
+const getInitials = (name) =>
+  String(name || 'ST')
+    .trim()
+    .split(/\s+/)
+    .map((s) => s[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'ST';
 
-function ProgressAreaChart({ docsPercent = 0, applicationsCount = 0, completedSteps = 1 }) {
-  const points = useMemo(() => {
-    const base = Math.max(12, Math.min(95, docsPercent || 20));
-    const appBoost = Math.min(35, applicationsCount * 12);
-    const stepBoost = completedSteps * 10;
-    return [
-      { label: 'Aug', val: Math.min(96, Math.round(base * 0.45 + 10)) },
-      { label: 'Sep', val: Math.min(96, Math.round(base * 0.65 + appBoost * 0.4)) },
-      { label: 'Oct', val: Math.min(96, Math.round(base * 0.8 + stepBoost * 0.5)) },
-      { label: 'Nov', val: Math.min(98, Math.round(base * 0.92 + appBoost * 0.7)) },
-      { label: 'Dec', val: Math.min(100, Math.round(base + appBoost * 0.8 + stepBoost * 0.4)) },
-    ];
-  }, [docsPercent, applicationsCount, completedSteps]);
+export default function StudentProfileSection({ student, onUpdateStudent, onNotify }) {
+  const [editing, setEditing] = useState(false);
+  const [uploadingPic, setUploadingPic] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState(EMPTY_PROFILE);
 
-  const width = 420;
-  const height = 140;
-  const padX = 28;
-  const padY = 18;
-  const innerW = width - padX * 2;
-  const innerH = height - padY * 2;
+  useEffect(() => {
+    if (student) setForm(mapStudentToForm(student));
+  }, [student]);
 
-  const coords = points.map((p, i) => {
-    const x = padX + (i / Math.max(1, points.length - 1)) * innerW;
-    const y = padY + innerH - (p.val / 100) * innerH;
-    return { ...p, x, y };
-  });
+  const isBusy = saving || uploadingPic;
+  const setField = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
-  const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
-  const areaPath = `${linePath} L ${coords[coords.length - 1].x} ${padY + innerH} L ${coords[0].x} ${padY + innerH} Z`;
+  const notify = (msg, isError = false) => {
+    (isError ? toast.error : toast.success)(msg);
+    onNotify?.(msg);
+  };
 
-  return (
-    <div>
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-100" style={{ height: 145 }} role="img" aria-label="Admission Readiness Trend Chart">
-        <defs>
-          <linearGradient id="ccAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.02" />
-          </linearGradient>
-        </defs>
+  const handleCancel = () => {
+    setForm(mapStudentToForm(student));
+    setEditing(false);
+  };
 
-        {[0, 25, 50, 75, 100].map((tick) => {
-          const y = padY + innerH - (tick / 100) * innerH;
-          return (
-            <g key={tick}>
-              <line
-                x1={padX}
-                y1={y}
-                x2={width - padX}
-                y2={y}
-                stroke="#e2e8f0"
-                strokeDasharray="3 3"
-                strokeWidth="1"
-              />
-              <text x={4} y={y + 3} fontSize="9" fill="#64748b">
-                {tick}%
-              </text>
-            </g>
-          );
-        })}
+  async function handlePhotoUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-        <path d={areaPath} fill="url(#ccAreaGrad)" />
-        <path
-          d={linePath}
-          fill="none"
-          stroke="#4f46e5"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+    setUploadingPic(true);
+    try {
+      const url = await uploadImage(file);
+      setForm((prev) => ({ ...prev, photoURL: url }));
+      notify('Profile photo uploaded.');
+    } catch (err) {
+      notify(err?.message || 'Photo upload failed', true);
+    } finally {
+      setUploadingPic(false);
+      e.target.value = '';
+    }
+  }
 
-        {coords.map((c) => (
-          <g key={c.label}>
-            <circle cx={c.x} cy={c.y} r="4.5" fill="#ffffff" stroke="#4f46e5" strokeWidth="2.5" />
-            <text x={c.x} y={height - 2} textAnchor="middle" fontSize="10" fill="#475569" fontWeight="600">
-              {c.label}
-            </text>
-          </g>
-        ))}
-      </svg>
-    </div>
-  );
-}
+  async function handleSave(e) {
+    e.preventDefault();
+    if (isBusy) return;
+    const user = auth?.currentUser;
+    if (!user) {
+      notify('Please log in to update your profile.', true);
+      return;
+    }
 
-function BreakdownDonutChart({ docsPercent = 0, applicationsCount = 0, collegesCount = 0 }) {
-  const metrics = useMemo(() => {
-    const appScore = Math.min(100, applicationsCount * 25 + 15);
-    const docScore = Math.max(5, Math.min(100, docsPercent));
-    const expScore = Math.min(100, Math.max(20, collegesCount * 5));
-    const total = appScore + docScore + expScore || 1;
-    return [
-      { label: 'Applications', value: appScore, display: applicationsCount, color: '#6366f1', pct: Math.round((appScore / total) * 100) },
-      { label: 'Documents', value: docScore, display: `${docScore}%`, color: '#14b8a6', pct: Math.round((docScore / total) * 100) },
-      { label: 'Colleges Pool', value: expScore, display: collegesCount, color: '#f97316', pct: Math.round((expScore / total) * 100) },
-    ];
-  }, [docsPercent, applicationsCount, collegesCount]);
+    setSaving(true);
+    try {
+      const cleanName = form.name.trim() || 'Student';
+      const payload = {
+        name: cleanName,
+        mobile: form.mobile.trim(),
+        phone: form.mobile.trim(),
+        city: form.city.trim(),
+        stream: form.stream.trim(),
+        targetCourse: form.targetCourse.trim(),
+        about: form.about.trim(),
+        bio: form.bio.trim(),
+        photoURL: form.photoURL.trim(),
+        updatedAt: Date.now(),
+      };
 
-  const radius = 44;
-  const circumference = 2 * Math.PI * radius;
-  let offsetAcc = 0;
+      await updateProfile(user, {
+        displayName: cleanName,
+        photoURL: payload.photoURL || null,
+      });
 
-  return (
-    <div className="d-flex align-items-center gap-3 flex-wrap">
-      <svg width="116" height="116" viewBox="0 0 116 116" className="flex-shrink-0" role="img" aria-label="Profile Completion Breakdown">
-        <circle cx="58" cy="58" r={radius} fill="none" stroke="#e2e8f0" strokeWidth="12" />
-        {metrics.map((m) => {
-          const dashLen = (m.pct / 100) * circumference;
-          const dashOffset = -offsetAcc;
-          offsetAcc += dashLen;
-          return (
-            <circle
-              key={m.label}
-              cx="58"
-              cy="58"
-              r={radius}
-              fill="none"
-              stroke={m.color}
-              strokeWidth="12"
-              strokeDasharray={`${dashLen} ${circumference}`}
-              strokeDashoffset={dashOffset}
-              transform="rotate(-90 58 58)"
-            />
-          );
-        })}
-        <text x="58" y="55" textAnchor="middle" fontSize="14" fontWeight="700" fill="#0f172a">
-          {docsPercent}%
-        </text>
-        <text x="58" y="69" textAnchor="middle" fontSize="9" fill="#64748b">
-          Docs Ready
-        </text>
-      </svg>
+      if (db) {
+        await update(ref(db, `users/${user.uid}`), payload);
+      }
 
-      <div className="d-flex flex-column gap-2 flex-grow-1 small">
-        {metrics.map((m) => (
-          <div key={m.label} className="d-flex align-items-center justify-content-between gap-2">
-            <span className="d-flex align-items-center gap-2 text-dark fw-medium">
-              <span
-                className="rounded-circle d-inline-block flex-shrink-0"
-                style={{ width: 9, height: 9, backgroundColor: m.color }}
-              />
-              {m.label}
-            </span>
-            <span className="fw-bold text-secondary">{m.display}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+      onUpdateStudent?.(payload);
+      setEditing(false);
+      notify('Profile saved.');
+    } catch (err) {
+      notify(err?.message || 'Could not save profile', true);
+    } finally {
+      setSaving(false);
+    }
+  }
 
-export default function StudentOverviewSection({
-  profile,
-  collegesCount = 0,
-  applications = [],
-  applicationsCount = 0,
-  docsPercent = 0,
-  latestStatus = 'Active',
-  recommendedColleges = [],
-  progressSteps = [],
-  upcomingActivities = [],
-  alertsEnabled = false,
-  savingAlerts = false,
-  onToggleAlerts,
-  onSelectTab,
-}) {
-  const [tableFilter, setTableFilter] = useState('ALL');
+  function renderFieldInput(f) {
+    const toneClass = `sp-tone-${f.tone || 'indigo'}`;
+    if (f.type === 'textarea') {
+      return (
+        <div className={`sp-input-wrap w-100 rounded-3 p-2.5 ${toneClass}`}>
+          <textarea
+            rows={f.rows}
+            className="form-control border-0 bg-transparent p-0 shadow-none text-dark small w-100"
+            placeholder={f.placeholder}
+            value={form[f.key]}
+            onChange={setField(f.key)}
+          />
+        </div>
+      );
+    }
 
-  const completedStepsCount = useMemo(
-    () => progressSteps.filter((s) => s.status === 'done').length,
-    [progressSteps]
-  );
-
-  const visibleApplications = useMemo(() => {
-    if (!Array.isArray(applications) || applications.length === 0) return [];
-    if (tableFilter === 'ALL') return applications.slice(0, 5);
-    return applications
-      .filter((a) => String(a.status || '').toLowerCase().includes(tableFilter.toLowerCase()))
-      .slice(0, 5);
-  }, [applications, tableFilter]);
-
-  const firstName = profile?.name?.trim()?.split(/\s+/)[0] || 'Student';
-
-  return (
-    <div className="d-flex flex-column gap-3 gap-lg-4">
-      {/* Hero Banner */}
+    return (
       <div
-        className="ud-hero rounded-4 p-3 p-sm-4 text-white d-flex align-items-center justify-content-between gap-3"
-        style={{ boxShadow: '0 16px 34px rgba(37, 99, 235, 0.22)' }}
+        className={`sp-input-wrap w-100 d-flex align-items-center rounded-3 px-3 ${toneClass}`}
+        style={{ height: 42 }}
       >
-        <div className="d-flex flex-column gap-2 min-w-0">
-          <h1 className="h4 fw-bold mb-0 text-truncate">Welcome, {firstName}!</h1>
-          <div className="small text-white-75 text-truncate">{profile?.email}</div>
-          <div className="d-flex flex-wrap gap-2 mt-1">
-            <Link
-              href="/colleges"
-              className="btn btn-warning btn-sm fw-semibold rounded-3 px-3 py-2 shadow-sm text-dark"
+        <i className={`bi ${f.icon} me-2 sp-accent-icon flex-shrink-0`} />
+        <input
+          type={f.type}
+          className="form-control border-0 bg-transparent p-0 shadow-none text-dark small w-100"
+          placeholder={f.placeholder}
+          value={form[f.key]}
+          onChange={setField(f.key)}
+          required={f.required}
+        />
+      </div>
+    );
+  }
+
+  const displayName = form.name || student?.name || 'Student';
+
+  return (
+    <section className="sp-shell w-100 flex-grow-1 rounded-4 overflow-hidden">
+      <div className="sp-hero w-100 p-3 p-md-4 d-flex flex-wrap align-items-center justify-content-between gap-3 text-white">
+        <div className="d-flex align-items-center gap-3 min-w-0">
+          {form.photoURL ? (
+            <img
+              src={optimizeMediaUrl(form.photoURL, 160)}
+              alt={displayName}
+              width={60}
+              height={60}
+              className="rounded-circle object-fit-cover flex-shrink-0 border border-2 border-white shadow"
+            />
+          ) : (
+            <span
+              className="sp-avatar flex-shrink-0 rounded-circle border border-2 border-white shadow d-inline-flex align-items-center justify-content-center fw-bold text-white"
+              style={{ width: 60, height: 60, fontSize: '1.15rem' }}
             >
-              Explore Your Options →
-            </Link>
-            <Link
-              href="/counseling"
-              className="btn btn-light btn-sm fw-semibold rounded-3 px-3 py-2 shadow-sm"
-            >
-              Book Counselling
-            </Link>
+              {getInitials(displayName)}
+            </span>
+          )}
+
+          <div className="min-w-0">
+            <div className="d-flex align-items-center gap-2 flex-wrap">
+              <h2 className="h5 fw-bold mb-0 text-truncate">{displayName}</h2>
+              <span className="badge rounded-pill sp-hero-badge px-3 py-1 fw-semibold">
+                Student Profile
+              </span>
+            </div>
+            <small className="sp-hero-sub d-block text-truncate">
+              {student?.email || ''}
+            </small>
           </div>
         </div>
 
-        {profile?.photoURL && (
-          <img
-            src={optimizeMediaUrl(profile.photoURL, 160)}
-            alt={profile?.name || 'Student'}
-            width={84}
-            height={84}
-            className="rounded-4 object-fit-cover border border-2 border-white border-opacity-75 shadow flex-shrink-0 d-none d-sm-block"
-          />
+        {!editing ? (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="btn sp-edit-btn rounded-pill px-3 py-1.5 small fw-semibold d-inline-flex align-items-center gap-2 flex-shrink-0"
+            title="Edit Profile"
+            aria-label="Edit Profile"
+          >
+            <i className="bi bi-pencil-fill small" />
+            <span>Edit Profile</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleCancel}
+            disabled={isBusy}
+            className="btn btn-light rounded-pill px-3 py-1.5 small fw-semibold flex-shrink-0"
+          >
+            Cancel
+          </button>
         )}
       </div>
 
-      {/* 4 Glass/Gradient KPI Cards with Soft Shadows */}
-      <div className="row g-2 g-sm-3">
-        <div className="col-6 col-xl-3">
-          <div
-            className="ud-kpi ud-kpi-indigo rounded-4 p-3 h-100 d-flex flex-column justify-content-between gap-2"
-            style={{ boxShadow: '0 12px 24px rgba(79, 70, 229, 0.24)' }}
-          >
-            <div className="d-flex align-items-center gap-2">
-              <span className="rounded-3 bg-white bg-opacity-20 d-inline-flex align-items-center justify-content-center" style={{ width: 34, height: 34 }}>
-                <i className="bi bi-file-earmark-text-fill fs-6"></i>
-              </span>
-              <span className="small fw-semibold">Applications</span>
-            </div>
-            <div className="fs-3 fw-bold lh-1">
-              {String(applicationsCount).padStart(2, '0')}
-            </div>
-            <button
-              type="button"
-              onClick={() => onSelectTab?.('applications')}
-              className="btn btn-link p-0 text-white text-decoration-none small text-start fw-medium"
-            >
-              View Details →
-            </button>
-          </div>
-        </div>
-
-        <div className="col-6 col-xl-3">
-          <div
-            className="ud-kpi ud-kpi-teal rounded-4 p-3 h-100 d-flex flex-column justify-content-between gap-2"
-            style={{ boxShadow: '0 12px 24px rgba(13, 148, 136, 0.24)' }}
-          >
-            <div className="d-flex align-items-center gap-2">
-              <span className="rounded-3 bg-white bg-opacity-20 d-inline-flex align-items-center justify-content-center" style={{ width: 34, height: 34 }}>
-                <i className="bi bi-folder-check fs-6"></i>
-              </span>
-              <span className="small fw-semibold">Documents</span>
-            </div>
-            <div className="fs-3 fw-bold lh-1">{docsPercent}%</div>
-            <div className="progress bg-white bg-opacity-25" style={{ height: 5 }}>
-              <div
-                className="progress-bar bg-white"
-                role="progressbar"
-                style={{ width: `${Math.max(0, Math.min(100, docsPercent))}%` }}
-                aria-valuenow={docsPercent}
-                aria-valuemin="0"
-                aria-valuemax="100"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="col-6 col-xl-3">
-          <div
-            className="ud-kpi ud-kpi-amber rounded-4 p-3 h-100 d-flex flex-column justify-content-between gap-2"
-            style={{ boxShadow: '0 12px 24px rgba(234, 88, 12, 0.24)' }}
-          >
-            <div className="d-flex align-items-center gap-2">
-              <span className="rounded-3 bg-white bg-opacity-20 d-inline-flex align-items-center justify-content-center" style={{ width: 34, height: 34 }}>
-                <i className="bi bi-calendar2-check-fill fs-6"></i>
-              </span>
-              <span className="small fw-semibold">Counselling</span>
-            </div>
-            <div className="fs-5 fw-bold lh-sm">
-              {profile?.counsellingBooked ? 'Booked' : 'Not Booked'}
-            </div>
-            <Link
-              href="/counseling"
-              className="text-white text-decoration-none small fw-medium"
-            >
-              {profile?.counsellingLabel || 'View Schedule →'}
-            </Link>
-          </div>
-        </div>
-
-        <div className="col-6 col-xl-3">
-          <div
-            className="ud-kpi ud-kpi-rose rounded-4 p-3 h-100 d-flex flex-column justify-content-between gap-2"
-            style={{ boxShadow: '0 12px 24px rgba(225, 29, 72, 0.24)' }}
-          >
-            <div className="d-flex align-items-center gap-2">
-              <span className="rounded-3 bg-white bg-opacity-20 d-inline-flex align-items-center justify-content-center" style={{ width: 34, height: 34 }}>
-                <i className="bi bi-shield-check fs-6"></i>
-              </span>
-              <span className="small fw-semibold">Admission Status</span>
-            </div>
-            <div className="fs-5 fw-bold lh-sm text-truncate">{latestStatus}</div>
-            <button
-              type="button"
-              onClick={() => onSelectTab?.('status')}
-              className="btn btn-link p-0 text-white text-decoration-none small text-start fw-medium"
-            >
-              Track Now →
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content + Right Sidebar */}
-      <div className="row g-3">
-        <div className="col-12 col-xl-8 d-flex flex-column gap-3">
-          {/* Live Analytics Charts (Glassmorphism + Shadow) */}
-          <div className="row g-3">
-            <div className="col-12 col-lg-7">
-              <div
-                className="ud-glass rounded-4 p-3 p-sm-4 h-100"
-                style={{ boxShadow: '0 14px 32px rgba(15, 23, 42, 0.08)' }}
-              >
-                <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-                  <div>
-                    <span className="badge ud-section-pill rounded-pill px-3 py-1 mb-1">
-                      <i className="bi bi-graph-up-arrow me-1"></i>Admission Readiness
-                    </span>
-                    <h2 className="h6 fw-bold mb-0 text-dark">Monthly Progress Trend</h2>
-                  </div>
-                  <span className="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1">
-                    Live Sync
-                  </span>
-                </div>
-                <ProgressAreaChart
-                  docsPercent={docsPercent}
-                  applicationsCount={applicationsCount}
-                  completedSteps={completedStepsCount}
-                />
-              </div>
-            </div>
-
-            <div className="col-12 col-lg-5">
-              <div
-                className="ud-glass rounded-4 p-3 p-sm-4 h-100 d-flex flex-column justify-content-between"
-                style={{ boxShadow: '0 14px 32px rgba(15, 23, 42, 0.08)' }}
-              >
-                <div className="mb-2">
-                  <span className="badge ud-section-pill rounded-pill px-3 py-1 mb-1">
-                    <i className="bi bi-pie-chart-fill me-1"></i>Overview Mix
-                  </span>
-                  <h2 className="h6 fw-bold mb-0 text-dark">Profile &amp; Quota</h2>
-                </div>
-                <BreakdownDonutChart
-                  docsPercent={docsPercent}
-                  applicationsCount={applicationsCount}
-                  collegesCount={collegesCount}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Recommended Universities */}
-          <div
-            className="ud-glass rounded-4 p-3 p-sm-4"
-            style={{ boxShadow: '0 14px 32px rgba(15, 23, 42, 0.08)' }}
-          >
-            <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
-              <span className="badge ud-section-pill rounded-pill px-3 py-2 fs-6 fw-semibold shadow-sm">
-                <i className="bi bi-star-fill me-1 text-warning"></i>Recommended for You ({collegesCount})
-              </span>
-              <Link href="/colleges" className="text-decoration-none small fw-semibold text-primary">
-                View All →
-              </Link>
-            </div>
-
-            {recommendedColleges.length === 0 ? (
-              <div className="text-center py-4 text-muted small">
-                No matching universities found right now.
-              </div>
-            ) : (
-              <div className="row g-3">
-                {recommendedColleges.map((c, idx) => {
-                  const tagLabel = idx === 0 ? 'Top Rated' : idx === 1 ? 'Popular' : 'Featured';
-                  const tagClass =
-                    idx === 0 ? 'text-bg-success' : idx === 1 ? 'text-bg-primary' : 'text-bg-warning text-dark';
-
-                  return (
-                    <div key={c.id || idx} className="col-12 col-md-4">
-                      <div
-                        className="card h-100 border-0 rounded-4 overflow-hidden bg-white"
-                        style={{ boxShadow: '0 8px 22px rgba(15, 23, 42, 0.08)' }}
-                      >
-                        <div className="position-relative" style={{ height: 132 }}>
-                          <img
-                            src={
-                              c.image
-                                ? optimizeMediaUrl(c.image, 420)
-                                : 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=600&q=75'
-                            }
-                            alt={c.name || 'University'}
-                            className="w-100 h-100 object-fit-cover"
-                          />
-                          <span className={`badge position-absolute top-0 start-0 m-2 rounded-pill shadow-sm ${tagClass}`}>
-                            {tagLabel}
-                          </span>
-                        </div>
-
-                        <div className="card-body p-3 d-flex flex-column justify-content-between gap-2">
-                          <div>
-                            <h3 className="h6 fw-bold text-dark mb-1 text-truncate">{c.name}</h3>
-                            <div className="small text-muted text-truncate">
-                              <i className="bi bi-geo-alt-fill text-danger me-1"></i>
-                              {c.location || 'India'}
-                            </div>
-                            <div className="small fw-semibold text-warning mt-1">
-                              <i className="bi bi-star-fill me-1"></i>
-                              {c.rating || '4.7'}
-                            </div>
-                            <div className="small text-secondary mt-1 text-truncate">
-                              {c.stream || 'Degree'} • {formatINR(c.fees)}
-                            </div>
-                          </div>
-
-                          <Link
-                            href={c.id ? `/colleges/${c.id}` : '/colleges'}
-                            className="btn btn-primary btn-sm rounded-3 w-100 fw-semibold shadow-sm"
-                          >
-                            View Details →
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Live Applications Table (Glassmorphism + Shadow) */}
-          <div
-            className="ud-glass rounded-4 p-3 p-sm-4"
-            style={{ boxShadow: '0 14px 32px rgba(15, 23, 42, 0.08)' }}
-          >
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-              <div>
-                <span className="badge ud-section-pill rounded-pill px-3 py-1 mb-1">
-                  <i className="bi bi-table me-1"></i>Application Tracker
-                </span>
-                <h2 className="h6 fw-bold mb-0 text-dark">Recent Applications</h2>
-              </div>
-
-              <div className="d-flex align-items-center gap-1.5 flex-wrap">
-                {['ALL', 'Pending', 'Confirmed'].map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => setTableFilter(f)}
-                    className={`btn btn-sm rounded-pill px-2.5 py-1 fw-semibold ${
-                      tableFilter === f ? 'btn-primary' : 'btn-light border text-secondary'
-                    }`}
-                  >
-                    {f === 'ALL' ? 'All' : f}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => onSelectTab?.('applications')}
-                  className="btn btn-sm btn-link text-decoration-none fw-semibold"
-                >
-                  Full Table →
-                </button>
-              </div>
-            </div>
-
-            {visibleApplications.length === 0 ? (
-              <div className="text-center py-4 bg-white bg-opacity-75 rounded-3 border">
-                <div className="small text-muted mb-2">No applications found for this filter.</div>
-                <Link href="/colleges" className="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">
-                  Browse Universities
-                </Link>
-              </div>
-            ) : (
-              <div className="table-responsive rounded-3 bg-white shadow-sm">
-                <table className="table table-hover align-middle mb-0 small">
-                  <thead className="table-light">
-                    <tr>
-                      <th className="py-2.5 px-3">University / College</th>
-                      <th className="py-2.5 px-3">Course / Stream</th>
-                      <th className="py-2.5 px-3">Status</th>
-                      <th className="py-2.5 px-3 text-end">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleApplications.map((app, i) => (
-                      <tr key={app.id || i}>
-                        <td className="py-2.5 px-3 fw-semibold text-dark">
-                          {app.collegeName || 'University'}
-                        </td>
-                        <td className="py-2.5 px-3 text-secondary">
-                          {app.course || app.stream || 'General'}
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <span className={`badge rounded-pill px-2.5 py-1 ${getStatusBadge(app.status)}`}>
-                            {app.status || 'Submitted'}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 text-end">
-                          <button
-                            type="button"
-                            onClick={() => onSelectTab?.('applications')}
-                            className="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-0.5"
-                          >
-                            Manage
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          {/* Quick Action Tiles */}
-          <div className="row g-2 g-sm-3">
-            {QUICK_ACTIONS.map((qa) => {
-              const inner = (
-                <div
-                  className="ud-glass rounded-4 p-3 h-100 d-flex flex-column align-items-center justify-content-center text-center gap-2"
-                  style={{ boxShadow: '0 10px 24px rgba(15, 23, 42, 0.07)' }}
-                >
-                  <span
-                    className={`rounded-3 d-inline-flex align-items-center justify-content-center ${qa.color}`}
-                    style={{ width: 42, height: 42 }}
-                  >
-                    <i className={`bi ${qa.icon} fs-5`}></i>
-                  </span>
-                  <span className="small fw-semibold text-dark lh-sm">{qa.label}</span>
-                </div>
-              );
-
+      {!editing ? (
+        <div className="w-100 p-3 p-md-4">
+          <div className="row g-3 m-0 small">
+            {FIELDS.map((f) => {
+              const toneClass = `sp-tone-${f.tone || 'indigo'}`;
               return (
-                <div key={qa.label} className="col-6 col-sm-4 col-md-2">
-                  {qa.href ? (
-                    <Link href={qa.href} className="text-decoration-none d-block h-100">
-                      {inner}
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onSelectTab?.(qa.tab)}
-                      className="btn p-0 border-0 w-100 h-100 text-start"
-                    >
-                      {inner}
-                    </button>
-                  )}
+                <div
+                  key={f.key}
+                  className={`${
+                    f.type === 'textarea' ? 'col-12' : 'col-12 col-sm-6 col-md-4'
+                  } min-w-0`}
+                >
+                  <div className={`sp-stat-card p-3 rounded-4 h-100 w-100 ${toneClass}`}>
+                    <div className="d-flex align-items-center gap-2 small fw-bold sp-stat-label">
+                      <span className="sp-dot" aria-hidden="true" />
+                      <i className={`bi ${f.icon} sp-accent-icon flex-shrink-0`} />
+                      <span>{f.label}</span>
+                    </div>
+                    <div className="fw-semibold text-dark mt-1.5 text-break">
+                      {form[f.key] || '—'}
+                    </div>
+                  </div>
                 </div>
               );
             })}
           </div>
         </div>
-
-        {/* Right Column: Admission Progress & Upcoming Activities */}
-        <div className="col-12 col-xl-4 d-flex flex-column gap-3">
-          <div
-            className="ud-glass rounded-4 p-3 p-sm-4"
-            style={{ boxShadow: '0 14px 32px rgba(15, 23, 42, 0.08)' }}
-          >
-            <div className="mb-3">
-              <span className="badge ud-section-pill rounded-pill px-3 py-2 fs-6 fw-semibold shadow-sm">
-                Your Admission Progress
-              </span>
-            </div>
-
-            <div className="d-flex flex-column gap-3">
-              {progressSteps.map((step, idx) => {
-                const isLast = idx === progressSteps.length - 1;
-                const isDone = step.status === 'done';
-                const isActive = step.status === 'active';
-
-                return (
-                  <div key={step.title} className="position-relative d-flex align-items-start gap-3">
-                    {!isLast && <span className="ud-step-line" aria-hidden="true"></span>}
-                    <span
-                      className={`rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 position-relative z-1 ${
-                        isDone
-                          ? 'bg-success text-white shadow-sm'
-                          : isActive
-                            ? 'bg-primary text-white shadow-sm'
-                            : 'bg-white border border-2 border-secondary-subtle text-muted'
-                      }`}
-                      style={{ width: 26, height: 26 }}
-                    >
-                      {isDone ? (
-                        <i className="bi bi-check-lg small"></i>
-                      ) : (
-                        <span className="rounded-circle bg-current" style={{ width: 7, height: 7 }}></span>
-                      )}
-                    </span>
-                    <div className="lh-sm">
-                      <div className="fw-bold small text-dark">{step.title}</div>
-                      {step.date && <div className="small text-muted mt-0.5">{step.date}</div>}
-                    </div>
-                  </div>
-                );
-              })}
+      ) : (
+        <form onSubmit={handleSave} className="w-100 p-3 p-md-4 row g-3 m-0">
+          <div className="col-12 min-w-0">
+            <label className="form-label small fw-bold text-dark mb-1 d-inline-flex align-items-center gap-2">
+              <span className="sp-dot sp-tone-rose" aria-hidden="true" />
+              <i className="bi bi-camera-fill text-danger" />
+              <span>Profile Photo</span>
+            </label>
+            <div
+              className="sp-input-wrap sp-tone-rose w-100 d-flex align-items-center rounded-3 px-3"
+              style={{ height: 42 }}
+            >
+              <input
+                type="file"
+                accept="image/*"
+                className="form-control form-control-sm border-0 bg-transparent p-0 shadow-none w-100"
+                onChange={handlePhotoUpload}
+                disabled={isBusy}
+              />
             </div>
           </div>
 
-          <div
-            className="ud-glass rounded-4 p-3 p-sm-4"
-            style={{ boxShadow: '0 14px 32px rgba(15, 23, 42, 0.08)' }}
-          >
-            <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
-              <span className="badge ud-section-pill rounded-pill px-3 py-2 fs-6 fw-semibold shadow-sm">
-                Upcoming Activities
-              </span>
-              <button
-                type="button"
-                onClick={() => onSelectTab?.('applications')}
-                className="btn btn-link p-0 text-decoration-none small fw-semibold"
+          {FIELDS.map((f) => {
+            const toneClass = `sp-tone-${f.tone || 'indigo'}`;
+            return (
+              <div
+                key={f.key}
+                className={`${f.type === 'textarea' ? 'col-12' : 'col-12 col-sm-6'} min-w-0`}
               >
-                View All →
-              </button>
-            </div>
-
-            {upcomingActivities.length === 0 ? (
-              <div className="text-muted small py-2">No activities available yet.</div>
-            ) : (
-              <div className="d-flex flex-column gap-2.5">
-                {upcomingActivities.map((act) => (
-                  <div
-                    key={act.id}
-                    className="p-2.5 rounded-3 bg-white shadow-sm d-flex align-items-center justify-content-between gap-2"
-                  >
-                    <div className="d-flex align-items-center gap-2 min-w-0">
-                      <i className={`bi ${act.icon} text-primary fs-5 flex-shrink-0`}></i>
-                      <div className="lh-sm min-w-0">
-                        <div className="fw-semibold small text-dark text-truncate">{act.title}</div>
-                        {act.subtitle && (
-                          <div className="text-muted text-truncate" style={{ fontSize: '0.75rem' }}>
-                            {act.subtitle}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    <span className={`badge rounded-pill flex-shrink-0 ${act.dueClass}`}>
-                      {act.dueLabel}
-                    </span>
-                  </div>
-                ))}
+                <label
+                  className={`form-label small fw-bold text-dark mb-1 d-inline-flex align-items-center gap-2 ${toneClass}`}
+                >
+                  <span className="sp-dot" aria-hidden="true" />
+                  <i className={`bi ${f.icon} sp-accent-icon`} />
+                  <span>
+                    {f.label} {f.required && <span className="text-danger">*</span>}
+                  </span>
+                </label>
+                {renderFieldInput(f)}
               </div>
-            )}
-          </div>
-        </div>
-      </div>
+            );
+          })}
 
-      {/* Bottom Notification Banner */}
-      <div
-        className="ud-glass rounded-4 p-3 p-sm-4 d-flex flex-wrap align-items-center justify-content-between gap-3"
-        style={{ boxShadow: '0 14px 32px rgba(15, 23, 42, 0.08)' }}
-      >
-        <div className="d-flex align-items-center gap-3">
-          <span
-            className="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center flex-shrink-0"
-            style={{ width: 44, height: 44 }}
-          >
-            <i className="bi bi-bell-fill fs-5"></i>
-          </span>
-          <div>
-            <div className="fw-bold text-dark">Stay Updated!</div>
-            <div className="small text-muted">
-              Get the latest admission updates, deadlines, and notifications.
-            </div>
+          <div className="col-12 d-flex flex-column flex-sm-row justify-content-end gap-2 pt-3 mt-1 border-top">
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={isBusy}
+              className="btn btn-light border rounded-pill px-4 py-2 fw-semibold w-100 w-sm-auto"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isBusy}
+              className="btn sp-save-btn text-white rounded-pill px-4 py-2 fw-bold border-0 shadow-sm d-inline-flex align-items-center justify-content-center w-100 w-sm-auto"
+            >
+              {uploadingPic ? (
+                <>
+                  <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />
+                  Uploading...
+                </>
+              ) : saving ? (
+                <>
+                  <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <i className="bi bi-check2-circle me-2" />
+                  Save Profile
+                </>
+              )}
+            </button>
           </div>
-        </div>
+        </form>
+      )}
 
-        <button
-          type="button"
-          onClick={onToggleAlerts}
-          disabled={savingAlerts}
-          className={`btn btn-sm rounded-3 px-3 py-2 fw-semibold shadow-sm ${
-            alertsEnabled ? 'btn-success' : 'btn-primary'
-          }`}
-        >
-          {savingAlerts
-            ? 'Saving...'
-            : alertsEnabled
-              ? 'Notifications Enabled ✓'
-              : 'Enable Notifications →'}
-        </button>
-      </div>
-    </div>
+      <style>{`
+        .sp-shell {
+          width: 100%;
+          max-width: 100%;
+          box-sizing: border-box;
+          background:
+            radial-gradient(circle at 100% 0%, rgba(236, 72, 153, 0.08), transparent 34%),
+            radial-gradient(circle at 0% 100%, rgba(6, 182, 212, 0.09), transparent 36%),
+            #ffffff;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 16px 36px -16px rgba(37, 99, 235, 0.22);
+        }
+
+        .sp-shell *,
+        .sp-shell *::before,
+        .sp-shell *::after {
+          box-sizing: border-box;
+        }
+
+        .sp-hero {
+          background: linear-gradient(
+            115deg,
+            rgba(29, 78, 216, 0.94) 0%,
+            rgba(79, 70, 229, 0.92) 52%,
+            rgba(8, 145, 178, 0.92) 100%
+          );
+        }
+
+        .sp-avatar {
+          background: rgba(255, 255, 255, 0.2);
+          backdrop-filter: blur(6px);
+        }
+
+        .sp-hero-badge {
+          background: rgba(255, 255, 255, 0.2);
+          color: #ffffff;
+          font-weight: 600;
+        }
+
+        .sp-hero-sub {
+          color: rgba(255, 255, 255, 0.88);
+        }
+
+        .sp-edit-btn {
+          background: #ffffff;
+          color: #1d4ed8;
+          border: none;
+          box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.35);
+          transition: transform 0.18s ease, background-color 0.18s ease;
+        }
+
+        .sp-edit-btn:hover {
+          background: #fef3c7;
+          color: #92400e;
+          transform: translateY(-1px);
+        }
+
+        .sp-tone-indigo {
+          --sp-accent: #4f46e5;
+          --sp-ring: rgba(79, 70, 229, 0.16);
+          --sp-bg: #f8faff;
+        }
+        .sp-tone-cyan {
+          --sp-accent: #0891b2;
+          --sp-ring: rgba(8, 145, 178, 0.16);
+          --sp-bg: #f4fbfd;
+        }
+        .sp-tone-orange {
+          --sp-accent: #ea580c;
+          --sp-ring: rgba(234, 88, 12, 0.16);
+          --sp-bg: #fff8f4;
+        }
+        .sp-tone-rose {
+          --sp-accent: #e11d48;
+          --sp-ring: rgba(225, 29, 72, 0.16);
+          --sp-bg: #fff5f7;
+        }
+        .sp-tone-amber {
+          --sp-accent: #d97706;
+          --sp-ring: rgba(217, 119, 6, 0.18);
+          --sp-bg: #fffbeb;
+        }
+
+        .sp-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: var(--sp-accent);
+          flex-shrink: 0;
+        }
+
+        .sp-accent-icon {
+          color: var(--sp-accent);
+        }
+
+        .sp-stat-card {
+          background: var(--sp-bg);
+          border: 1.5px solid #e2e8f0;
+          border-left: 4px solid var(--sp-accent);
+          transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+        }
+
+        .sp-stat-card:hover {
+          background: #ffffff;
+          transform: translateY(-2px);
+          box-shadow: 0 10px 22px -12px var(--sp-ring);
+        }
+
+        .sp-stat-label {
+          color: #334155;
+        }
+
+        .sp-input-wrap {
+          background: var(--sp-bg);
+          border: 1.5px solid #e2e8f0;
+          border-left: 3.5px solid var(--sp-accent);
+          transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+        }
+
+        .sp-input-wrap:hover {
+          background: #ffffff;
+          border-color: #cbd5e1;
+          border-left-color: var(--sp-accent);
+        }
+
+        .sp-input-wrap:focus-within {
+          background: #ffffff;
+          border-color: var(--sp-accent);
+          border-left-color: var(--sp-accent);
+          box-shadow: 0 0 0 4px var(--sp-ring);
+        }
+
+        .sp-save-btn {
+          background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #ec4899 100%);
+          background-size: 160% 160%;
+          transition: transform 0.18s ease, background-position 0.3s ease;
+        }
+
+        .sp-save-btn:hover:not(:disabled) {
+          transform: translateY(-1px);
+          background-position: 100% 0;
+        }
+      `}</style>
+    </section>
   );
 }

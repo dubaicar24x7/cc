@@ -3,7 +3,9 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { onAuthStateChanged } from 'firebase/auth';
 import BrochureModal from '@/components/colleges/BrochureModal';
+import { auth } from '@/services/firebase';
 import { getCachedColleges, subscribeColleges } from '@/services/collegesDb';
 import { optimizeMediaUrl } from '@/services/cloudinaryUpload';
 import './CollegesDirectory.css';
@@ -100,7 +102,7 @@ function CollegesDirectoryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [rawColleges, setRawColleges] = useState(getCachedColleges);
+  const [rawColleges, setRawColleges] = useState([]);
   const [selectedStreams, setSelectedStreams] = useState([]);
   const [selectedTypes, setSelectedTypes] = useState([]);
   const [selectedRegions, setSelectedRegions] = useState([]);
@@ -108,8 +110,18 @@ function CollegesDirectoryContent() {
   const [compareIds, setCompareIds] = useState([]);
   const [brochureCollege, setBrochureCollege] = useState(null);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
-  useEffect(() => subscribeColleges(setRawColleges), []);
+  useEffect(() => {
+    const cached = getCachedColleges();
+    if (cached.length > 0) setRawColleges(cached);
+    return subscribeColleges(setRawColleges);
+  }, []);
+
+  useEffect(() => {
+    if (!auth) return;
+    return onAuthStateChanged(auth, (u) => setIsLoggedIn(Boolean(u)));
+  }, []);
 
   useEffect(() => {
     const streamParam = searchParams?.get('stream');
@@ -140,8 +152,13 @@ function CollegesDirectoryContent() {
     );
   }
 
+  function getDetailTarget(col) {
+    const detailPath = `/colleges/${col.slug || col.id}`;
+    return isLoggedIn ? detailPath : `/auth/login?redirect=${encodeURIComponent(detailPath)}`;
+  }
+
   function openCollegeDetail(col) {
-    router.push(`/colleges/${col.slug || col.id}`);
+    router.push(getDetailTarget(col));
   }
 
   const filteredColleges = useMemo(() => {
@@ -406,7 +423,7 @@ function CollegesDirectoryContent() {
               <div className="row g-3 g-md-4">
                 {filteredColleges.map((col, idx) => {
                   const isCompared = compareIds.includes(col.id);
-                  const detailHref = `/colleges/${col.slug || col.id}`;
+                  const targetHref = getDetailTarget(col);
                   const theme = CARD_THEMES[idx % CARD_THEMES.length];
 
                   return (
@@ -455,7 +472,7 @@ function CollegesDirectoryContent() {
 
                           <h3 className="h6 fw-bold mb-2" style={{ color: '#0b2545' }}>
                             <Link
-                              href={detailHref}
+                              href={targetHref}
                               className="text-decoration-none"
                               style={{ color: '#0b2545' }}
                               onClick={(e) => e.stopPropagation()}
@@ -528,8 +545,8 @@ function CollegesDirectoryContent() {
                             >
                               <i className="bi bi-download me-1"></i>Brochure
                             </button>
-                            <Link href={detailHref} className="dir-btn-view flex-fill">
-                              View Details
+                            <Link href={targetHref} className="dir-btn-view flex-fill">
+                              {isLoggedIn ? 'View Details' : 'Login for Details'}
                             </Link>
                           </div>
                         </div>

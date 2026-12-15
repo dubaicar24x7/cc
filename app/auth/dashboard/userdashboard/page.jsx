@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { onAuthStateChanged } from 'firebase/auth';
-import { ref, get, update } from 'firebase/database';
+import { ref, get, onValue, update } from 'firebase/database';
 import { auth, db } from '@/services/firebase';
 import { logoutUser } from '@/services/authService';
 import {
@@ -22,7 +22,7 @@ import StudentProfileSection from './StudentProfileSection';
 import StudentPaymentsSection from './StudentPaymentsSection';
 import StudentAdvisorChatSection from './StudentAdvisorChatSection';
 import StudentNotificationsSection from './StudentNotificationsSection';
-import StudentHelpSupportSection from './StudentHelpSupportSection';
+
 import './UserDashboard.css';
 
 const ADMIN_EMAILS = [
@@ -42,7 +42,6 @@ const NAV_ITEMS = [
   { id: 'notifications', label: 'Notifications', icon: 'bi-bell-fill', type: 'tab' },
   { id: 'status', label: 'Admission Status', icon: 'bi-shield-check', type: 'tab' },
   { id: 'profile', label: 'My Profile', icon: 'bi-person-fill', type: 'tab' },
-  { id: 'help', label: 'Help & Support', icon: 'bi-question-circle-fill', type: 'tab' },
 ];
 
 function formatDate(ts) {
@@ -58,6 +57,7 @@ export default function UserDashboardPage() {
   const [profile, setProfile] = useState(null);
   const [colleges, setColleges] = useState(getCachedColleges);
   const [applications, setApplications] = useState([]);
+  const [adminSteps, setAdminSteps] = useState(null);
   const [stream, setStream] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [tab, setTab] = useState('dashboard');
@@ -85,6 +85,7 @@ export default function UserDashboardPage() {
 
     let unsubColleges = () => {};
     let unsubApps = () => {};
+    let unsubUser = () => {};
 
     const unsubAuth = onAuthStateChanged(auth, async (u) => {
       if (!u) {
@@ -134,18 +135,35 @@ export default function UserDashboardPage() {
       setUserId(u.uid);
       setProfile(resolvedProfile);
       setAlertsEnabled(resolvedProfile.alertsEnabled);
+      if (Array.isArray(userData?.admissionSteps) && userData.admissionSteps.length > 0) {
+        setAdminSteps(userData.admissionSteps);
+      }
       setLoading(false);
 
       unsubColleges();
       unsubApps();
+      unsubUser();
+
       unsubColleges = subscribeColleges(setColleges);
       unsubApps = subscribeStudentApplications(u.uid, resolvedProfile.email, setApplications);
+
+      if (db) {
+        unsubUser = onValue(ref(db, `users/${u.uid}`), (snap) => {
+          if (!snap.exists()) return;
+          const val = snap.val();
+          setProfile((prev) => (prev ? { ...prev, ...val } : prev));
+          if (Array.isArray(val.admissionSteps) && val.admissionSteps.length > 0) {
+            setAdminSteps(val.admissionSteps);
+          }
+        });
+      }
     });
 
     return () => {
       unsubAuth();
       unsubColleges();
       unsubApps();
+      unsubUser();
     };
   }, [router]);
 
@@ -171,9 +189,13 @@ export default function UserDashboardPage() {
   const recommendedColleges = useMemo(() => filteredColleges.slice(0, 3), [filteredColleges]);
 
   const progressSteps = useMemo(() => {
+    if (Array.isArray(adminSteps) && adminSteps.length > 0) {
+      return adminSteps;
+    }
+
     const hasApplication = applications.length > 0;
     const isConfirmed = applications.some((a) =>
-      /confirm|admitted|approved/i.test(String(a.status || ''))
+      /confirm|admitted|approved|final/i.test(String(a.status || ''))
     );
 
     return [
@@ -198,7 +220,7 @@ export default function UserDashboardPage() {
         status: isConfirmed ? 'done' : 'pending',
       },
     ];
-  }, [applications, profile?.createdAt]);
+  }, [adminSteps, applications, profile?.createdAt]);
 
   const upcomingActivities = useMemo(
     () =>
@@ -343,7 +365,7 @@ export default function UserDashboardPage() {
   }
 
   return (
-    <div className="ud-shell d-flex flex-column">
+    <div className="d-flex flex-column min-vh-100 bg-light">
       <header className="bg-white border-bottom sticky-top z-3 shadow-2xs">
         <div className="container-fluid px-2 px-sm-3 px-lg-4 py-2">
           <div className="d-flex align-items-center justify-content-between gap-2 gap-md-3">
@@ -504,7 +526,19 @@ export default function UserDashboardPage() {
             />
           ) : (
             <div className="row g-3">
-              <div className="col-12 col-xl-8">
+              <div
+                className={
+                  tab === 'counselling' ||
+                  tab === 'notifications' ||
+                  tab === 'payments' ||
+                  tab === 'documents' ||
+                  tab === 'applications' ||
+                  tab === 'help' ||
+                  tab === 'profile'
+                    ? 'col-12'
+                    : 'col-12 col-xl-8'
+                }
+              >
                 {tab === 'applications' && (
                   <StudentApplicationsSection
                     applications={applications}
@@ -542,7 +576,10 @@ export default function UserDashboardPage() {
                 )}
 
                 {tab === 'counselling' && (
-                  <StudentCounselingStatusSection items={applications} />
+                  <StudentCounselingStatusSection
+                    items={applications}
+                    onSubmitted={() => setMsg('Counseling request booked!')}
+                  />
                 )}
 
                 {tab === 'notifications' && (
@@ -561,22 +598,6 @@ export default function UserDashboardPage() {
                     onNotify={setMsg}
                   />
                 )}
-
-                {tab === 'help' && (
-                  <StudentHelpSupportSection
-                    userId={userId}
-                    profile={profile}
-                    onNotify={setMsg}
-                  />
-                )}
-              </div>
-
-              <div className="col-12 col-xl-4">
-                <AdmissionStatusSection
-                  progressSteps={progressSteps}
-                  upcomingActivities={upcomingActivities}
-                  onOpenApplications={() => setTab('applications')}
-                />
               </div>
             </div>
           )}

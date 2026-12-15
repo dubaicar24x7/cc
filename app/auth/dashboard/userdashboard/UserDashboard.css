@@ -1,31 +1,3 @@
-.ud-shell {
-  position: relative;
-  min-height: 100vh;
-  min-height: 100dvh;
-  overflow-x: clip;
-  background:
-    linear-gradient(150deg, rgba(235, 244, 255, 0.92) 0%, rgba(244, 248, 253, 0.89) 55%, rgba(226, 238, 255, 0.93) 100%),
-    url('https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1600&q=80')
-      center / cover no-repeat;
-}
-
-.ud-shell::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.14), transparent 42%),
-    radial-gradient(circle at 85% 20%, rgba(6, 182, 212, 0.14), transparent 45%),
-    rgba(241, 246, 252, 0.74);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.ud-shell > * {
-  position: relative;
-  z-index: 1;
-}
-
 .ud-sidebar {
   background: linear-gradient(180deg, #09203f 0%, #0e2a52 60%, #133666 100%);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
