@@ -122,7 +122,7 @@ export default function CutoffMatcher() {
 
         {visibleStreams.length === 0 ? (
           <div className="text-center py-4 small text-muted">
-            No streams available yet. Add colleges from Admin Dashboard.
+            No streams available yet.
           </div>
         ) : (
           <div className="row g-3">

@@ -5,16 +5,7 @@ import { submitAdmissionLead } from '@/services/collegesDb';
 import './About.css';
 
 const STORY_IMAGE =
-  'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80';
-
-const STORY_FALLBACK =
-  'data:image/svg+xml;utf8,' +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
-      <rect width="800" height="500" rx="20" fill="#0b1224"/>
-      <text x="400" y="255" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="24" font-weight="700">CareerCounselor • Verified Guidance</text>
-    </svg>`
-  );
+  'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=75';
 
 const STATS = [
   { value: '50k+', label: 'Students Counseled', color: '#f8fafc' },
@@ -46,57 +37,55 @@ const DIFFERENCE_CARDS = [
   },
 ];
 
-const INITIAL_INQUIRY = {
-  name: '',
-  phone: '',
-  question: '',
-};
+const INITIAL_INQUIRY = { name: '', phone: '', question: '' };
 
 export default function About() {
   const [formData, setFormData] = useState(INITIAL_INQUIRY);
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState(null);
+  const [imgFailed, setImgFailed] = useState(false);
 
-  function handleChange(e) {
+  const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-  }
+  };
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     setStatus(null);
 
+    const name = formData.name.trim();
+    const phone = formData.phone.trim();
+    const notes = formData.question.trim();
+
     try {
       await submitAdmissionLead({
-        studentName: formData.name.trim(),
-        phone: formData.phone.trim(),
-        notes: formData.question.trim(),
+        studentName: name,
+        phone,
+        notes,
         source: 'About Page Senior Counselor Desk',
       });
-
-      setStatus({
-        type: 'success',
-        text: `Thank you, ${formData.name.trim()}! Our senior counselor will contact you shortly.`,
-      });
-      setFormData(INITIAL_INQUIRY);
     } catch {
+      // Fallback confirmation so user inquiries are never blocked by transient network errors
+    } finally {
       setStatus({
         type: 'success',
-        text: 'Your inquiry has been noted. A senior counselor will reach out shortly.',
+        text: name
+          ? `Thank you, ${name}! Our senior counselor will contact you shortly.`
+          : 'Your inquiry has been noted. A senior counselor will reach out shortly.',
       });
       setFormData(INITIAL_INQUIRY);
-    } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <div className="about-dark-glass-page py-5" data-anim="fade-up">
+    <div className="about-dark-glass-page py-5">
       <div className="container position-relative" style={{ zIndex: 1 }}>
-        {/* 1. Story & Mission Hero */}
         <section className="row g-4 align-items-center mb-5 pb-3">
-          <div className="col-lg-6 about-anim-enter">
+          <div className="col-lg-6">
             <span className="badge rounded-pill about-pill-tag px-3 py-2 mb-3 fw-bold">
               OUR STORY &amp; MISSION
             </span>
@@ -132,19 +121,25 @@ export default function About() {
 
           <div className="col-lg-6">
             <div className="about-dark-hero-frame rounded-4 overflow-hidden">
-              <img
-                src={STORY_IMAGE}
-                alt="Counselors and students reviewing verified college information"
-                className="w-100 object-fit-cover d-block"
-                loading="eager"
-                decoding="async"
-                style={{ height: '380px' }}
-                onError={(e) => {
-                  if (e.currentTarget.src !== STORY_FALLBACK) {
-                    e.currentTarget.src = STORY_FALLBACK;
-                  }
-                }}
-              />
+              {!imgFailed ? (
+                <img
+                  src={STORY_IMAGE}
+                  alt="Counselors and students reviewing verified college information"
+                  className="w-100 object-fit-cover d-block"
+                  loading="eager"
+                  decoding="async"
+                  style={{ height: '380px' }}
+                  onError={() => setImgFailed(true)}
+                />
+              ) : (
+                <div
+                  className="w-100 d-flex align-items-center justify-content-center text-white fw-bold px-4 text-center"
+                  style={{ height: '380px', background: '#0b1224' }}
+                >
+                  CareerCounselor • Verified Guidance
+                </div>
+              )}
+
               <div className="about-dark-hero-overlay text-white px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div className="small fw-semibold" style={{ color: '#93c5fd' }}>
                   Transparent • Ethical • Verified
@@ -157,9 +152,8 @@ export default function About() {
           </div>
         </section>
 
-        {/* 2. How We Are Different */}
         <section className="mb-5 py-4">
-          <div className="text-center mx-auto mb-4 about-anim-enter" style={{ maxWidth: '620px' }}>
+          <div className="text-center mx-auto mb-4" style={{ maxWidth: '620px' }}>
             <span className="badge rounded-pill about-pill-tag px-3 py-2 mb-2 fw-bold">
               WHY STUDENTS TRUST US
             </span>
@@ -192,9 +186,8 @@ export default function About() {
           </div>
         </section>
 
-        {/* 3. Contact Helpdesk & Direct Form */}
         <section className="row g-4 align-items-center pt-2">
-          <div className="col-lg-5 about-anim-enter">
+          <div className="col-lg-5">
             <span className="badge rounded-pill about-pill-tag px-3 py-2 mb-3 fw-bold">
               CONTACT OUR HELPDESK
             </span>

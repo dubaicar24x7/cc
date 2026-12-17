@@ -147,7 +147,7 @@ export default function HeroSection() {
               <div
                 key={slide.id}
                 className={`carousel-item ${index === 0 ? 'active' : ''}`}
-                data-bs-interval="4500"
+                data-bs-interval="7500"
               >
                 <div className="hero-carousel-slide">
                   <div

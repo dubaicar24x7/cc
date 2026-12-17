@@ -85,7 +85,7 @@ export default function TopRankingCourse() {
               border: '1px solid rgba(255,255,255,0.1)',
             }}
           >
-            No colleges in database yet. Add colleges from Admin Dashboard.
+            No colleges found.
           </div>
         ) : (
           <div ref={trackRef} className="ranked-carousel-viewport">
