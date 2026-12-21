@@ -36,6 +36,8 @@ export default function SignupPage() {
 
       if (profile.role === 'admin') {
         router.push('/auth/dashboard/admindashboard');
+      } else if (profile.role === 'counselor') {
+        router.push('/auth/dashboard/freelaoucerdashboard');
       } else {
         router.push('/auth/dashboard/userdashboard');
       }
@@ -52,10 +54,10 @@ export default function SignupPage() {
         <div className="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
           <div className="text-center mb-4">
             <h1 className="h4 fw-bold mb-1" style={{ color: '#0b2545' }}>
-              Student Registration
+              Create Account
             </h1>
             <p className="text-muted small mb-0">
-              Create your free portal account for cutoffs &amp; counseling
+              Register as a Student or Counselor with your email
             </p>
           </div>
 

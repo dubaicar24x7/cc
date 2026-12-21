@@ -15,30 +15,75 @@ const getRoleLabel = (u) => {
   return 'Unknown';
 };
 
+function collectDocs(item) {
+  const list = Array.isArray(item?.documents) ? [...item.documents] : [];
+  if (item?.marksheet10Url && !list.some((d) => d.title === '10th Marksheet')) {
+    list.push({ title: '10th Marksheet', url: item.marksheet10Url });
+  }
+  if (item?.marksheet12Url && !list.some((d) => d.title === '12th Marksheet')) {
+    list.push({ title: '12th Marksheet', url: item.marksheet12Url });
+  }
+  return list.filter((d) => d?.url);
+}
+
 export default function StudentsSection({ users = [] }) {
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [dbUsers, setDbUsers] = useState([]);
+  const [inquiries, setInquiries] = useState([]);
   const [deletedIds, setDeletedIds] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [docsModalItem, setDocsModalItem] = useState(null);
 
   useEffect(() => {
     if (!db) return;
-    return onValue(ref(db, 'users'), (snap) => {
+    const unsubUsers = onValue(ref(db, 'users'), (snap) => {
       setDbUsers(
         snap.exists()
           ? Object.entries(snap.val()).map(([uid, val]) => ({ uid, id: uid, ...(val || {}) }))
           : []
       );
     });
+    const unsubInq = onValue(ref(db, 'inquiries'), (snap) => {
+      setInquiries(
+        snap.exists()
+          ? Object.entries(snap.val()).map(([id, val]) => ({ id, ...(val || {}) }))
+          : []
+      );
+    });
+    return () => {
+      unsubUsers();
+      unsubInq();
+    };
   }, []);
+
+  const docsByEmail = useMemo(() => {
+    const map = new Map();
+    for (const inq of inquiries) {
+      const docs = collectDocs(inq);
+      if (!docs.length) continue;
+      const key = String(inq.email || inq.uid || '').trim().toLowerCase();
+      if (!key) continue;
+      map.set(key, [...(map.get(key) || []), ...docs]);
+    }
+    return map;
+  }, [inquiries]);
 
   const records = useMemo(() => {
     const src = Array.isArray(users) && users.length > 0 ? users : dbUsers;
     return src
       .filter((u) => !deletedIds.includes(u.uid || u.id))
-      .map((u, i) => ({ ...u, _key: u.uid || u.id || i, _roleLabel: getRoleLabel(u) }));
-  }, [users, dbUsers, deletedIds]);
+      .map((u, i) => {
+        const key = String(u.email || u.uid || '').trim().toLowerCase();
+        const mergedDocs = [...collectDocs(u), ...(docsByEmail.get(key) || [])];
+        return {
+          ...u,
+          _key: u.uid || u.id || i,
+          _roleLabel: getRoleLabel(u),
+          _docs: mergedDocs,
+        };
+      });
+  }, [users, dbUsers, deletedIds, docsByEmail]);
 
   const counts = useMemo(() => {
     const c = { ALL: records.length, Admin: 0, Student: 0, Unknown: 0 };
@@ -108,12 +153,13 @@ export default function StudentsSection({ users = [] }) {
                   <th className="d-none d-md-table-cell">Email</th>
                   <th>Phone</th>
                   <th className="d-none d-sm-table-cell">City / Stream</th>
+                  <th>Documents</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-4 text-muted">No matching records found.</td>
+                    <td colSpan={7} className="text-center py-4 text-muted">No matching records found.</td>
                   </tr>
                 ) : (
                   filtered.map((st, idx) => (
@@ -152,6 +198,19 @@ export default function StudentsSection({ users = [] }) {
                           {[st.city, st.stream || st.targetCourse].filter(Boolean).join(' • ') || '—'}
                         </span>
                       </td>
+                      <td>
+                        {st._docs.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => setDocsModalItem(st)}
+                            className="btn btn-sm btn-outline-primary rounded-pill py-0 px-2"
+                          >
+                            View ({st._docs.length})
+                          </button>
+                        ) : (
+                          <span className="text-muted">None</span>
+                        )}
+                      </td>
                     </tr>
                   ))
                 )}
@@ -160,6 +219,39 @@ export default function StudentsSection({ users = [] }) {
           </div>
         </div>
       </div>
+
+      {docsModalItem && (
+        <div
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
+          style={{ background: 'rgba(15,23,42,0.55)', zIndex: 2050 }}
+          onClick={() => setDocsModalItem(null)}
+        >
+          <div
+            className="bg-white rounded-4 p-4 shadow-lg w-100"
+            style={{ maxWidth: 520 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <h3 className="h6 fw-bold mb-0">{docsModalItem.name} — Documents</h3>
+              <button type="button" className="btn-close" onClick={() => setDocsModalItem(null)} />
+            </div>
+            <div className="d-flex flex-column gap-2">
+              {docsModalItem._docs.map((doc, i) => (
+                <a
+                  key={`${doc.url}-${i}`}
+                  href={doc.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="d-flex justify-content-between align-items-center p-2.5 rounded-3 border text-decoration-none text-dark bg-light"
+                >
+                  <span className="fw-semibold small">{doc.title || doc.fileName || 'Document'}</span>
+                  <span className="badge text-bg-primary">Open</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <UserInfoModal
         user={selectedUser}

@@ -28,7 +28,8 @@ const EMPTY_FORM = {
   exams: '',
   description: '',
   highlights: [''],
-  image: '',
+  images: [],
+  hidden: false,
 };
 
 const FORM_FIELDS = [
@@ -36,33 +37,24 @@ const FORM_FIELDS = [
   { key: 'location', icon: 'bi-geo-alt-fill', placeholder: 'City / State *', col: 'col-sm-6 col-lg-4', required: true },
   { key: 'stream', icon: 'bi-laptop', placeholder: 'Stream (e.g. B.Tech) *', col: 'col-sm-6 col-lg-2', required: true },
   { key: 'fees', icon: 'bi-cash-stack', placeholder: 'Annual Fees *', col: 'col-sm-6 col-lg-2', required: true },
-
   { key: 'minScore', icon: 'bi-percent', placeholder: 'Min % Criteria', type: 'number', col: 'col-sm-6 col-md-4 col-lg-2', required: true },
   { key: 'type', icon: 'bi-bank2', type: 'select', col: 'col-sm-6 col-md-4 col-lg-2', options: ['Government', 'Private'] },
   { key: 'nirfBadge', icon: 'bi-award-fill', placeholder: 'Rank (NIRF #1)', col: 'col-sm-6 col-md-4 col-lg-2' },
   { key: 'rating', icon: 'bi-star-fill', placeholder: 'Rating (4.9)', col: 'col-sm-6 col-md-4 col-lg-2' },
   { key: 'reviews', icon: 'bi-chat-left-quote-fill', placeholder: 'Reviews (310)', col: 'col-sm-6 col-md-4 col-lg-2' },
   { key: 'placementRate', icon: 'bi-graph-up-arrow', placeholder: 'Placement % (98%)', col: 'col-sm-6 col-md-4 col-lg-2' },
-
   { key: 'avgPackage', icon: 'bi-currency-rupee', placeholder: 'Avg Package (₹22.5 LPA)', col: 'col-sm-6 col-lg-3' },
   { key: 'highestPackage', icon: 'bi-trophy-fill', placeholder: 'Highest Package (₹1.20 Cr)', col: 'col-sm-6 col-lg-3' },
   { key: 'accreditation', icon: 'bi-shield-check', placeholder: 'Accreditation (NAAC A+)', col: 'col-sm-6 col-lg-3' },
   { key: 'exams', icon: 'bi-journal-check', placeholder: 'Exams (JEE, CAT, NEET)', col: 'col-sm-6 col-lg-3' },
-
-  { key: 'description', icon: 'bi-card-text', placeholder: 'Short overview / description about the institute', col: 'col-12' },
+  { key: 'description', icon: 'bi-card-text', placeholder: 'Short overview / description', col: 'col-12' },
 ];
 
-function normalizeHighlights(raw) {
-  if (Array.isArray(raw)) {
-    const cleaned = raw.map((s) => String(s).trim()).filter(Boolean);
-    return cleaned.length ? cleaned : [''];
-  }
-  if (typeof raw === 'string' && raw.trim()) {
-    const split = raw.split(/\r?\n|,|\|/).map((s) => s.trim()).filter(Boolean);
-    return split.length ? split : [''];
-  }
-  return [''];
-}
+const getImages = (col) => {
+  if (Array.isArray(col?.images) && col.images.length) return col.images.filter(Boolean);
+  if (col?.image) return [col.image];
+  return [];
+};
 
 export default function CollegesSection({ colleges = [] }) {
   const [viewMode, setViewMode] = useState('form');
@@ -70,54 +62,42 @@ export default function CollegesSection({ colleges = [] }) {
   const [editId, setEditId] = useState(null);
   const [uploadingPic, setUploadingPic] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [selectedFileName, setSelectedFileName] = useState('');
   const fileInputRef = useRef(null);
 
   const isBusy = uploadingPic || saving;
-
-  const setField = (key) => (e) =>
-    setForm((prev) => ({ ...prev, [key]: e.target.value }));
+  const setField = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target.value }));
 
   const resetForm = () => {
     setEditId(null);
     setForm(EMPTY_FORM);
-    setSelectedFileName('');
   };
 
   async function handleFileChange(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setSelectedFileName(file.name);
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
     setUploadingPic(true);
     try {
-      const url = await uploadImage(file);
-      setForm((prev) => ({ ...prev, image: url }));
-      toast.success('Image uploaded to Cloudinary.');
+      const uploadedUrls = await Promise.all(files.map((file) => uploadImage(file)));
+      setForm((p) => ({ ...p, images: [...p.images, ...uploadedUrls.filter(Boolean)] }));
+      toast.success(`${uploadedUrls.length} image(s) uploaded.`);
     } catch (err) {
-      toast.error(err.message || 'Image upload failed');
+      toast.error(err.message || 'Upload failed');
     } finally {
       setUploadingPic(false);
       e.target.value = '';
     }
   }
 
-  const updateHighlights = (fn) =>
-    setForm((prev) => ({ ...prev, highlights: fn(prev.highlights) }));
-
-  const addHighlight = () => updateHighlights((list) => [...list, '']);
-  const editHighlight = (index, value) =>
-    updateHighlights((list) => list.map((item, i) => (i === index ? value : item)));
-  const removeHighlight = (index) =>
-    updateHighlights((list) => (list.length <= 1 ? [''] : list.filter((_, i) => i !== index)));
+  const removeImage = (index) =>
+    setForm((p) => ({ ...p, images: p.images.filter((_, idx) => idx !== index) }));
 
   async function handleSubmit(e) {
     e.preventDefault();
     if (isBusy) return;
-
     setSaving(true);
     try {
       const cleanName = form.name.trim();
+      const cleanImages = form.images.map((u) => String(u).trim()).filter(Boolean);
       const payload = {
         name: cleanName,
         slug: slugifyCollege(cleanName),
@@ -136,19 +116,20 @@ export default function CollegesSection({ colleges = [] }) {
         exams: form.exams.trim(),
         description: form.description.trim(),
         highlights: form.highlights.map((h) => h.trim()).filter(Boolean),
-        image: form.image.trim(),
+        images: cleanImages,
+        image: cleanImages[0] || '',
+        hidden: Boolean(form.hidden),
       };
-
       if (editId) {
         await updateCollegeInDb(editId, payload);
-        toast.success('College updated in database.');
+        toast.success('College updated.');
       } else {
         await addCollegeToDb(payload);
-        toast.success('College added to database.');
+        toast.success('College added.');
       }
       resetForm();
     } catch (err) {
-      toast.error(err.message || 'Could not save college');
+      toast.error(err.message || 'Save failed');
     } finally {
       setSaving(false);
     }
@@ -157,26 +138,24 @@ export default function CollegesSection({ colleges = [] }) {
   function startEdit(col) {
     setEditId(col.id);
     setForm({
-      name: col.name || '',
-      location: col.location || '',
-      stream: col.stream || 'B.Tech',
-      fees: col.fees || '',
+      ...EMPTY_FORM,
+      ...col,
       minScore: col.minScore ? String(col.minScore) : '',
-      type: col.type || 'Government',
-      nirfBadge: col.nirfBadge || '',
-      rating: col.rating || '',
-      reviews: col.reviews || '',
-      accreditation: col.accreditation || '',
-      avgPackage: col.avgPackage || '',
-      highestPackage: col.highestPackage || '',
-      placementRate: col.placementRate || '',
-      exams: col.exams || '',
-      description: col.description || '',
-      highlights: normalizeHighlights(col.highlights),
-      image: col.image || '',
+      highlights: Array.isArray(col.highlights) && col.highlights.length ? col.highlights : [''],
+      images: getImages(col),
+      hidden: Boolean(col.hidden),
     });
-    setSelectedFileName(col.image ? 'Uploaded image' : '');
     setViewMode('form');
+  }
+
+  async function handleToggleHide(col) {
+    try {
+      const nextHidden = !Boolean(col.hidden);
+      await updateCollegeInDb(col.id, { hidden: nextHidden });
+      toast.success(nextHidden ? 'College hidden.' : 'College visible.');
+    } catch (err) {
+      toast.error(err.message || 'Update failed');
+    }
   }
 
   async function handleDelete(id) {
@@ -185,135 +164,96 @@ export default function CollegesSection({ colleges = [] }) {
       if (editId === id) resetForm();
       toast.success('College deleted.');
     } catch (err) {
-      toast.error(err.message || 'Could not delete college');
+      toast.error(err.message || 'Delete failed');
     }
   }
 
-  const renderField = (field) => (
-    <div key={field.key} className={field.col}>
-      <div
-        className="d-flex align-items-center bg-white rounded-3 border px-3 shadow-2xs"
-        style={{ minHeight: 42 }}
-      >
-        <i className={`bi ${field.icon} me-2 flex-shrink-0 text-primary`} />
-        {field.type === 'select' ? (
-          <select
-            className="form-select form-select-sm border-0 bg-transparent p-0 shadow-none text-dark fw-medium"
-            value={form[field.key]}
-            onChange={setField(field.key)}
-            aria-label={field.key}
-          >
-            {field.options.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <input
-            type={field.type || 'text'}
-            className="form-control form-control-sm border-0 bg-transparent p-0 shadow-none text-dark"
-            placeholder={field.placeholder}
-            value={form[field.key]}
-            onChange={setField(field.key)}
-            required={Boolean(field.required)}
-          />
-        )}
-      </div>
-    </div>
-  );
-
   return (
     <div className="cc-card overflow-hidden p-0 rounded-4 border bg-white shadow-sm">
-      <div className="px-3 px-md-4 pt-3 pb-4 d-flex flex-wrap justify-content-between align-items-center gap-2 cc-sec-hero">
-        <div className="d-flex align-items-center gap-2.5">
-          <span className="cc-brand-icon cc-sec-icon">
-            <i className={`bi ${viewMode === 'list' ? 'bi-list-ul' : 'bi-mortarboard-fill'}`} />
-          </span>
-          <div>
-            <h2 className="h6 fw-bold mb-0 text-dark">
-              {viewMode === 'list'
-                ? `Published Colleges (${colleges.length})`
-                : editId
-                  ? 'Update College'
-                  : 'Add College for Students'}
-            </h2>
-            <small className="text-secondary">
-              {viewMode === 'list'
-                ? 'Manage listed institutes, fees & placements'
-                : 'Fill institute details, packages & highlights'}
-            </small>
-          </div>
+      <div className="px-3 px-md-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2 cc-sec-hero">
+        <div>
+          <h2 className="h6 fw-bold mb-0 text-dark">
+            {viewMode === 'list' ? `Colleges (${colleges.length})` : editId ? 'Update College' : 'Add College'}
+          </h2>
+          <small className="text-secondary">Manage institutes, multiple photos &amp; visibility</small>
+        </div>
+        <div className="btn-group btn-group-sm">
+          <button
+            type="button"
+            onClick={() => setViewMode('form')}
+            className={`btn ${viewMode === 'form' ? 'btn-primary' : 'btn-outline-primary'}`}
+          >
+            {editId ? 'Edit' : 'Add'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            className={`btn ${viewMode === 'list' ? 'btn-primary' : 'btn-outline-primary'}`}
+          >
+            View ({colleges.length})
+          </button>
         </div>
       </div>
 
-      <div className="px-3 px-md-4">
-        <div className="d-grid p-1 mx-auto shadow-sm cc-sec-tabs" style={{ maxWidth: 320 }}>
-          {[
-            { mode: 'form', icon: 'bi-plus-circle-fill', label: editId ? 'Edit' : 'Add' },
-            { mode: 'list', icon: 'bi-list-ul', label: `View (${colleges.length})` },
-          ].map((tab) => (
-            <button
-              key={tab.mode}
-              type="button"
-              onClick={() => setViewMode(tab.mode)}
-              className={`btn btn-sm rounded-pill py-1.5 px-3 fw-semibold d-flex align-items-center justify-content-center gap-1.5 border-0 cc-sec-tab-btn ${
-                viewMode === tab.mode ? 'active' : ''
-              }`}
-            >
-              <i className={`bi ${tab.icon}`} />
-              <span>{tab.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="p-3 p-md-4 pt-3">
+      <div className="p-3 p-md-4">
         {viewMode === 'form' ? (
-          <form onSubmit={handleSubmit} className="row g-3 align-items-start">
-            {FORM_FIELDS.map(renderField)}
+          <form onSubmit={handleSubmit} className="row g-3">
+            {FORM_FIELDS.map((f) => (
+              <div key={f.key} className={f.col}>
+                <div className="d-flex align-items-center bg-white rounded-3 border px-3" style={{ minHeight: 42 }}>
+                  <i className={`bi ${f.icon} me-2 text-primary`} />
+                  {f.type === 'select' ? (
+                    <select className="form-select form-select-sm border-0 p-0 shadow-none" value={form[f.key]} onChange={setField(f.key)}>
+                      {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  ) : (
+                    <input
+                      type={f.type || 'text'}
+                      className="form-control form-control-sm border-0 p-0 shadow-none"
+                      placeholder={f.placeholder}
+                      value={form[f.key]}
+                      onChange={setField(f.key)}
+                      required={Boolean(f.required)}
+                    />
+                  )}
+                </div>
+              </div>
+            ))}
 
             <div className="col-12">
-              <div className="p-3 rounded-4 bg-light border">
-                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2.5">
-                  <span className="small fw-bold d-inline-flex align-items-center gap-1.5 cc-link-indigo">
-                    <i className="bi bi-stars" />
-                    Highlights &amp; Admissions Points
-                  </span>
+              <div className="p-3 rounded-3 bg-light border">
+                <div className="d-flex justify-content-between align-items-center mb-2">
+                  <span className="small fw-bold">Highlights</span>
                   <button
                     type="button"
-                    onClick={addHighlight}
-                    className="btn btn-sm bg-white border fw-semibold px-2.5 py-1 rounded-pill cc-link-indigo shadow-2xs"
+                    onClick={() => setForm((p) => ({ ...p, highlights: [...p.highlights, ''] }))}
+                    className="btn btn-sm btn-outline-primary py-0 px-2"
                   >
-                    + Add Highlight
+                    + Add
                   </button>
                 </div>
-
                 <div className="d-flex flex-column gap-2">
-                  {form.highlights.map((item, idx) => (
-                    <div key={idx} className="d-flex gap-2 align-items-center">
-                      <div
-                        className="d-flex align-items-center bg-white rounded-3 border px-3 flex-grow-1"
-                        style={{ minHeight: 40 }}
-                      >
-                        <i className="bi bi-check2-circle me-2 flex-shrink-0 text-success" />
-                        <input
-                          type="text"
-                          className="form-control form-control-sm border-0 bg-transparent p-0 shadow-none text-dark"
-                          placeholder={`Highlight ${idx + 1} (e.g. 100% placement assistance, modern labs)`}
-                          value={item}
-                          onChange={(e) => editHighlight(idx, e.target.value)}
-                        />
-                      </div>
-
+                  {form.highlights.map((h, i) => (
+                    <div key={i} className="d-flex gap-2">
+                      <input
+                        type="text"
+                        className="form-control form-control-sm bg-white"
+                        placeholder={`Highlight ${i + 1}`}
+                        value={h}
+                        onChange={(e) =>
+                          setForm((p) => ({
+                            ...p,
+                            highlights: p.highlights.map((x, idx) => (idx === i ? e.target.value : x)),
+                          }))
+                        }
+                      />
                       {form.highlights.length > 1 && (
                         <button
                           type="button"
-                          onClick={() => removeHighlight(idx)}
-                          className="btn btn-sm btn-outline-danger rounded-3 px-2.5 flex-shrink-0"
-                          style={{ height: 40 }}
-                          title="Remove highlight"
-                          aria-label="Remove highlight"
+                          onClick={() =>
+                            setForm((p) => ({ ...p, highlights: p.highlights.filter((_, idx) => idx !== i) }))
+                          }
+                          className="btn btn-sm btn-outline-danger"
                         >
                           <i className="bi bi-trash3" />
                         </button>
@@ -324,150 +264,139 @@ export default function CollegesSection({ colleges = [] }) {
               </div>
             </div>
 
-            <div className="col-md-6 pt-1 d-flex align-items-center gap-2.5 flex-wrap">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="d-none"
-                onChange={handleFileChange}
-                disabled={isBusy}
-              />
-              <button
-                type="button"
-                onClick={() => !isBusy && fileInputRef.current?.click()}
-                disabled={isBusy}
-                className="btn btn-sm bg-white border rounded-pill px-3 py-2 fw-semibold cc-link-indigo shadow-2xs"
-              >
-                <i className="bi bi-cloud-arrow-up-fill me-1.5" />
-                {uploadingPic ? 'Uploading...' : 'Choose File'}
-              </button>
+            <div className="col-12">
+              <div className="p-3 rounded-3 bg-light border">
+                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <span className="small fw-bold">College Photos ({form.images.length})</span>
+                  <div>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="d-none"
+                      onChange={handleFileChange}
+                      disabled={isBusy}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isBusy}
+                      className="btn btn-sm btn-outline-primary"
+                    >
+                      <i className="bi bi-images me-1" />
+                      {uploadingPic ? 'Uploading...' : 'Add Photos'}
+                    </button>
+                  </div>
+                </div>
 
-              {form.image && (
-                <img
-                  src={optimizeMediaUrl(form.image, 140)}
-                  alt="Preview"
-                  width={48}
-                  height={34}
-                  className="rounded-2 object-fit-cover border"
-                />
-              )}
-
-              <span className="text-truncate small text-muted" style={{ maxWidth: 220 }}>
-                {selectedFileName || (form.image ? 'Image ready' : 'No file chosen')}
-              </span>
+                {form.images.length === 0 ? (
+                  <small className="text-muted">First photo will be used as the cover image.</small>
+                ) : (
+                  <div className="d-flex flex-wrap gap-2 mt-2">
+                    {form.images.map((url, idx) => (
+                      <div key={`${url}-${idx}`} className="position-relative">
+                        <img
+                          src={optimizeMediaUrl(url, 180)}
+                          alt={`College ${idx + 1}`}
+                          width={76}
+                          height={56}
+                          className="rounded-2 object-fit-cover border"
+                        />
+                        {idx === 0 && (
+                          <span
+                            className="badge bg-primary position-absolute bottom-0 start-0 m-1"
+                            style={{ fontSize: '0.6rem' }}
+                          >
+                            Cover
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeImage(idx)}
+                          className="btn btn-danger btn-sm position-absolute top-0 end-0 p-0 rounded-circle d-flex align-items-center justify-content-center"
+                          style={{ width: 20, height: 20, transform: 'translate(25%, -25%)' }}
+                          aria-label="Remove photo"
+                        >
+                          <i className="bi bi-x" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="col-md-6 pt-1 d-flex justify-content-md-end align-items-center gap-2">
+            <div className="col-12 d-flex justify-content-end gap-2">
               {editId && (
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  disabled={isBusy}
-                  className="btn btn-sm bg-white border rounded-pill px-3 py-2 fw-semibold text-secondary"
-                >
+                <button type="button" onClick={resetForm} disabled={isBusy} className="btn btn-sm btn-outline-secondary px-3">
                   Cancel
                 </button>
               )}
-              <button
-                type="submit"
-                disabled={isBusy}
-                className={`btn text-white px-4 py-2 fw-semibold rounded-pill d-inline-flex align-items-center justify-content-center gap-2 border-0 shadow-sm w-100 w-md-auto cc-cta-btn ${
-                  editId ? 'is-edit' : ''
-                }`}
-              >
-                <i className="bi bi-send-fill" />
-                <span>
-                  {uploadingPic
-                    ? 'Uploading...'
-                    : saving
-                      ? 'Saving...'
-                      : editId
-                        ? 'Update College'
-                        : 'Add College'}
-                </span>
-                <i className="bi bi-chevron-right small" />
+              <button type="submit" disabled={isBusy} className="btn btn-primary btn-sm px-4 fw-semibold">
+                {saving ? 'Saving...' : editId ? 'Update' : 'Add College'}
               </button>
             </div>
           </form>
         ) : (
-          <div className="table-responsive bg-white rounded-3 border cc-table-wrap">
+          <div className="table-responsive bg-white rounded-3 border">
             <table className="table table-hover align-middle mb-0 small">
-              <thead className="cc-table-head">
+              <thead>
                 <tr>
-                  <th>Pic</th>
+                  <th>Pics</th>
                   <th>College</th>
                   <th className="d-none d-md-table-cell">Location</th>
                   <th>Stream</th>
                   <th className="d-none d-sm-table-cell">Fees</th>
-                  <th className="d-none d-lg-table-cell">Avg / Highest</th>
                   <th className="text-end">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {colleges.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="text-center py-4 text-muted">
-                      No colleges added yet.
-                    </td>
-                  </tr>
+                  <tr><td colSpan={6} className="text-center py-4 text-muted">No colleges added yet.</td></tr>
                 ) : (
-                  colleges.map((col) => (
-                    <tr key={col.id}>
-                      <td>
-                        {col.image ? (
-                          <img
-                            src={optimizeMediaUrl(col.image, 120)}
-                            alt={col.name}
-                            width={48}
-                            height={34}
-                            loading="lazy"
-                            className="rounded-2 object-fit-cover border"
-                          />
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
-                      </td>
-                      <td>
-                        <Link
-                          href={`/colleges/${col.slug || col.id}`}
-                          className="fw-semibold text-decoration-none d-block cc-link-indigo"
-                        >
-                          {col.name}
-                        </Link>
-                        <span className="text-muted d-md-none small">
-                          {col.location}
-                        </span>
-                      </td>
-                      <td className="d-none d-md-table-cell">{col.location}</td>
-                      <td>
-                        <span className="badge rounded-pill px-2.5 py-1 fw-semibold cc-badge-indigo">
-                          {col.stream}
-                        </span>
-                      </td>
-                      <td className="d-none d-sm-table-cell">{col.fees || '—'}</td>
-                      <td className="d-none d-lg-table-cell">
-                        <span className="text-success fw-semibold">{col.avgPackage || '—'}</span>
-                        {col.highestPackage ? ` / ${col.highestPackage}` : ''}
-                      </td>
-                      <td className="text-end text-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => startEdit(col)}
-                          className="btn btn-sm btn-outline-primary rounded-pill px-2.5 me-1"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(col.id)}
-                          className="btn btn-sm btn-outline-danger rounded-pill px-2.5"
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                  colleges.map((col) => {
+                    const isHidden = Boolean(col.hidden);
+                    const pics = getImages(col);
+                    return (
+                      <tr key={col.id} className={isHidden ? 'opacity-50' : ''}>
+                        <td className="text-nowrap">
+                          {pics.length > 0 ? (
+                            <div className="d-inline-flex align-items-center gap-1">
+                              <img
+                                src={optimizeMediaUrl(pics[0], 120)}
+                                alt={col.name}
+                                width={44}
+                                height={32}
+                                className="rounded object-fit-cover border"
+                              />
+                              {pics.length > 1 && <span className="badge bg-light text-dark border">+{pics.length - 1}</span>}
+                            </div>
+                          ) : '—'}
+                        </td>
+                        <td>
+                          <Link href={`/colleges/${col.slug || col.id}`} className="fw-semibold text-decoration-none">
+                            {col.name}
+                          </Link>
+                          {isHidden && <span className="badge bg-secondary ms-2">Hidden</span>}
+                        </td>
+                        <td className="d-none d-md-table-cell">{col.location}</td>
+                        <td><span className="badge bg-primary-subtle text-primary">{col.stream}</span></td>
+                        <td className="d-none d-sm-table-cell">{col.fees || '—'}</td>
+                        <td className="text-end text-nowrap">
+                          <button type="button" onClick={() => startEdit(col)} className="btn btn-sm btn-outline-primary me-1">Edit</button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleHide(col)}
+                            className={`btn btn-sm me-1 ${isHidden ? 'btn-success' : 'btn-outline-secondary'}`}
+                          >
+                            {isHidden ? 'Unhide' : 'Hide'}
+                          </button>
+                          <button type="button" onClick={() => handleDelete(col.id)} className="btn btn-sm btn-outline-danger">Delete</button>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>

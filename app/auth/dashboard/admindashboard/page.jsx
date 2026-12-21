@@ -25,6 +25,7 @@ import ExamsSection from './ExamsSection';
 import StudentsSection from './StudentsSection';
 import CoursesSection from './CoursesSection';
 import FollowupsSection from './FollowupsSection';
+import Createfreelancer from './Createfreelancer';
 import AdminAdvisorChatSection from './AdminAdvisorChatSection';
 import AdminProfileSection from './AdminProfileSection';
 import AdminAdmissionStepsModal from './AdminAdmissionStepsModal';
@@ -40,6 +41,7 @@ const MENU = [
   { id: 'counseling', label: 'Counseling Requests', short: 'Counseling', icon: 'bi-calendar2-check-fill' },
   { id: 'admissions', label: 'Admission Finalize', short: 'Admissions', icon: 'bi-patch-check-fill' },
   { id: 'leads', label: 'Contact & Enquiries', short: 'Leads', icon: 'bi-chat-left-text-fill' },
+  { id: 'freelancers', label: 'Freelancers / Counselors', short: 'Counselors', icon: 'bi-person-workspace' },
   { id: 'chats', label: 'Advisor Chats', short: 'Chats', icon: 'bi-whatsapp' },
   { id: 'students', label: 'Students', short: 'Students', icon: 'bi-people-fill' },
   { id: 'courses', label: 'Courses & Fees', short: 'Courses', icon: 'bi-journal-bookmark-fill' },
@@ -47,7 +49,7 @@ const MENU = [
   { id: 'profile', label: 'Admin Profile', short: 'Profile', icon: 'bi-person-badge-fill' },
 ];
 
-const MOBILE_DOCK = [MENU[0], MENU[1], MENU[3], MENU[4], MENU[9]];
+const MOBILE_DOCK = [MENU[0], MENU[1], MENU[3], MENU[6], MENU[10]];
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -74,10 +76,10 @@ export default function AdminDashboardPage() {
       return;
     }
 
-    let unsubC = () => {};
-    let unsubE = () => {};
-    let unsubL = () => {};
-    let unsubU = () => {};
+    let unsubC = () => { };
+    let unsubE = () => { };
+    let unsubL = () => { };
+    let unsubU = () => { };
 
     const unsubAuth = onAuthStateChanged(auth, async (u) => {
       if (!u) {
@@ -99,7 +101,7 @@ export default function AdminDashboardPage() {
             role = isWhitelisted ? 'admin' : p.role || 'user';
             name = p.name || name;
           }
-        } catch {}
+        } catch { }
       }
 
       if (role !== 'admin') {
@@ -150,8 +152,8 @@ export default function AdminDashboardPage() {
     () =>
       q
         ? colleges.filter((c) =>
-            [c.name, c.location, c.stream].some((v) => (v || '').toLowerCase().includes(q))
-          )
+          [c.name, c.location, c.stream].some((v) => (v || '').toLowerCase().includes(q))
+        )
         : colleges,
     [colleges, q]
   );
@@ -160,10 +162,10 @@ export default function AdminDashboardPage() {
     () =>
       q
         ? exams.filter((item) =>
-            [item.title, item.stream, item.status].some((v) =>
-              (v || '').toLowerCase().includes(q)
-            )
+          [item.title, item.stream, item.status].some((v) =>
+            (v || '').toLowerCase().includes(q)
           )
+        )
         : exams,
     [exams, q]
   );
@@ -172,10 +174,10 @@ export default function AdminDashboardPage() {
     () =>
       q
         ? leads.filter((l) =>
-            [l.studentName, l.name, l.phone, l.notes, l.status, l.city, l.stream].some((v) =>
-              (v || '').toLowerCase().includes(q)
-            )
+          [l.studentName, l.name, l.phone, l.notes, l.status, l.city, l.stream].some((v) =>
+            (v || '').toLowerCase().includes(q)
           )
+        )
         : leads,
     [leads, q]
   );
@@ -404,9 +406,8 @@ export default function AdminDashboardPage() {
 
                         <div className="d-flex align-items-center gap-2">
                           <span
-                            className={`badge rounded-pill ${
-                              isFinal ? 'bg-success text-white' : 'bg-primary-subtle text-primary'
-                            }`}
+                            className={`badge rounded-pill ${isFinal ? 'bg-success text-white' : 'bg-primary-subtle text-primary'
+                              }`}
                           >
                             {isFinal ? '✓ Finalized' : `${doneSteps}/4 Steps Done`}
                           </span>
@@ -429,6 +430,8 @@ export default function AdminDashboardPage() {
           {tab === 'leads' && (
             <ContactLeadsSection leads={filteredLeads} onNotify={notify} />
           )}
+
+          {tab === 'freelancers' && (<Createfreelancer leads={filteredLeads} users={users} />)}
 
           {tab === 'chats' && (
             <AdminAdvisorChatSection adminName={admin?.name || 'Admin Counselor'} />

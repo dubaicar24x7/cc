@@ -5,6 +5,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { push, ref, set } from 'firebase/database';
 import { toast } from 'sonner';
 import { auth, db } from '@/services/firebase';
+import { uploadMediaFile } from '@/services/cloudinaryUpload';
 
 const STREAMS = [
   'Engineering (PCM)',
@@ -64,6 +65,15 @@ const FORM_FIELDS = [
     colClass: 'col-12 col-sm-6',
     tone: 'orange',
     required: true,
+    trim: true,
+  },
+  {
+    name: 'idReference',
+    label: 'Identity / Enrollment Ref (Optional)',
+    type: 'text',
+    placeholder: 'e.g. Roll No / Application Ref (avoid sensitive ID digits)',
+    colClass: 'col-12 col-sm-6',
+    tone: 'amber',
     trim: true,
   },
   {
@@ -138,24 +148,6 @@ const INITIAL_FORM = FORM_FIELDS.reduce((acc, field) => {
   return acc;
 }, {});
 
-function buildPayload(form, uid) {
-  const cleaned = FORM_FIELDS.reduce((acc, field) => {
-    const raw = form[field.name] ?? '';
-    acc[field.name] = field.trim ? String(raw).trim() : raw;
-    return acc;
-  }, {});
-
-  return {
-    ...cleaned,
-    uid: uid || null,
-    interestArea: cleaned.interestArea || cleaned.stream,
-    requestType: 'Counseling Booking',
-    source: 'Counseling Page & Section',
-    status: 'New Inquiry',
-    createdAt: Date.now(),
-  };
-}
-
 function FormField({ field, value, onChange, minDate }) {
   const inputId = `counseling-${field.name}`;
   const toneClass = field.tone ? `cf-tone-${field.tone}` : 'cf-tone-indigo';
@@ -207,6 +199,14 @@ export default function CounselingFormSection({ nodePath = 'inquiries', onSubmit
   const [authUser, setAuthUser] = useState({ uid: '', name: '', email: '' });
   const [submitting, setSubmitting] = useState(false);
 
+  const [marksheet10File, setMarksheet10File] = useState(null);
+  const [marksheet12File, setMarksheet12File] = useState(null);
+
+  const [extraDocs, setExtraDocs] = useState([]);
+  const [newDocTitle, setNewDocTitle] = useState('');
+  const [newDocFile, setNewDocFile] = useState(null);
+  const [docInputKey, setDocInputKey] = useState(0);
+
   const todayISO = useMemo(() => new Date().toISOString().split('T')[0], []);
 
   useEffect(() => {
@@ -238,13 +238,54 @@ export default function CounselingFormSection({ nodePath = 'inquiries', onSubmit
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
+  function handleAddExtraDoc() {
+    const title = newDocTitle.trim();
+    if (!title || !newDocFile) {
+      toast.error('Document title aur file dono select karein.');
+      return;
+    }
+    setExtraDocs((prev) => [
+      ...prev,
+      {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        title,
+        file: newDocFile,
+        fileName: newDocFile.name,
+      },
+    ]);
+    setNewDocTitle('');
+    setNewDocFile(null);
+    setDocInputKey((k) => k + 1);
+  }
+
+  function handleRemoveExtraDoc(id) {
+    setExtraDocs((prev) => prev.filter((d) => d.id !== id));
+  }
+
   const handleReset = () => {
     setForm({
       ...INITIAL_FORM,
       name: authUser.name,
       email: authUser.email,
     });
+    setMarksheet10File(null);
+    setMarksheet12File(null);
+    setExtraDocs([]);
+    setNewDocTitle('');
+    setNewDocFile(null);
+    setDocInputKey((k) => k + 1);
   };
+
+  async function uploadSingleDoc(title, file, folder) {
+    if (!file) return null;
+    const uploaded = await uploadMediaFile(file, { folder });
+    return {
+      title,
+      url: uploaded?.url || uploaded?.secure_url || '',
+      fileName: file.name,
+      uploadedAt: Date.now(),
+    };
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -252,7 +293,42 @@ export default function CounselingFormSection({ nodePath = 'inquiries', onSubmit
 
     setSubmitting(true);
     try {
-      const payload = buildPayload(form, authUser.uid);
+      const cleaned = FORM_FIELDS.reduce((acc, field) => {
+        const raw = form[field.name] ?? '';
+        acc[field.name] = field.trim ? String(raw).trim() : raw;
+        return acc;
+      }, {});
+
+      const documents = [];
+      const docFolder = `counseling-docs/${authUser.uid || 'guest'}`;
+
+      if (marksheet10File) {
+        const d10 = await uploadSingleDoc('10th Marksheet', marksheet10File, docFolder);
+        if (d10?.url) documents.push(d10);
+      }
+
+      if (marksheet12File) {
+        const d12 = await uploadSingleDoc('12th Marksheet', marksheet12File, docFolder);
+        if (d12?.url) documents.push(d12);
+      }
+
+      for (const doc of extraDocs) {
+        const uploadedExtra = await uploadSingleDoc(doc.title, doc.file, docFolder);
+        if (uploadedExtra?.url) documents.push(uploadedExtra);
+      }
+
+      const payload = {
+        ...cleaned,
+        uid: authUser.uid || null,
+        interestArea: cleaned.interestArea || cleaned.stream,
+        requestType: 'Counseling Booking',
+        source: 'Counseling Page & Section',
+        status: 'New Inquiry',
+        documents,
+        marksheet10Url: documents.find((d) => d.title === '10th Marksheet')?.url || '',
+        marksheet12Url: documents.find((d) => d.title === '12th Marksheet')?.url || '',
+        createdAt: Date.now(),
+      };
 
       let savedId = null;
       if (db) {
@@ -263,7 +339,7 @@ export default function CounselingFormSection({ nodePath = 'inquiries', onSubmit
 
       onSubmitted?.({ id: savedId, ...payload });
       handleReset();
-      toast.success('Counseling request booked! Our advisor will contact you soon.');
+      toast.success('Counseling request & documents submitted! Admin panel mein sync ho gaye.');
     } catch (err) {
       toast.error(err?.message || 'Could not submit counseling request');
     } finally {
@@ -282,15 +358,15 @@ export default function CounselingFormSection({ nodePath = 'inquiries', onSubmit
             <span className="badge rounded-pill cf-hero-tag mb-1">1-on-1 Admission Desk</span>
             <h2 className="h5 fw-bold mb-0 text-truncate">Book Free Career Counseling</h2>
             <small className="cf-hero-sub d-block">
-              Personalized guidance for colleges, courses, fees &amp; entrance exams
+              Personalized guidance + document upload for colleges &amp; counseling
             </small>
           </div>
         </div>
 
         <div className="d-flex flex-wrap gap-2">
           <span className="cf-chip rounded-pill px-3 py-1.5 small fw-semibold">
-            <i className="bi bi-lightning-charge-fill me-1" />
-            Quick Callback
+            <i className="bi bi-file-earmark-check-fill me-1" />
+            Docs Sync to Admin
           </span>
           <span className="cf-chip cf-chip-amber rounded-pill px-3 py-1.5 small fw-bold">
             100% Free
@@ -308,6 +384,116 @@ export default function CounselingFormSection({ nodePath = 'inquiries', onSubmit
             minDate={todayISO}
           />
         ))}
+
+        {/* Marksheets & Add New Document */}
+        <div className="col-12">
+          <div className="p-3 rounded-4 border bg-light d-flex flex-column gap-3">
+            <div>
+              <h3 className="h6 fw-bold mb-0 text-dark">
+                <i className="bi bi-folder-plus text-primary me-2" />
+                Student Documents (10th, 12th Marksheet &amp; Add New)
+              </h3>
+              <small className="text-muted">
+                PDF, JPG ya PNG upload karein — Admin panel mein directly show honge.
+              </small>
+            </div>
+
+            <div className="row g-3">
+              <div className="col-md-6">
+                <label htmlFor="marksheet10" className="form-label small fw-bold text-dark mb-1">
+                  10th Marksheet
+                </label>
+                <input
+                  id="marksheet10"
+                  type="file"
+                  accept=".pdf,image/*"
+                  className="form-control form-control-sm"
+                  onChange={(e) => setMarksheet10File(e.target.files?.[0] || null)}
+                />
+                {marksheet10File && (
+                  <small className="text-success d-block mt-1">
+                    Selected: {marksheet10File.name}
+                  </small>
+                )}
+              </div>
+
+              <div className="col-md-6">
+                <label htmlFor="marksheet12" className="form-label small fw-bold text-dark mb-1">
+                  12th Marksheet
+                </label>
+                <input
+                  id="marksheet12"
+                  type="file"
+                  accept=".pdf,image/*"
+                  className="form-control form-control-sm"
+                  onChange={(e) => setMarksheet12File(e.target.files?.[0] || null)}
+                />
+                {marksheet12File && (
+                  <small className="text-success d-block mt-1">
+                    Selected: {marksheet12File.name}
+                  </small>
+                )}
+              </div>
+            </div>
+
+            {/* Add New Document Row */}
+            <div className="border-top pt-3">
+              <div className="small fw-bold text-dark mb-2">Add New Document</div>
+              <div className="row g-2 align-items-center">
+                <div className="col-md-4">
+                  <input
+                    type="text"
+                    className="form-control form-control-sm"
+                    placeholder="Document Name / Title (e.g. TC, Migration)"
+                    value={newDocTitle}
+                    onChange={(e) => setNewDocTitle(e.target.value)}
+                  />
+                </div>
+                <div className="col-md-5">
+                  <input
+                    key={docInputKey}
+                    type="file"
+                    accept=".pdf,image/*"
+                    className="form-control form-control-sm"
+                    onChange={(e) => setNewDocFile(e.target.files?.[0] || null)}
+                  />
+                </div>
+                <div className="col-md-3 d-grid">
+                  <button
+                    type="button"
+                    onClick={handleAddExtraDoc}
+                    className="btn btn-sm btn-outline-primary fw-semibold"
+                  >
+                    <i className="bi bi-plus-circle me-1" />
+                    Add New
+                  </button>
+                </div>
+              </div>
+
+              {extraDocs.length > 0 && (
+                <div className="d-flex flex-wrap gap-2 mt-2">
+                  {extraDocs.map((doc) => (
+                    <span
+                      key={doc.id}
+                      className="badge rounded-pill bg-white text-dark border px-3 py-2 d-inline-flex align-items-center gap-2"
+                    >
+                      <span>
+                        <strong>{doc.title}:</strong> {doc.fileName}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveExtraDoc(doc.id)}
+                        className="btn-close"
+                        style={{ width: 8, height: 8 }}
+                        aria-label="Remove document"
+                      />
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
 
         <div className="col-12 d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-3 pt-3 mt-2 cf-footer">
           <small className="cf-privacy d-inline-flex align-items-center gap-1.5 fw-medium">
@@ -332,7 +518,7 @@ export default function CounselingFormSection({ nodePath = 'inquiries', onSubmit
               {submitting ? (
                 <>
                   <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />
-                  Booking...
+                  Uploading &amp; Booking...
                 </>
               ) : (
                 <>
@@ -360,95 +546,29 @@ export default function CounselingFormSection({ nodePath = 'inquiries', onSubmit
           border: 1px solid #e2e8f0;
           box-shadow: 0 16px 36px -16px rgba(37, 99, 235, 0.22);
         }
-
-        .cf-body,
-        .cf-body > * {
-          box-sizing: border-box;
-        }
-
+        .cf-body, .cf-body > * { box-sizing: border-box; }
         .cf-hero-banner {
-          background:
-            linear-gradient(115deg, rgba(29, 78, 216, 0.94) 0%, rgba(79, 70, 229, 0.92) 52%, rgba(8, 145, 178, 0.92) 100%);
+          background: linear-gradient(115deg, rgba(29, 78, 216, 0.94) 0%, rgba(79, 70, 229, 0.92) 52%, rgba(8, 145, 178, 0.92) 100%);
           box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.16);
         }
-
         .cf-hero-icon {
-          width: 46px;
-          height: 46px;
+          width: 46px; height: 46px;
           background: rgba(255, 255, 255, 0.18);
           border: 1px solid rgba(255, 255, 255, 0.28);
           backdrop-filter: blur(6px);
         }
-
-        .cf-hero-tag {
-          background: rgba(255, 255, 255, 0.18);
-          color: #ffffff;
-          font-weight: 600;
-          letter-spacing: 0.02em;
-        }
-
-        .cf-hero-sub {
-          color: rgba(255, 255, 255, 0.88);
-        }
-
-        .cf-chip {
-          background: rgba(255, 255, 255, 0.16);
-          border: 1px solid rgba(255, 255, 255, 0.25);
-          color: #ffffff;
-        }
-
-        .cf-chip-amber {
-          background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-          border-color: transparent;
-          color: #1e293b;
-        }
-
-        .cf-tone-indigo {
-          --field-accent: #4f46e5;
-          --field-ring: rgba(79, 70, 229, 0.16);
-          --field-bg: #f8faff;
-        }
-        .cf-tone-cyan {
-          --field-accent: #0891b2;
-          --field-ring: rgba(8, 145, 178, 0.16);
-          --field-bg: #f4fbfd;
-        }
-        .cf-tone-orange {
-          --field-accent: #ea580c;
-          --field-ring: rgba(234, 88, 12, 0.16);
-          --field-bg: #fff8f4;
-        }
-        .cf-tone-rose {
-          --field-accent: #e11d48;
-          --field-ring: rgba(225, 29, 72, 0.16);
-          --field-bg: #fff5f7;
-        }
-        .cf-tone-amber {
-          --field-accent: #d97706;
-          --field-ring: rgba(217, 119, 6, 0.18);
-          --field-bg: #fffbeb;
-        }
-
-        .cf-label {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.42rem;
-          color: var(--cf-ink);
-        }
-
-        .cf-dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background: var(--field-accent);
-          flex-shrink: 0;
-        }
-
-        .cf-req {
-          color: #e11d48;
-          margin-left: 1px;
-        }
-
+        .cf-hero-tag { background: rgba(255, 255, 255, 0.18); color: #ffffff; font-weight: 600; }
+        .cf-hero-sub { color: rgba(255, 255, 255, 0.88); }
+        .cf-chip { background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.25); color: #ffffff; }
+        .cf-chip-amber { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); border-color: transparent; color: #1e293b; }
+        .cf-tone-indigo { --field-accent: #4f46e5; --field-ring: rgba(79, 70, 229, 0.16); --field-bg: #f8faff; }
+        .cf-tone-cyan { --field-accent: #0891b2; --field-ring: rgba(8, 145, 178, 0.16); --field-bg: #f4fbfd; }
+        .cf-tone-orange { --field-accent: #ea580c; --field-ring: rgba(234, 88, 12, 0.16); --field-bg: #fff8f4; }
+        .cf-tone-rose { --field-accent: #e11d48; --field-ring: rgba(225, 29, 72, 0.16); --field-bg: #fff5f7; }
+        .cf-tone-amber { --field-accent: #d97706; --field-ring: rgba(217, 119, 6, 0.18); --field-bg: #fffbeb; }
+        .cf-label { display: inline-flex; align-items: center; gap: 0.42rem; color: var(--cf-ink); }
+        .cf-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--field-accent); flex-shrink: 0; }
+        .cf-req { color: #e11d48; margin-left: 1px; }
         .cf-control {
           background-color: var(--field-bg);
           border: 1.5px solid #e2e8f0;
@@ -456,58 +576,18 @@ export default function CounselingFormSection({ nodePath = 'inquiries', onSubmit
           border-radius: 12px;
           padding: 0.65rem 0.9rem;
           color: var(--cf-ink);
-          transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
         }
-
-        .cf-control:hover {
-          background-color: #ffffff;
-          border-color: #cbd5e1;
-          border-left-color: var(--field-accent);
-        }
-
         .cf-control:focus {
           background-color: #ffffff;
           border-color: var(--field-accent);
-          border-left-color: var(--field-accent);
           box-shadow: 0 0 0 4px var(--field-ring);
         }
-
-        .cf-footer {
-          border-top: 1px solid #e2e8f0;
-        }
-
-        .cf-privacy {
-          color: var(--cf-muted);
-        }
-
-        .cf-btn-reset {
-          background: #f1f5f9;
-          color: #334155;
-          border: 1px solid #cbd5e1;
-          transition: all 0.18s ease;
-        }
-
-        .cf-btn-reset:hover:not(:disabled) {
-          background: #ffe4e6;
-          border-color: #fda4af;
-          color: #be123c;
-        }
-
+        .cf-footer { border-top: 1px solid #e2e8f0; }
+        .cf-privacy { color: var(--cf-muted); }
+        .cf-btn-reset { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
         .cf-btn-submit {
           background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #ec4899 100%);
-          background-size: 160% 160%;
           box-shadow: 0 10px 22px -8px rgba(79, 70, 229, 0.65);
-          transition: transform 0.18s ease, box-shadow 0.18s ease, background-position 0.3s ease;
-        }
-
-        .cf-btn-submit:hover:not(:disabled) {
-          transform: translateY(-1px);
-          background-position: 100% 0;
-          box-shadow: 0 14px 26px -8px rgba(236, 72, 153, 0.5);
-        }
-
-        .cf-btn-submit:active:not(:disabled) {
-          transform: translateY(0);
         }
       `}</style>
     </section>

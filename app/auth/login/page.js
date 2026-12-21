@@ -25,6 +25,8 @@ export default function LoginPage() {
 
       if (profile.role === 'admin') {
         router.push('/auth/dashboard/admindashboard');
+      } else if (profile.role === 'counselor') {
+        router.push('/auth/dashboard/freelaoucerdashboard');
       } else {
         router.push('/auth/dashboard/userdashboard');
       }
@@ -44,7 +46,7 @@ export default function LoginPage() {
               Welcome Back
             </h1>
             <p className="text-muted small mb-0">
-              Sign in to your CareerCounselor account
+              Sign in as Student, Counselor, or Admin
             </p>
           </div>
 

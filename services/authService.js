@@ -1,11 +1,10 @@
-// services\authService.js
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
 } from 'firebase/auth';
-import { ref, set, get } from 'firebase/database';
+import { ref, set, get, update } from 'firebase/database';
 import { auth, db } from './firebase';
 
 const ADMIN_EMAILS = [
@@ -22,16 +21,41 @@ function withTimeout(promise, ms = 5000) {
   ]);
 }
 
+export function normalizeEmail(email = '') {
+  return String(email).trim().toLowerCase().replace(/\./g, ',');
+}
+
+async function resolveRole(email) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (ADMIN_EMAILS.includes(cleanEmail)) return 'admin';
+
+  if (db) {
+    try {
+      const snap = await withTimeout(
+        get(ref(db, `counselors/${normalizeEmail(cleanEmail)}`)),
+        4000
+      );
+      if (snap.exists() && snap.val()?.active !== false) {
+        return 'counselor';
+      }
+    } catch {
+      // Fallback to user
+    }
+  }
+  return 'user';
+}
+
 export async function signupUser({ name, email, password, phone }) {
-  const cred = await createUserWithEmailAndPassword(auth, email, password);
+  const cleanEmail = email.trim().toLowerCase();
+  const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
   await updateProfile(cred.user, { displayName: name });
 
-  const role = ADMIN_EMAILS.includes(email.toLowerCase()) ? 'admin' : 'user';
+  const role = await resolveRole(cleanEmail);
 
   const profileData = {
     uid: cred.user.uid,
     name,
-    email,
+    email: cleanEmail,
     phone: phone || '',
     role,
     createdAt: Date.now(),
@@ -40,6 +64,12 @@ export async function signupUser({ name, email, password, phone }) {
   if (db) {
     try {
       await withTimeout(set(ref(db, `users/${cred.user.uid}`), profileData), 5000);
+      if (role === 'counselor') {
+        await update(ref(db, `counselors/${normalizeEmail(cleanEmail)}`), {
+          uid: cred.user.uid,
+          joined: true,
+        });
+      }
     } catch {
       // Fallback if DB is slow
     }
@@ -49,17 +79,18 @@ export async function signupUser({ name, email, password, phone }) {
 }
 
 export async function loginUser({ email, password }) {
-  const cred = await signInWithEmailAndPassword(auth, email, password);
-  const isAdminEmail = ADMIN_EMAILS.includes(email.toLowerCase());
+  const cleanEmail = email.trim().toLowerCase();
+  const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+  const role = await resolveRole(cleanEmail);
 
   if (db) {
     try {
       const snap = await withTimeout(get(ref(db, `users/${cred.user.uid}`)), 4000);
       if (snap.exists()) {
         const data = snap.val();
-        if (isAdminEmail && data.role !== 'admin') {
-          const updated = { ...data, role: 'admin' };
-          await set(ref(db, `users/${cred.user.uid}`), updated);
+        if (data.role !== role) {
+          const updated = { ...data, role };
+          await update(ref(db, `users/${cred.user.uid}`), { role });
           return updated;
         }
         return data;
@@ -71,9 +102,9 @@ export async function loginUser({ email, password }) {
 
   return {
     uid: cred.user.uid,
-    name: cred.user.displayName || email.split('@')[0],
+    name: cred.user.displayName || cleanEmail.split('@')[0],
     email: cred.user.email,
-    role: isAdminEmail ? 'admin' : 'user',
+    role,
   };
 }
 
