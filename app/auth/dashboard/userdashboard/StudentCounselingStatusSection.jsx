@@ -279,9 +279,13 @@ export default function CounselingFormSection({ nodePath = 'inquiries', onSubmit
   async function uploadSingleDoc(title, file, folder) {
     if (!file) return null;
     const uploaded = await uploadMediaFile(file, { folder });
+    const url = uploaded?.url || uploaded?.secure_url || '';
+    if (!url) {
+      throw new Error(`${title} upload failed.`);
+    }
     return {
       title,
-      url: uploaded?.url || uploaded?.secure_url || '',
+      url,
       fileName: file.name,
       uploadedAt: Date.now(),
     };
@@ -303,22 +307,20 @@ export default function CounselingFormSection({ nodePath = 'inquiries', onSubmit
       const docFolder = `counseling-docs/${authUser.uid || 'guest'}`;
 
       if (marksheet10File) {
-        const d10 = await uploadSingleDoc('10th Marksheet', marksheet10File, docFolder);
-        if (d10?.url) documents.push(d10);
+        documents.push(await uploadSingleDoc('10th Marksheet', marksheet10File, docFolder));
       }
 
       if (marksheet12File) {
-        const d12 = await uploadSingleDoc('12th Marksheet', marksheet12File, docFolder);
-        if (d12?.url) documents.push(d12);
+        documents.push(await uploadSingleDoc('12th Marksheet', marksheet12File, docFolder));
       }
 
       for (const doc of extraDocs) {
-        const uploadedExtra = await uploadSingleDoc(doc.title, doc.file, docFolder);
-        if (uploadedExtra?.url) documents.push(uploadedExtra);
+        documents.push(await uploadSingleDoc(doc.title, doc.file, docFolder));
       }
 
       const payload = {
         ...cleaned,
+        studentName: cleaned.name,
         uid: authUser.uid || null,
         interestArea: cleaned.interestArea || cleaned.stream,
         requestType: 'Counseling Booking',

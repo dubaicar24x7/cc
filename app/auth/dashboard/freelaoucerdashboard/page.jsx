@@ -4,31 +4,21 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { onAuthStateChanged } from 'firebase/auth';
-import { ref, onValue, update } from 'firebase/database';
-import { toast } from 'sonner';
+import { ref, onValue } from 'firebase/database';
 import { auth, db } from '@/services/firebase';
 import { logoutUser } from '@/services/authService';
 import { subscribeLeads } from '@/services/collegesDb';
-import {
-  updateLeadResponse,
-  confirmStudentAdmission,
-} from '@/services/counselorDb';
+import { subscribeFreelancerChatThreads } from '@/services/advisorChatDb';
+import CounselingRequestsSection from './CounselingRequestsSection';
+import FreelancerChatSection from './FreelancerChatSection';
 import './FreelancerDashboard.css';
-
-const STATUS_OPTIONS = [
-  'New Inquiry',
-  'Called - No Answer',
-  'Follow-up Required',
-  'Interested',
-  'Admission Done',
-  'Not Interested',
-];
 
 const SIDEBAR_TABS = [
   { id: 'overview', label: 'Dashboard', short: 'Home', icon: 'bi-grid-1x2-fill' },
   { id: 'requests', label: 'New Requests', short: 'Requests', icon: 'bi-inbox-fill' },
   { id: 'followups', label: 'Follow-ups', short: 'Follow-up', icon: 'bi-telephone-outbound-fill' },
   { id: 'confirmed', label: 'Confirmed', short: 'Confirmed', icon: 'bi-patch-check-fill' },
+  { id: 'chats', label: 'Student Chats', short: 'Chats', icon: 'bi-chat-dots-fill' },
   { id: 'profile', label: 'My Profile', short: 'Profile', icon: 'bi-person-badge-fill' },
 ];
 
@@ -40,12 +30,10 @@ export default function FreelancerDashboardPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [leads, setLeads] = useState([]);
+  const [inquiries, setInquiries] = useState([]);
   const [users, setUsers] = useState([]);
+  const [chatThreads, setChatThreads] = useState([]);
   const [search, setSearch] = useState('');
-  const [statuses, setStatuses] = useState({});
-  const [remarks, setRemarks] = useState({});
-  const [collegesInput, setCollegesInput] = useState({});
-  const [savingKey, setSavingKey] = useState('');
 
   useEffect(() => {
     if (!auth) {
@@ -66,13 +54,22 @@ export default function FreelancerDashboardPage() {
     if (!user?.email) return;
 
     const unsubLeads = subscribeLeads(setLeads);
+    let unsubInquiries = () => {};
     let unsubUsers = () => {};
 
     if (db) {
+      unsubInquiries = onValue(ref(db, 'inquiries'), (snap) => {
+        setInquiries(
+          snap.exists()
+            ? Object.entries(snap.val()).map(([id, v]) => ({ id, ...(v || {}) }))
+            : []
+        );
+      });
+
       unsubUsers = onValue(ref(db, 'users'), (snap) => {
         setUsers(
           snap.exists()
-            ? Object.entries(snap.val()).map(([uid, v]) => ({ uid, ...v }))
+            ? Object.entries(snap.val()).map(([uid, v]) => ({ uid, ...(v || {}) }))
             : []
         );
       });
@@ -80,6 +77,7 @@ export default function FreelancerDashboardPage() {
 
     return () => {
       unsubLeads();
+      unsubInquiries();
       unsubUsers();
     };
   }, [user]);
@@ -89,15 +87,36 @@ export default function FreelancerDashboardPage() {
   const assignedStudents = useMemo(() => {
     if (!myEmail) return [];
 
+    const inquiryById = new Map((inquiries || []).map((inq) => [inq.id, inq]));
+    const seenIds = new Set();
+
+    const fromInquiries = (inquiries || [])
+      .filter((inq) => String(inq.assignedTo || '').trim().toLowerCase() === myEmail)
+      .map((inq) => {
+        seenIds.add(inq.id);
+        return {
+          ...inq,
+          key: `inquiries/${inq.id}`,
+          dbPath: `inquiries/${inq.id}`,
+          name: inq.studentName || inq.name || 'Student',
+          sourceLabel: 'Counseling Request',
+        };
+      });
+
     const fromLeads = (leads || [])
       .filter((l) => String(l.assignedTo || '').trim().toLowerCase() === myEmail)
-      .map((l) => ({
-        ...l,
-        key: `leads/${l.id}`,
-        dbPath: `leads/${l.id}`,
-        name: l.studentName || l.name || 'Student',
-        sourceLabel: 'Inquiry / Lead',
-      }));
+      .map((l) => {
+        const linkedInquiry = inquiryById.get(l.id) || {};
+        const dbPath = seenIds.has(l.id) ? `inquiries/${l.id}` : `leads/${l.id}`;
+        return {
+          ...linkedInquiry,
+          ...l,
+          key: `req/${l.id}`,
+          dbPath,
+          name: l.studentName || l.name || linkedInquiry.name || 'Student',
+          sourceLabel: 'Inquiry / Lead',
+        };
+      });
 
     const fromUsers = (users || [])
       .filter((u) => String(u.assignedTo || '').trim().toLowerCase() === myEmail)
@@ -109,22 +128,65 @@ export default function FreelancerDashboardPage() {
         sourceLabel: 'Student Profile',
       }));
 
-    const combined = [...fromLeads, ...fromUsers];
-    const q = search.trim().toLowerCase();
-    if (!q) return combined;
+    // Deduplicate same request across inquiries / leads / users
+    const combined = [...fromInquiries, ...fromLeads, ...fromUsers];
+    const deduped = [];
+    const seenKeys = new Set();
 
-    return combined.filter((item) =>
+    for (const row of combined) {
+      const cleanPhone = String(row.phone || '').replace(/\D/g, '');
+      const cleanEmail = String(row.email || '').trim().toLowerCase();
+      const cleanName = String(row.name || '').trim().toLowerCase();
+      const dedupKey = row.id
+        ? `id:${row.id}`
+        : `fallback:${cleanEmail}:${cleanPhone}:${cleanName}`;
+
+      if (seenKeys.has(dedupKey)) continue;
+      seenKeys.add(dedupKey);
+      deduped.push(row);
+    }
+
+    const q = search.trim().toLowerCase();
+    if (!q) return deduped;
+
+    return deduped.filter((item) =>
       [
         item.name,
         item.phone,
         item.email,
+        item.city,
+        item.qualification,
         item.stream,
+        item.interestArea,
+        item.targetCourse,
+        item.examScore,
+        item.mode,
+        item.notes,
         item.status,
         item.confirmedCollege,
         item.counselorRemark,
       ].some((v) => String(v || '').toLowerCase().includes(q))
     );
-  }, [leads, users, myEmail, search]);
+  }, [leads, inquiries, users, myEmail, search]);
+
+  const assignedStudentIds = useMemo(
+    () =>
+      assignedStudents
+        .map((s) => s.uid || s.userId || '')
+        .filter(Boolean),
+    [assignedStudents]
+  );
+
+  // Live unread chat badge sync for assigned students
+  useEffect(() => {
+    if (!myEmail) return;
+    return subscribeFreelancerChatThreads(myEmail, setChatThreads, assignedStudentIds);
+  }, [myEmail, assignedStudentIds]);
+
+  const unreadChatCount = useMemo(
+    () => chatThreads.reduce((sum, t) => sum + (Number(t.unreadByFreelancer) || 0), 0),
+    [chatThreads]
+  );
 
   const confirmedStudents = useMemo(
     () =>
@@ -155,56 +217,6 @@ export default function FreelancerDashboardPage() {
       ),
     [assignedStudents]
   );
-
-  async function handleSaveResponse(item) {
-    setSavingKey(item.key);
-    try {
-      const nextStatus = statuses[item.key] ?? item.status ?? 'New Inquiry';
-      const nextRemark = String(remarks[item.key] ?? item.counselorRemark ?? '').trim();
-
-      if (item.dbPath.startsWith('leads/') && item.id) {
-        await updateLeadResponse(item.id, { status: nextStatus, remark: nextRemark });
-      } else if (db) {
-        await update(ref(db, item.dbPath), {
-          status: nextStatus,
-          counselorRemark: nextRemark,
-          respondedAt: Date.now(),
-        });
-      }
-
-      toast.success(`Response synced with Admin for ${item.name}.`);
-    } catch (err) {
-      toast.error(err?.message || 'Failed to save response');
-    } finally {
-      setSavingKey('');
-    }
-  }
-
-  async function handleConfirmAdmission(item) {
-    setSavingKey(item.key);
-    try {
-      const collegeName =
-        collegesInput[item.key] ?? item.confirmedCollege ?? item.stream ?? 'Confirmed Institute';
-      const remark =
-        remarks[item.key] ??
-        item.counselorRemark ??
-        'Admission confirmed by counselor & sent to Admin.';
-
-      await confirmStudentAdmission(item.dbPath, {
-        collegeName,
-        remark,
-        counselorEmail: user?.email || '',
-        counselorName: user?.displayName || user?.email || 'Counselor',
-      });
-
-      toast.success(`${item.name} admission confirmed & Admin updated!`);
-      setTab('confirmed');
-    } catch (err) {
-      toast.error(err?.message || 'Failed to confirm admission');
-    } finally {
-      setSavingKey('');
-    }
-  }
 
   async function handleLogout() {
     await logoutUser();
@@ -267,12 +279,11 @@ export default function FreelancerDashboardPage() {
     },
   ];
 
-  const getCleanPhone = (p) => String(p || '').replace(/\D/g, '');
-
   const getBadgeCount = (id) => {
     if (id === 'requests') return newRequests.length;
     if (id === 'followups') return followupStudents.length;
     if (id === 'confirmed') return confirmedStudents.length;
+    if (id === 'chats') return unreadChatCount;
     return null;
   };
 
@@ -403,9 +414,7 @@ export default function FreelancerDashboardPage() {
 
           <div className="d-flex align-items-center gap-2">
             <div className="position-relative d-none d-sm-block">
-              <i
-                className="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted small"
-              />
+              <i className="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted small" />
               <input
                 type="search"
                 className="form-control form-control-sm rounded-pill ps-5 pe-3"
@@ -462,6 +471,13 @@ export default function FreelancerDashboardPage() {
                 className="btn btn-warning btn-sm fw-bold rounded-pill px-3"
               >
                 New Requests ({newRequests.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('chats')}
+                className="btn btn-outline-light btn-sm fw-bold rounded-pill px-3"
+              >
+                Chats ({chatThreads.length})
               </button>
               <button
                 type="button"
@@ -524,7 +540,7 @@ export default function FreelancerDashboardPage() {
             </div>
           )}
 
-          {/* Profile Tab */}
+          {/* Profile Tab vs Chats vs Counseling Requests */}
           {tab === 'profile' ? (
             <div className="bg-white border rounded-4 p-4 shadow-sm" style={{ maxWidth: 620 }}>
               <div className="d-flex align-items-center gap-3 mb-4">
@@ -557,176 +573,26 @@ export default function FreelancerDashboardPage() {
                 </div>
               </div>
             </div>
+          ) : tab === 'chats' ? (
+            <FreelancerChatSection
+              userEmail={user?.email || ''}
+              userName={user?.displayName || displayName}
+              assignedStudents={assignedStudents}
+            />
           ) : (
-            /* Leads / Requests / Follow-ups / Confirmed Cards */
-            <>
-              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <h3 className="h6 fw-bold mb-0" style={{ color: '#0b2545' }}>
-                  {tab === 'confirmed'
-                    ? `Confirmed Admissions (${confirmedStudents.length})`
-                    : tab === 'followups'
-                    ? `Follow-up Queue (${followupStudents.length})`
-                    : `Assigned Requests (${newRequests.length})`}
-                </h3>
-                <span className="small text-muted">
-                  Updates sync instantly with Admin Dashboard
-                </span>
-              </div>
-
-              {listToRender.length === 0 ? (
-                <div className="bg-white border rounded-4 p-5 text-center shadow-sm">
-                  <i className="bi bi-inbox fs-1 text-muted opacity-50 d-block mb-2" />
-                  <h4 className="h6 fw-bold text-dark mb-1">
-                    {tab === 'confirmed'
-                      ? 'No Confirmed Admissions Yet'
-                      : tab === 'followups'
-                      ? 'No Follow-ups Pending'
-                      : 'No New Requests Right Now'}
-                  </h4>
-                  <p className="text-muted small mb-0">
-                    Admin jab <strong>{user?.email}</strong> ko student assign karega, woh yahan turant show hoga.
-                  </p>
-                </div>
-              ) : (
-                <div className="row g-3">
-                  {listToRender.map((item) => {
-                    const currentStatus = statuses[item.key] ?? item.status ?? 'New Inquiry';
-                    const currentRemark = remarks[item.key] ?? item.counselorRemark ?? '';
-                    const currentCollege =
-                      collegesInput[item.key] ?? item.confirmedCollege ?? item.stream ?? '';
-                    const isConfirmed =
-                      Boolean(item.admissionCompleted) ||
-                      /admission done|confirm/i.test(String(item.status || ''));
-                    const cleanPhone = getCleanPhone(item.phone);
-                    const waLink = cleanPhone
-                      ? `https://wa.me/91${cleanPhone.slice(-10)}?text=${encodeURIComponent(
-                          `Hello ${item.name}, I am calling from CareerCounselor regarding your admission inquiry.`
-                        )}`
-                      : '';
-
-                    return (
-                      <div key={item.key} className="col-md-6 col-xl-4">
-                        <div className="fc-lead-card h-100 d-flex flex-column gap-2">
-                          <div className="d-flex justify-content-between align-items-start gap-2">
-                            <div className="min-w-0">
-                              <h4 className="h6 fw-bold mb-0 text-truncate" style={{ color: '#0b2545' }}>
-                                {item.name}
-                              </h4>
-                              <small className="text-muted">
-                                {item.sourceLabel} • {item.stream || 'General'}
-                              </small>
-                            </div>
-                            <span
-                              className={`badge rounded-pill flex-shrink-0 ${
-                                isConfirmed
-                                  ? 'bg-success text-white'
-                                  : /follow|interested/i.test(currentStatus)
-                                  ? 'bg-warning text-dark'
-                                  : 'bg-primary-subtle text-primary'
-                              }`}
-                            >
-                              {isConfirmed ? '✓ Confirmed' : item.status || 'New Inquiry'}
-                            </span>
-                          </div>
-
-                          <div className="small bg-light border rounded-3 p-2.5 d-flex flex-column gap-1">
-                            <div>
-                              <i className="bi bi-telephone text-primary me-1" />
-                              <strong>{item.phone || '—'}</strong>
-                            </div>
-                            {item.email && (
-                              <div className="text-truncate">
-                                <i className="bi bi-envelope text-secondary me-1" />
-                                {item.email}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Quick Call & WhatsApp Buttons */}
-                          {cleanPhone && (
-                            <div className="d-flex gap-2">
-                              <a
-                                href={`tel:${item.phone}`}
-                                className="btn btn-sm btn-success rounded-pill flex-fill fw-semibold"
-                              >
-                                <i className="bi bi-telephone-fill me-1" />
-                                Call
-                              </a>
-                              <a
-                                href={waLink}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="btn btn-sm btn-outline-success rounded-pill flex-fill fw-semibold"
-                              >
-                                <i className="bi bi-whatsapp me-1" />
-                                WhatsApp
-                              </a>
-                            </div>
-                          )}
-
-                          <input
-                            type="text"
-                            className="form-control form-control-sm"
-                            placeholder="College / Course name..."
-                            value={currentCollege}
-                            onChange={(e) =>
-                              setCollegesInput((p) => ({ ...p, [item.key]: e.target.value }))
-                            }
-                          />
-
-                          <select
-                            className="form-select form-select-sm"
-                            value={currentStatus}
-                            onChange={(e) =>
-                              setStatuses((p) => ({ ...p, [item.key]: e.target.value }))
-                            }
-                          >
-                            {STATUS_OPTIONS.map((st) => (
-                              <option key={st} value={st}>
-                                {st}
-                              </option>
-                            ))}
-                          </select>
-
-                          <textarea
-                            rows={2}
-                            className="form-control form-control-sm"
-                            placeholder="Call response / student feedback..."
-                            value={currentRemark}
-                            onChange={(e) =>
-                              setRemarks((p) => ({ ...p, [item.key]: e.target.value }))
-                            }
-                          />
-
-                          <div className="d-grid gap-2 mt-auto pt-1">
-                            <button
-                              type="button"
-                              disabled={savingKey === item.key}
-                              onClick={() => handleSaveResponse(item)}
-                              className="btn btn-sm btn-outline-primary rounded-pill fw-semibold"
-                            >
-                              {savingKey === item.key ? 'Saving...' : 'Send Response to Admin'}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={savingKey === item.key}
-                              onClick={() => handleConfirmAdmission(item)}
-                              className="btn btn-sm btn-success rounded-pill fw-semibold"
-                            >
-                              {savingKey === item.key
-                                ? 'Confirming...'
-                                : isConfirmed
-                                ? 'Update Confirmation'
-                                : 'Confirm Admission'}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </>
+            <CounselingRequestsSection
+              items={listToRender}
+              userEmail={user?.email || ''}
+              userName={user?.displayName || displayName}
+              mode={
+                tab === 'confirmed'
+                  ? 'confirmed'
+                  : tab === 'followups'
+                  ? 'followups'
+                  : 'requests'
+              }
+              onConfirmedTab={() => setTab('confirmed')}
+            />
           )}
         </main>
       </div>

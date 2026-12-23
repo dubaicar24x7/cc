@@ -8,6 +8,8 @@ const mapByCreatedAt = (obj) =>
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
     : [];
 
+const normEmail = (v) => String(v || '').trim().toLowerCase();
+
 export function subscribeStudentChat(userId, callback) {
   if (!db || !userId) return callback([]), () => {};
   return onValue(ref(db, `advisorChats/${userId}/messages`), (snap) => {
@@ -28,9 +30,12 @@ export function subscribeAllChatThreads(callback) {
           studentName: meta.studentName || 'Student',
           studentEmail: meta.studentEmail || '',
           studentPhone: meta.studentPhone || '',
+          assignedTo: normEmail(meta.assignedTo || ''),
+          assignedToName: meta.assignedToName || '',
           lastMessage: meta.lastMessage || messages[messages.length - 1]?.text || '',
           updatedAt: meta.updatedAt || 0,
           unreadByAdmin: Number(meta.unreadByAdmin) || 0,
+          unreadByFreelancer: Number(meta.unreadByFreelancer) || 0,
           unreadByStudent: Number(meta.unreadByStudent) || 0,
           messages,
         };
@@ -40,16 +45,55 @@ export function subscribeAllChatThreads(callback) {
   });
 }
 
-export async function sendChatMessage({ userId, senderRole, senderName, text, studentMeta = {} }) {
+/**
+ * Freelancer ke liye sirf unhi students ki chats subscribe karta hai
+ * jo `assignedStudentIds` mein hain ya jinke `meta.assignedTo` mein freelancer ka email match ho.
+ */
+export function subscribeFreelancerChatThreads(freelancerEmail, callback, assignedStudentIds = []) {
+  const email = normEmail(freelancerEmail);
+  if (!db || !email) return callback([]), () => {};
+
+  const idSet = new Set((assignedStudentIds || []).filter(Boolean));
+
+  return subscribeAllChatThreads((threads) => {
+    const filtered = threads.filter((t) => {
+      const assignedMatch = t.assignedTo && t.assignedTo === email;
+      const idMatch = idSet.has(t.userId);
+      return assignedMatch || idMatch;
+    });
+    callback(filtered);
+  });
+}
+
+export async function syncChatAssignmentMeta(userId, assignedToEmail, assignedToName = '') {
+  if (!db || !userId) return;
+  await update(ref(db, `advisorChats/${userId}/meta`), {
+    assignedTo: normEmail(assignedToEmail),
+    assignedToName: assignedToName || '',
+  }).catch(() => {});
+}
+
+export async function sendChatMessage({
+  userId,
+  senderRole, // 'student' | 'admin' | 'freelancer'
+  senderName,
+  senderEmail = '',
+  text,
+  studentMeta = {},
+}) {
   const cleanText = text?.trim();
   if (!db || !userId || !cleanText) return;
   const now = Date.now();
   const isStudent = senderRole === 'student';
+  const isFreelancer = senderRole === 'freelancer';
 
   await Promise.all([
     set(push(ref(db, `advisorChats/${userId}/messages`)), {
       senderRole,
-      senderName: senderName || (isStudent ? 'Student' : 'Advisor'),
+      senderName:
+        senderName ||
+        (isStudent ? 'Student' : isFreelancer ? 'Counselor' : 'Advisor'),
+      senderEmail: normEmail(senderEmail),
       text: cleanText,
       createdAt: now,
       edited: false,
@@ -60,7 +104,10 @@ export async function sendChatMessage({ userId, senderRole, senderName, text, st
       ...(studentMeta.studentName && { studentName: studentMeta.studentName }),
       ...(studentMeta.studentEmail && { studentEmail: studentMeta.studentEmail }),
       ...(studentMeta.studentPhone && { studentPhone: studentMeta.studentPhone }),
+      ...(studentMeta.assignedTo && { assignedTo: normEmail(studentMeta.assignedTo) }),
+      ...(studentMeta.assignedToName && { assignedToName: studentMeta.assignedToName }),
       unreadByAdmin: isStudent ? 1 : 0,
+      unreadByFreelancer: isStudent ? 1 : isFreelancer ? 0 : 1,
       unreadByStudent: isStudent ? 0 : 1,
     }),
   ]);
@@ -93,7 +140,14 @@ export async function clearAllChatThreads() {
 
 export async function markThreadRead(userId, readerRole) {
   if (!db || !userId) return;
+  const field =
+    readerRole === 'admin'
+      ? 'unreadByAdmin'
+      : readerRole === 'freelancer'
+      ? 'unreadByFreelancer'
+      : 'unreadByStudent';
+
   await update(ref(db, `advisorChats/${userId}/meta`), {
-    [readerRole === 'admin' ? 'unreadByAdmin' : 'unreadByStudent']: 0,
+    [field]: 0,
   });
 }
