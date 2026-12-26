@@ -2,111 +2,129 @@
   background-color: #f8fafc;
 }
 
+.cm-head {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
 .cm-heading {
   color: #0b4f8a;
   font-weight: 800;
-  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
-  letter-spacing: -0.01em;
+  font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.cm-head-line {
+  width: 64px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0b4f8a 0%, #0ea5e9 100%);
 }
 
 .cm-subtitle {
-  color: #64748b;
-  font-size: 0.9rem;
+  color: #475569;
+  font-size: 0.92rem;
+  font-weight: 500;
 }
 
 .cm-toggle-btn {
   color: #0b4f8a;
   background-color: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1.5px solid #bfdbfe;
   font-size: 0.82rem;
-  font-weight: 600;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  font-weight: 700;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .cm-toggle-btn:hover {
-  background-color: #f1f5f9;
-  border-color: #94a3b8;
-  color: #0b2545;
+  background-color: #0b4f8a;
+  border-color: #0b4f8a;
+  color: #ffffff;
 }
 
 .cm-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: 1rem;
+  padding: 1.05rem;
   text-align: left;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+  background: var(--grad, linear-gradient(135deg, #38bdf8, #2563eb));
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 10px 22px -12px var(--accent, #2563eb);
   cursor: pointer;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .cm-card:hover {
-  border-color: var(--accent, #2563eb);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  transform: translateY(-3px);
+  box-shadow: 0 16px 28px -12px var(--accent, #2563eb);
 }
 
 .cm-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.05rem;
-  color: var(--accent, #2563eb);
-  background-color: color-mix(in srgb, var(--accent, #2563eb) 10%, #ffffff);
+  font-size: 1.08rem;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.22);
 }
 
 .cm-title {
-  color: #0f172a;
+  color: #ffffff;
   font-weight: 700;
-  font-size: 0.98rem;
+  font-size: 1rem;
   line-height: 1.25;
 }
 
 .cm-arrow {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background-color: #f1f5f9;
-  color: #475569;
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   flex-shrink: 0;
   transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .cm-card:hover .cm-arrow {
-  background-color: var(--accent, #2563eb);
-  color: #ffffff;
+  background-color: #ffffff;
+  color: var(--accent, #2563eb);
 }
 
 .cm-degree-pill {
   font-size: 0.72rem;
   font-weight: 600;
-  padding: 0.2rem 0.55rem;
-  border-radius: 6px;
-  background-color: #f1f5f9;
-  color: #334155;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
 .cm-footer {
   margin-top: auto;
-  padding-top: 0.65rem;
-  border-top: 1px solid #f1f5f9;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.94);
   width: 100%;
   font-size: 0.78rem;
 }
 
 .cm-count {
-  color: #0f172a;
+  color: var(--accent, #0f172a);
   font-weight: 700;
 }
 
@@ -114,8 +132,13 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #64748b;
-  font-weight: 500;
+  color: #475569;
+  font-weight: 600;
+}
+
+.cm-fee-wrap i {
+  color: var(--accent, #2563eb);
+  font-size: 0.72rem;
 }
 
 .cm-fee-blur {

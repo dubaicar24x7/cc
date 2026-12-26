@@ -7,12 +7,72 @@ const STAGE_SIZE = 420;
 const HALF = STAGE_SIZE / 2;
 
 const ITEMS = [
-  { id: 'counselors', num: '01', side: 'left', angle: 330, icon: 'bi-bullseye', title: 'Verified Counselors', desc: '1-on-1 guidance from experienced admission experts across top streams.', accent: '#2563eb', grad: 'linear-gradient(135deg, #38bdf8, #2563eb)' },
-  { id: 'shortlisting', num: '02', side: 'left', angle: 270, icon: 'bi-buildings-fill', title: 'Honest Shortlisting', desc: 'Transparent college options matched to rank, marks, city, and budget.', accent: '#0891b2', grad: 'linear-gradient(135deg, #22d3ee, #0891b2)' },
-  { id: 'insights', num: '03', side: 'left', angle: 210, icon: 'bi-bar-chart-line-fill', title: 'Cutoff & Admission Insights', desc: 'Clear eligibility checks and counseling timelines with zero confusion.', accent: '#f59e0b', grad: 'linear-gradient(135deg, #fbbf24, #ea580c)' },
-  { id: 'docs', num: '04', side: 'right', angle: 30, icon: 'bi-file-earmark-check-fill', title: 'Document Sync', desc: 'Upload 10th/12th marksheets and certificates once—synced with your advisor.', accent: '#eab308', grad: 'linear-gradient(135deg, #fde047, #f59e0b)' },
-  { id: 'chat', num: '05', side: 'right', angle: 90, icon: 'bi-chat-dots-fill', title: 'Live Chat & Call Desk', desc: 'Direct dashboard chat, call follow-ups, and instant WhatsApp coordination.', accent: '#f97316', grad: 'linear-gradient(135deg, #fb923c, #ea580c)' },
-  { id: 'confirmed', num: '06', side: 'right', angle: 150, icon: 'bi-patch-check-fill', title: 'Confirmed Admissions', desc: 'Live status updates from inquiry to verification and seat confirmation.', accent: '#ef4444', grad: 'linear-gradient(135deg, #fb7185, #ea580c)' },
+  {
+    id: 'direct-admission',
+    num: '01',
+    side: 'left',
+    angle: 330,
+    icon: 'bi-shield-check',
+    title: 'Direct Admission, No Donation',
+    desc: 'No false promises, no hidden charges—just a straightforward admission process.',
+    accent: '#2563eb',
+    grad: 'linear-gradient(135deg, #38bdf8, #2563eb)',
+  },
+  {
+    id: 'transparent-guidance',
+    num: '02',
+    side: 'left',
+    angle: 270,
+    icon: 'bi-map-fill',
+    title: 'Transparent Guidance',
+    desc: 'A clear roadmap first—matching eligibility, budget, city, and your preferences.',
+    accent: '#0891b2',
+    grad: 'linear-gradient(135deg, #22d3ee, #0891b2)',
+  },
+  {
+    id: 'real-comparisons',
+    num: '03',
+    side: 'left',
+    angle: 210,
+    icon: 'bi-columns-gap',
+    title: 'Real College Comparisons',
+    desc: 'Honest pros and cons across fees, placements, and daily commuting.',
+    accent: '#7c3aed',
+    grad: 'linear-gradient(135deg, #a78bfa, #7c3aed)',
+  },
+  {
+    id: 'one-on-one',
+    num: '04',
+    side: 'right',
+    angle: 30,
+    icon: 'bi-telephone-inbound-fill',
+    title: 'One-on-One Counseling',
+    desc: 'Personal calls, not generic advice—focused directly on your questions.',
+    accent: '#eab308',
+    grad: 'linear-gradient(135deg, #fde047, #f59e0b)',
+  },
+  {
+    id: 'scholarship',
+    num: '05',
+    side: 'right',
+    angle: 90,
+    icon: 'bi-award-fill',
+    title: 'Scholarship & Fee-Waiver Help',
+    desc: 'We break down realistic options and help you apply step by step.',
+    accent: '#10b981',
+    grad: 'linear-gradient(135deg, #34d399, #059669)',
+  },
+  {
+    id: 'placement',
+    num: '06',
+    side: 'right',
+    angle: 150,
+    icon: 'bi-briefcase-fill',
+    title: 'Placement-Oriented Thinking',
+    desc: 'What comes after the course—key skills, internships, and realistic next steps.',
+    accent: '#f97316',
+    grad: 'linear-gradient(135deg, #fb923c, #ea580c)',
+  },
 ];
 
 const LEFT_ITEMS = ITEMS.filter((i) => i.side === 'left');
@@ -131,7 +191,7 @@ export default function HomePageWhyChoose({
           </h2>
           <div className="cc-wc-divider mx-auto my-2 cc-wc-anim cc-wc-anim--zoom" style={{ '--delay': '80ms' }} />
           <p className="cc-wc-subtitle mb-0 cc-wc-anim cc-wc-anim--up" style={{ '--delay': '140ms' }}>
-            End-to-end counseling, document verification, and live advisor support for CareerCounselor.
+            We help you choose smart, not fast.
           </p>
         </header>
 
@@ -205,7 +265,11 @@ export default function HomePageWhyChoose({
           border-radius: 99px;
           background: linear-gradient(90deg, transparent, #0284c7, transparent);
         }
-        .cc-wc-subtitle { color: #475569; font-size: 0.94rem; }
+        .cc-wc-subtitle {
+          color: #334155;
+          font-size: 1rem;
+          font-weight: 600;
+        }
 
         .cc-wc-grid {
           display: grid;
@@ -258,7 +322,7 @@ export default function HomePageWhyChoose({
           background: color-mix(in srgb, var(--accent) 10%, #fff);
         }
         .cc-wc-title { font-size: 0.98rem; font-weight: 700; color: #0b2545; }
-        .cc-wc-desc { font-size: 0.84rem; color: #64748b; line-height: 1.45; margin: 0; }
+        .cc-wc-desc { font-size: 0.84rem; color: #475569; line-height: 1.45; margin: 0; }
 
         .cc-wc-stage {
           position: relative;

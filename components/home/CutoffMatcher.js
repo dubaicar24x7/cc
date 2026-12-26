@@ -6,12 +6,12 @@ import { getCachedColleges, subscribeColleges } from '@/services/collegesDb';
 import './CutoffMatcher.css';
 
 const STREAM_THEMES = [
-  { icon: 'bi-gear-fill', accent: '#2563eb' },
-  { icon: 'bi-briefcase-fill', accent: '#0891b2' },
-  { icon: 'bi-heart-pulse-fill', accent: '#e11d48' },
-  { icon: 'bi-laptop', accent: '#7c3aed' },
-  { icon: 'bi-mortarboard-fill', accent: '#ea580c' },
-  { icon: 'bi-building', accent: '#059669' },
+  { icon: 'bi-gear-fill', accent: '#2563eb', grad: 'linear-gradient(135deg, #38bdf8, #2563eb)' },
+  { icon: 'bi-briefcase-fill', accent: '#0891b2', grad: 'linear-gradient(135deg, #22d3ee, #0891b2)' },
+  { icon: 'bi-heart-pulse-fill', accent: '#e11d48', grad: 'linear-gradient(135deg, #fb7185, #e11d48)' },
+  { icon: 'bi-laptop', accent: '#7c3aed', grad: 'linear-gradient(135deg, #a78bfa, #7c3aed)' },
+  { icon: 'bi-mortarboard-fill', accent: '#ea580c', grad: 'linear-gradient(135deg, #fb923c, #ea580c)' },
+  { icon: 'bi-building', accent: '#059669', grad: 'linear-gradient(135deg, #34d399, #059669)' },
 ];
 
 function parseFeeValue(raw) {
@@ -75,8 +75,7 @@ function buildStreamCards(colleges) {
       degrees,
       collegesCount: `${item.count} ${item.count === 1 ? 'College' : 'Colleges'}`,
       avgFee,
-      icon: theme.icon,
-      accent: theme.accent,
+      ...theme,
       href: `/colleges?stream=${encodeURIComponent(item.title)}`,
     };
   });
@@ -98,9 +97,10 @@ export default function CutoffMatcher() {
   return (
     <section id="matcher" className="cm-section py-4 py-md-5">
       <div className="container">
-        <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+        <div className="cm-head d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
           <div>
             <h2 className="cm-heading mb-1">Explore by Popular Stream</h2>
+            <div className="cm-head-line mb-2" />
             <p className="cm-subtitle mb-0">
               Select a stream to check eligible colleges, cutoffs, and fee structures
             </p>
@@ -129,7 +129,10 @@ export default function CutoffMatcher() {
                   type="button"
                   onClick={() => router.push(stream.href)}
                   className="cm-card"
-                  style={{ '--accent': stream.accent }}
+                  style={{
+                    '--accent': stream.accent,
+                    '--grad': stream.grad,
+                  }}
                 >
                   <div className="d-flex justify-content-between align-items-center w-100 gap-2 mb-3">
                     <div className="d-flex align-items-center gap-2 min-w-0">
