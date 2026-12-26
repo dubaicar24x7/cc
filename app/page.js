@@ -12,6 +12,7 @@ import Testimonials from '@/components/home/Testimonials';
 // import LeadHelpdesk from '@/components/home/CounselingSection';
 import EntranceExamsGrid from '@/components/exams/EntranceExamsGrid';
 import ContactFormSection from '@/components/contact-page/ContactFormSection';
+import HomePageWhyChoose from '../components/home/HomePageWhyChoose';
 
 export default function HomePage() {
   const [colleges, setColleges] = useState(COLLEGES_SEED);
@@ -37,6 +38,7 @@ export default function HomePage() {
   return (
     <>
       <HeroSection />
+      <HomePageWhyChoose />
       <CutoffMatcher colleges={colleges} />
       {/* <ServicesGrid /> */}
       <TopRankingCourse colleges={colleges} />

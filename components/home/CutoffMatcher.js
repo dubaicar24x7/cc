@@ -5,13 +5,13 @@ import { useRouter } from 'next/navigation';
 import { getCachedColleges, subscribeColleges } from '@/services/collegesDb';
 import './CutoffMatcher.css';
 
-const STREAM_ICONS = [
-  'bi-gear-fill',
-  'bi-briefcase-fill',
-  'bi-heart-pulse-fill',
-  'bi-laptop',
-  'bi-mortarboard-fill',
-  'bi-building',
+const STREAM_THEMES = [
+  { icon: 'bi-gear-fill', accent: '#2563eb' },
+  { icon: 'bi-briefcase-fill', accent: '#0891b2' },
+  { icon: 'bi-heart-pulse-fill', accent: '#e11d48' },
+  { icon: 'bi-laptop', accent: '#7c3aed' },
+  { icon: 'bi-mortarboard-fill', accent: '#ea580c' },
+  { icon: 'bi-building', accent: '#059669' },
 ];
 
 function parseFeeValue(raw) {
@@ -48,8 +48,7 @@ function buildStreamCards(colleges) {
     if (col.degree) entry.degrees.add(String(col.degree).trim());
     if (col.stream) entry.degrees.add(String(col.stream).trim());
 
-    const feeRaw = col.fees || col.firstYearFees || '';
-    const parsed = parseFeeValue(feeRaw);
+    const parsed = parseFeeValue(col.fees || col.firstYearFees || '');
     if (parsed.amount > 0) {
       entry.feeTotal += parsed.amount;
       entry.feeCount += 1;
@@ -68,13 +67,16 @@ function buildStreamCards(colleges) {
     const degrees = Array.from(item.degrees).slice(0, 3);
     if (degrees.length === 0) degrees.push(item.title);
 
+    const theme = STREAM_THEMES[idx % STREAM_THEMES.length];
+
     return {
       id: item.id,
       title: item.title,
       degrees,
       collegesCount: `${item.count} ${item.count === 1 ? 'College' : 'Colleges'}`,
       avgFee,
-      icon: STREAM_ICONS[idx % STREAM_ICONS.length],
+      icon: theme.icon,
+      accent: theme.accent,
       href: `/colleges?stream=${encodeURIComponent(item.title)}`,
     };
   });
@@ -85,9 +87,7 @@ export default function CutoffMatcher() {
   const [colleges, setColleges] = useState(getCachedColleges);
   const [showAll, setShowAll] = useState(false);
 
-  useEffect(() => {
-    return subscribeColleges(setColleges);
-  }, []);
+  useEffect(() => subscribeColleges(setColleges), []);
 
   const streamCards = useMemo(() => buildStreamCards(colleges), [colleges]);
   const visibleStreams = useMemo(
@@ -98,13 +98,10 @@ export default function CutoffMatcher() {
   return (
     <section id="matcher" className="cm-section py-4 py-md-5">
       <div className="container">
-        <div className="cm-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
           <div>
-            <h2 className="h5 mb-1 d-flex align-items-center gap-2">
-              <span className="cm-heading-accent" />
-              <span className="cm-title-gradient">Explore by Popular Stream</span>
-            </h2>
-            <p className="small mb-0 cm-subtitle-accent">
+            <h2 className="cm-heading mb-1">Explore by Popular Stream</h2>
+            <p className="cm-subtitle mb-0">
               Select a stream to check eligible colleges, cutoffs, and fee structures
             </p>
           </div>
@@ -113,9 +110,9 @@ export default function CutoffMatcher() {
             <button
               type="button"
               onClick={() => setShowAll((prev) => !prev)}
-              className="btn cm-toggle-btn btn-sm rounded-pill px-3 py-1"
+              className="btn cm-toggle-btn rounded-pill px-3 py-1"
             >
-              {showAll ? 'Show Less' : 'View All Streams'}
+              {showAll ? 'Show Less' : `View All (${streamCards.length})`}
             </button>
           )}
         </div>
@@ -131,7 +128,8 @@ export default function CutoffMatcher() {
                 <button
                   type="button"
                   onClick={() => router.push(stream.href)}
-                  className="cm-card card h-100 w-100 text-start p-3"
+                  className="cm-card"
+                  style={{ '--accent': stream.accent }}
                 >
                   <div className="d-flex justify-content-between align-items-center w-100 gap-2 mb-3">
                     <div className="d-flex align-items-center gap-2 min-w-0">
@@ -155,11 +153,11 @@ export default function CutoffMatcher() {
                     ))}
                   </div>
 
-                  <div className="cm-footer mt-auto w-100 d-flex flex-wrap justify-content-between align-items-center gap-1 small">
+                  <div className="cm-footer d-flex flex-wrap justify-content-between align-items-center gap-1">
                     <span className="cm-count">{stream.collegesCount}</span>
                     <span className="cm-fee-wrap" title="Click to view fees">
-                      <i className="bi bi-lock-fill small text-muted" />
-                      <span>Avg Fees:</span>
+                      <i className="bi bi-lock-fill" />
+                      <span>Fees:</span>
                       <span className="cm-fee-blur" aria-hidden="true">
                         {stream.avgFee}
                       </span>

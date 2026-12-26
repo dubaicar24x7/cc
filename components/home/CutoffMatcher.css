@@ -1,97 +1,72 @@
 .cm-section {
-  background-color: transparent;
+  background-color: #f8fafc;
 }
 
-.cm-header {
-  background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 62%, #fefce8 100%);
-  border: 1px solid #bfdbfe;
-  border-left: 4px solid #1d4ed8;
-  border-radius: 12px;
-  padding: 0.9rem 1.1rem;
-  margin-bottom: 1.25rem;
-  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.06);
+.cm-heading {
+  color: #0b4f8a;
+  font-weight: 800;
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+  letter-spacing: -0.01em;
 }
 
-.cm-heading-accent {
-  width: 6px;
-  height: 22px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #1d4ed8 0%, #0ea5e9 55%, #eab308 100%);
-  display: inline-block;
-  flex-shrink: 0;
-}
-
-.cm-title-gradient {
-  font-weight: 700;
-  background: linear-gradient(90deg, #0b2545 0%, #1d4ed8 55%, #0284c7 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.cm-subtitle-accent {
-  color: #1e40af;
-  font-weight: 500;
+.cm-subtitle {
+  color: #64748b;
+  font-size: 0.9rem;
 }
 
 .cm-toggle-btn {
-  color: #1d4ed8;
+  color: #0b4f8a;
   background-color: #ffffff;
-  border: 1px solid #93c5fd;
-  font-size: 0.8rem;
+  border: 1px solid #cbd5e1;
+  font-size: 0.82rem;
   font-weight: 600;
-  transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .cm-toggle-btn:hover {
-  background: linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%);
-  border-color: #1d4ed8;
-  color: #ffffff;
-  transform: translateY(-1px);
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0b2545;
 }
 
 .cm-card {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 1rem;
+  text-align: left;
   background-color: #ffffff;
-  border: 1px solid #dbe4ee;
-  border-top: 3px solid #0b2545;
-  border-radius: 12px;
-  box-shadow: 0 4px 14px rgba(11, 37, 69, 0.05);
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
   cursor: pointer;
-  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .cm-card:hover {
-  transform: translateY(-3px);
-  border-color: #0b2545;
-  border-top-color: #eab308;
-  box-shadow: 0 12px 24px rgba(11, 37, 69, 0.1);
+  border-color: var(--accent, #2563eb);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
 .cm-icon {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 1.05rem;
-  background-color: #0b2545;
-  color: #facc15;
-  box-shadow: 0 4px 10px rgba(11, 37, 69, 0.18);
-  transition: transform 0.18s ease;
-}
-
-.cm-card:hover .cm-icon {
-  transform: scale(1.05);
+  color: var(--accent, #2563eb);
+  background-color: color-mix(in srgb, var(--accent, #2563eb) 10%, #ffffff);
 }
 
 .cm-title {
-  color: #0b2545;
+  color: #0f172a;
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 0.98rem;
+  line-height: 1.25;
 }
 
 .cm-arrow {
@@ -99,7 +74,7 @@
   height: 26px;
   border-radius: 50%;
   background-color: #f1f5f9;
-  color: #0b2545;
+  color: #475569;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -109,45 +84,44 @@
 }
 
 .cm-card:hover .cm-arrow {
-  background-color: #eab308;
-  color: #0b2545;
+  background-color: var(--accent, #2563eb);
+  color: #ffffff;
 }
 
 .cm-degree-pill {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  padding: 0.22rem 0.6rem;
-  border-radius: 999px;
-  background-color: #eff6ff;
-  color: #1e3a8a;
-  border: 1px solid #dbeafe;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  background-color: #f1f5f9;
+  color: #334155;
 }
 
 .cm-footer {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 0.5rem 0.7rem;
+  margin-top: auto;
+  padding-top: 0.65rem;
+  border-top: 1px solid #f1f5f9;
+  width: 100%;
+  font-size: 0.78rem;
 }
 
 .cm-count {
-  color: #0b2545;
+  color: #0f172a;
   font-weight: 700;
 }
 
 .cm-fee-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  color: #475569;
-  font-weight: 600;
+  gap: 4px;
+  color: #64748b;
+  font-weight: 500;
 }
 
 .cm-fee-blur {
-  filter: blur(4.5px);
+  filter: blur(4px);
   user-select: none;
   pointer-events: none;
   color: #0f172a;
   font-weight: 700;
-  opacity: 0.85;
 }

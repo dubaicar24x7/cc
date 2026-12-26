@@ -20,12 +20,14 @@ const NAV_LINKS = [
   { href: '/about', label: 'About Us' },
   { href: '/compare', label: 'Compare' },
   { href: '/counseling', label: 'Counseling' },
+  { href: '/blog', label: 'Blog' },
   { href: '/contact', label: 'Contact Us' },
 ];
 
 const GLOBAL_ITEMS = [
   { title: 'Colleges & Courses', meta: 'All universities & streams', tag: 'Page', href: '/colleges' },
   { title: 'Exams 2026', meta: 'Entrance exams & dates', tag: 'Page', href: '/exams' },
+  { title: 'Admission Blog', meta: 'Guides, cutoffs & checklists', tag: 'Page', href: '/blog' },
   { title: 'Cutoff Predictor', meta: 'Check eligible colleges', tag: 'Tool', href: '/predictor' },
   { title: 'Compare Colleges', meta: 'Side-by-side comparison', tag: 'Tool', href: '/compare' },
   { title: 'Free Counseling', meta: 'Talk to an advisor', tag: 'Page', href: '/counseling' },
