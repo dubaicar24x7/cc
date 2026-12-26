@@ -11,18 +11,27 @@ const INITIAL_MESSAGES = [
   {
     id: 'welcome',
     sender: 'ai',
-    text: 'Hi! Main CareerCounselor AI Advisor hoon. College shortlist ya admission guidance ke liye aapka Naam kya hai?',
+    text: 'Hi! 👋 Main CareerCounselor AI Advisor hoon. Pehle apna naam batayein, phir mobile number. Uske baad aap website par available courses aur admission guidance ke baare mein mujhse pooch sakte hain.',
   },
 ];
 
-const QUICK_STREAMS = ['B.Tech / Engineering', 'MBA / PGDM', 'MBBS / Medical', 'BCA / MCA'];
+const QUICK_QUESTIONS = [
+  'B.Tech ki eligibility kya hai?',
+  'MBA ke baare mein batao',
+  'Medical courses kaun se hain?',
+  'CareerCounselor par available courses',
+];
 
-export default function AiCounselingChat({ colleges = [] }) {
+function makeId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+export default function AiCounselingChat() {
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState(null);
   const [messages, setMessages] = useState(INITIAL_MESSAGES);
   const [input, setInput] = useState('');
-  const [step, setStep] = useState(0); // 0: name, 1: phone, 2: course, 3: done/free chat
+  const [step, setStep] = useState(0); // 0=name, 1=phone, 2=website-grounded AI chat
   const [saving, setSaving] = useState(false);
   const [leadData, setLeadData] = useState({
     name: '',
@@ -30,137 +39,162 @@ export default function AiCounselingChat({ colleges = [] }) {
     stream: '',
     city: '',
   });
-
+  const [leadSaved, setLeadSaved] = useState(false);
   const endRef = useRef(null);
 
   useEffect(() => {
-    if (!auth) return;
-    return onAuthStateChanged(auth, (u) => setUser(u || null));
+    if (!auth) return undefined;
+    return onAuthStateChanged(auth, (currentUser) => setUser(currentUser || null));
   }, []);
 
   useEffect(() => {
-    if (open) {
-      endRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages, open]);
+    if (open) endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, open, saving]);
 
-  const addMessage = (sender, text) => {
-    setMessages((prev) => [...prev, { id: `${Date.now()}-${Math.random()}`, sender, text }]);
+  const addMessage = (sender, text, sources = []) => {
+    setMessages((previous) => [
+      ...previous,
+      { id: makeId(), sender, text, sources },
+    ]);
   };
 
   async function submitLeadToDb(finalLead) {
-    setSaving(true);
-    try {
-      const payload = {
-        uid: user?.uid || '',
-        name: finalLead.name || user?.displayName || 'Student',
-        studentName: finalLead.name || user?.displayName || 'Student',
-        email: user?.email || '',
-        phone: finalLead.phone,
-        stream: finalLead.stream,
-        interestArea: finalLead.stream,
-        city: finalLead.city || '',
-        notes: 'Submitted via AI Counseling Chat Widget',
-        status: 'New Inquiry',
-      };
+    const payload = {
+      uid: user?.uid || '',
+      name: finalLead.name || user?.displayName || 'Student',
+      studentName: finalLead.name || user?.displayName || 'Student',
+      email: user?.email || '',
+      phone: finalLead.phone,
+      stream: finalLead.stream || 'Not selected yet',
+      interestArea: finalLead.stream || 'Not selected yet',
+      city: finalLead.city || '',
+      notes: 'Submitted via AI Counseling Chat Widget',
+      status: 'New Inquiry',
+    };
 
-      await createCounselingRequest(payload);
+    await createCounselingRequest(payload);
 
-      if (user?.uid) {
-        await sendChatMessage({
-          userId: user.uid,
-          senderRole: 'student',
-          senderName: payload.name,
-          senderEmail: payload.email,
-          text: `Hi, I am interested in ${payload.stream}. Please call me at ${payload.phone}.`,
-          studentMeta: {
-            studentName: payload.name,
-            studentEmail: payload.email,
-            studentPhone: payload.phone,
-          },
-        }).catch(() => {});
-      }
-
-      toast.success('Counseling request submitted! Advisor will contact you soon.');
-      addMessage(
-        'ai',
-        `Thank you, ${payload.name}! Aapki request ${payload.stream} ke liye Admin & Counselor dashboard mein save ho gayi hai. Hamare advisor jald hi ${payload.phone} par call karenge. Ab aap koi bhi sawal pooch sakte hain.`
-      );
-    } catch (err) {
-      addMessage('ai', 'Sorry, request save karne mein dikkat aayi. Please dobara try karein.');
-      toast.error(err?.message || 'Submission failed');
-    } finally {
-      setSaving(false);
+    // Keep the existing counselor dashboard chat integration for logged-in students.
+    if (user?.uid) {
+      await sendChatMessage({
+        userId: user.uid,
+        senderRole: 'student',
+        senderName: payload.name,
+        senderEmail: payload.email,
+        text: `I requested admission/career guidance. Please contact me at ${payload.phone}.`,
+        studentMeta: {
+          studentName: payload.name,
+          studentEmail: payload.email,
+          studentPhone: payload.phone,
+        },
+      }).catch((error) => console.error('Counselor chat sync failed:', error));
     }
+
+    setLeadSaved(true);
+    toast.success('Counseling request submitted successfully.');
+    addMessage(
+      'ai',
+      `Thank you, ${payload.name}! ✅ Aapki enquiry Admin/Counselor dashboard mein save ho gayi hai. Ab aap apna course, fees, eligibility ya admission se related sawal pooch sakte hain. Main pehle CareerCounselor website ka available data check karunga.`
+    );
+  }
+
+  async function askWebsiteAI(question) {
+    const history = messages
+      .filter((message) => message.sender === 'student' || message.sender === 'ai')
+      .slice(-10)
+      .map((message) => ({
+        role: message.sender === 'student' ? 'user' : 'model',
+        text: message.text,
+      }));
+
+    const response = await fetch('/api/ai-counselor', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: question,
+        studentName: leadData.name || user?.displayName || 'Student',
+        history,
+      }),
+    });
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(result.error || result.reply || 'AI service request failed.');
+    }
+
+    return {
+      reply: result.reply || 'Is sawal ka verified jawab abhi nahi mil saka.',
+      sources: Array.isArray(result.sources) ? result.sources : [],
+      fetchedAt: result.fetchedAt || null,
+    };
   }
 
   async function processReply(rawText) {
     const text = rawText.trim();
     if (!text || saving) return;
 
-    addMessage('student', text);
     setInput('');
+    addMessage('student', text);
 
     if (step === 0) {
-      setLeadData((p) => ({ ...p, name: text }));
+      if (text.length < 2) {
+        addMessage('ai', 'Please apna valid naam enter karein.');
+        return;
+      }
+
+      setLeadData((previous) => ({ ...previous, name: text }));
       setStep(1);
-      setTimeout(() => {
-        addMessage(
-          'ai',
-          `Nice to meet you, ${text}! Aapka 10-digit Phone Number kya hai taaki advisor connect kar sakein?`
-        );
-      }, 300);
+      addMessage('ai', `Nice to meet you, ${text}! 😊 Ab apna 10-digit mobile number enter karein.`);
       return;
     }
 
     if (step === 1) {
       const digits = text.replace(/\D/g, '');
-      if (digits.length < 10) {
-        setTimeout(() => {
-          addMessage('ai', 'Please valid 10-digit mobile number enter karein.');
-        }, 250);
+      if (digits.length !== 10) {
+        addMessage('ai', 'Please India ka valid 10-digit mobile number enter karein.');
         return;
       }
-      setLeadData((p) => ({ ...p, phone: digits.slice(-10) }));
-      setStep(2);
-      setTimeout(() => {
-        addMessage(
-          'ai',
-          'Great! Aap kis Course / Stream mein admission dekh rahe hain? (Neeche se select karein ya type karein)'
-        );
-      }, 300);
-      return;
-    }
 
-    if (step === 2) {
-      const finalLead = { ...leadData, stream: text };
+      const finalLead = {
+        ...leadData,
+        phone: digits,
+        stream: 'Not selected yet',
+      };
+
       setLeadData(finalLead);
-      setStep(3);
-      await submitLeadToDb(finalLead);
+      setSaving(true);
+
+      try {
+        await submitLeadToDb(finalLead);
+        setStep(2);
+      } catch (error) {
+        console.error('Lead submission failed:', error);
+        addMessage('ai', 'Aapki enquiry save nahi ho paayi. Please dobara try karein.');
+        toast.error(error?.message || 'Enquiry save nahi ho paayi.');
+      } finally {
+        setSaving(false);
+      }
       return;
     }
 
-    // Free follow-up chat after lead is saved
+    // After mobile verification/save, every question goes to live website fetch + Gemini.
     setSaving(true);
     try {
-      const res = await fetch('/api/ai-counselor', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          colleges,
-          studentName: leadData.name || user?.displayName || '',
-        }),
-      });
-      const data = await res.json();
-      addMessage('ai', data.reply || 'Message received! Advisor will reply soon.');
-    } catch {
-      addMessage('ai', 'Message sent! Hamare counselor jald reply karenge.');
+      const result = await askWebsiteAI(text);
+      addMessage('ai', result.reply, result.sources);
+    } catch (error) {
+      console.error('AI counselor request failed:', error);
+      addMessage(
+        'ai',
+        'Maaf kijiye, abhi website data ya AI service access nahi ho pa rahi. Thodi der baad dobara try karein ya counselor se callback request karein.'
+      );
+      toast.error(error?.message || 'AI response failed.');
     } finally {
       setSaving(false);
     }
 
-    // Logged-in user hai toh Firebase chat thread mein bhi sync rahe
+    // Preserve the existing Firebase counselor chat sync.
     if (user?.uid) {
       await sendChatMessage({
         userId: user.uid,
@@ -168,7 +202,7 @@ export default function AiCounselingChat({ colleges = [] }) {
         senderName: leadData.name || user.displayName || 'Student',
         senderEmail: user.email || '',
         text,
-      }).catch(() => {});
+      }).catch((error) => console.error('Student message sync failed:', error));
     }
   }
 
@@ -176,7 +210,7 @@ export default function AiCounselingChat({ colleges = [] }) {
     <>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen((value) => !value)}
         className="ai-chat-fab btn rounded-pill shadow d-flex align-items-center gap-2 px-3 py-2 fw-semibold"
         aria-label="Open AI Counseling Chat"
       >
@@ -194,7 +228,7 @@ export default function AiCounselingChat({ colleges = [] }) {
               <div className="lh-1">
                 <div className="fw-bold small">CareerCounselor AI</div>
                 <small className="opacity-75" style={{ fontSize: '0.72rem' }}>
-                  Live Admission Helpdesk
+                  Website-based admission guidance
                 </small>
               </div>
             </div>
@@ -207,45 +241,65 @@ export default function AiCounselingChat({ colleges = [] }) {
           </div>
 
           <div className="ai-chat-body flex-grow-1 p-3 d-flex flex-column gap-2 overflow-auto">
-            {messages.map((m) => (
+            {messages.map((message) => (
               <div
-                key={m.id}
-                className={`ai-msg p-2.5 rounded-3 small ${
-                  m.sender === 'student' ? 'ai-msg-user align-self-end' : 'ai-msg-bot align-self-start'
+                key={message.id}
+                className={`ai-msg p-2 rounded-3 small ${
+                  message.sender === 'student'
+                    ? 'ai-msg-user align-self-end'
+                    : 'ai-msg-bot align-self-start'
                 }`}
               >
-                {m.text}
+                <div>{message.text}</div>
+
+                {message.sources?.length > 0 && (
+                  <div className="ai-chat-sources mt-2 pt-2 border-top">
+                    <div className="fw-semibold mb-1">Website sources:</div>
+                    {message.sources.map((source) => (
+                      <a
+                        key={source.url}
+                        href={source.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="d-block small"
+                      >
+                        {source.title || source.url}
+                        <i className="bi bi-box-arrow-up-right ms-1" />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
 
             {step === 2 && !saving && (
               <div className="d-flex flex-wrap gap-1 mt-1">
-                {QUICK_STREAMS.map((s) => (
+                {QUICK_QUESTIONS.map((question) => (
                   <button
-                    key={s}
+                    key={question}
                     type="button"
-                    onClick={() => processReply(s)}
-                    className="btn btn-sm btn-outline-primary rounded-pill py-0 px-2"
+                    onClick={() => processReply(question)}
+                    className="btn btn-sm btn-outline-primary rounded-pill py-1 px-2"
                     style={{ fontSize: '0.75rem' }}
                   >
-                    {s}
+                    {question}
                   </button>
                 ))}
               </div>
             )}
 
             {saving && (
-              <div className="small text-muted align-self-start">
-                <span className="spinner-border spinner-border-sm me-1" />
-                {step === 3 ? 'Advisor AI thinking...' : 'Saving request to Admin & Counselor...'}
+              <div className="small text-muted align-self-start d-flex align-items-center gap-2">
+                <span className="spinner-border spinner-border-sm" />
+                {step === 1 ? 'Saving your enquiry...' : 'Website data check ho raha hai, AI answer bana raha hai...'}
               </div>
             )}
             <div ref={endRef} />
           </div>
 
           <form
-            onSubmit={(e) => {
-              e.preventDefault();
+            onSubmit={(event) => {
+              event.preventDefault();
               processReply(input);
             }}
             className="p-2 bg-white border-top d-flex gap-2"
@@ -257,20 +311,20 @@ export default function AiCounselingChat({ colleges = [] }) {
                 step === 0
                   ? 'Apna naam likhein...'
                   : step === 1
-                  ? '10-digit phone number...'
-                  : step === 2
-                  ? 'Course/Stream likhein...'
-                  : 'Ask about colleges, fees, cutoffs...'
+                    ? '10-digit mobile number...'
+                    : 'Courses, fees, eligibility ke baare mein poochhein...'
               }
               value={input}
               disabled={saving}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(event) => setInput(event.target.value)}
+              maxLength={500}
+              autoComplete={step === 1 ? 'tel' : 'off'}
             />
             <button
               type="submit"
               disabled={saving || !input.trim()}
               className="btn btn-sm btn-primary rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"
-              style={{ width: 34, height: 34 }}
+              style={{ width: 36, height: 36 }}
               aria-label="Send message"
             >
               <i className="bi bi-send-fill" style={{ fontSize: '0.8rem' }} />
@@ -279,7 +333,7 @@ export default function AiCounselingChat({ colleges = [] }) {
         </div>
       )}
 
-      <style>{`
+      <style jsx>{`
         .ai-chat-fab {
           position: fixed;
           right: 20px;
@@ -294,48 +348,61 @@ export default function AiCounselingChat({ colleges = [] }) {
           transform: translateY(-2px);
           color: #fff;
         }
-
         .ai-chat-box {
           position: fixed;
           right: 20px;
           bottom: 76px;
-          width: min(350px, calc(100vw - 32px));
-          height: 440px;
+          width: min(380px, calc(100vw - 32px));
+          height: min(560px, calc(100dvh - 110px));
           z-index: 2040;
-          background: rgba(255, 255, 255, 0.94);
+          background: rgba(255, 255, 255, 0.97);
           border: 1px solid rgba(203, 213, 225, 0.8);
           backdrop-filter: blur(14px);
           -webkit-backdrop-filter: blur(14px);
           box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.4);
         }
-
         .ai-chat-header {
           background: linear-gradient(135deg, #0b2545 0%, #2563eb 100%);
         }
-
         .ai-avatar {
-          width: 34px;
-          height: 34px;
+          width: 36px;
+          height: 36px;
           background: rgba(255, 255, 255, 0.18);
         }
-
         .ai-chat-body {
           background: #f8fafc;
         }
-
         .ai-msg {
-          max-width: 85%;
-          line-height: 1.4;
-          white-space: pre-line;
+          max-width: 90%;
+          line-height: 1.5;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
         }
         .ai-msg-bot {
-          background: #ffffff;
+          background: #fff;
           border: 1px solid #e2e8f0;
           color: #0b2545;
         }
         .ai-msg-user {
           background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-          color: #ffffff;
+          color: #fff;
+        }
+        .ai-chat-sources a {
+          color: #1d4ed8;
+          text-decoration: underline;
+          overflow-wrap: anywhere;
+        }
+        @media (max-width: 575px) {
+          .ai-chat-box {
+            right: 10px;
+            bottom: 72px;
+            width: calc(100vw - 20px);
+            height: min(590px, calc(100dvh - 92px));
+          }
+          .ai-chat-fab {
+            right: 14px;
+            bottom: 14px;
+          }
         }
       `}</style>
     </>
