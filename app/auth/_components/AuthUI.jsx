@@ -241,202 +241,196 @@ export function AuthSuite({ mode: propMode }) {
           <div className="cc-slider">
             {/* LOGIN */}
             <div className={paneClass('login')} aria-hidden={mode !== 'login'}>
-              <div className="cc-form-surface">
-                <h1 className="cc-auth-form-title">Sign in</h1>
-                <p className="cc-auth-form-subtitle">Student, Counselor, or Admin</p>
-                {mode === 'login' && errorBox}
-                <form onSubmit={onLogin}>
-                  <AuthInput
-                    icon="bi-person-fill"
-                    type="email"
-                    name="email"
-                    placeholder="Email address"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                  <AuthInput
-                    icon="bi-lock-fill"
-                    name="password"
-                    placeholder="Password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    showToggle
-                    className="mb-2"
-                  />
-                  <div className="d-flex align-items-center justify-content-between mb-3 mt-2">
-                    <label className="d-flex align-items-center gap-2 small text-muted mb-0">
-                      <input
-                        type="checkbox"
-                        className="form-check-input mt-0"
-                        checked={remember}
-                        onChange={(e) => setRemember(e.target.checked)}
-                      />
-                      Remember me
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => go('/auth/forgot-password')}
-                      className="btn btn-link p-0 small fw-semibold text-decoration-none"
-                      style={{ color: '#0056c2' }}
-                    >
-                      Forgot?
-                    </button>
-                  </div>
-                  <button type="submit" disabled={loading} className="btn cc-auth-btn w-100">
-                    {loading ? 'Signing in...' : 'Sign in'}
-                  </button>
-                  <div className="cc-divider cc-alt">
-                    <span>Or</span>
-                  </div>
+              <h1 className="cc-auth-form-title">Sign in</h1>
+              <p className="cc-auth-form-subtitle">Student, Counselor, or Admin</p>
+              {mode === 'login' && errorBox}
+              <form onSubmit={onLogin}>
+                <AuthInput
+                  icon="bi-person-fill"
+                  type="email"
+                  name="email"
+                  placeholder="Email address"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+                <AuthInput
+                  icon="bi-lock-fill"
+                  name="password"
+                  placeholder="Password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  showToggle
+                  className="mb-2"
+                />
+                <div className="d-flex align-items-center justify-content-between mb-3 mt-2">
+                  <label className="d-flex align-items-center gap-2 small text-muted mb-0">
+                    <input
+                      type="checkbox"
+                      className="form-check-input mt-0"
+                      checked={remember}
+                      onChange={(e) => setRemember(e.target.checked)}
+                    />
+                    Remember me
+                  </label>
                   <button
                     type="button"
-                    onClick={() => go('/auth/signup')}
-                    className="btn cc-auth-btn-outline cc-alt w-100"
+                    onClick={() => go('/auth/forgot-password')}
+                    className="btn btn-link p-0 small fw-semibold text-decoration-none"
+                    style={{ color: '#0056c2' }}
                   >
-                    Create account
+                    Forgot?
                   </button>
-                </form>
-                <p className="cc-alt text-center small text-muted mt-3 mb-0">
-                  New here?{' '}
-                  <button
-                    type="button"
-                    onClick={() => go('/auth/signup')}
-                    className="btn btn-link p-0 fw-bold text-decoration-none align-baseline"
-                    style={{ color: '#0047ab' }}
-                  >
-                    Sign Up
-                  </button>
-                </p>
-              </div>
+                </div>
+                <button type="submit" disabled={loading} className="btn cc-auth-btn w-100">
+                  {loading ? 'Signing in...' : 'Sign in'}
+                </button>
+                <div className="cc-divider cc-alt">
+                  <span>Or</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => go('/auth/signup')}
+                  className="btn cc-auth-btn-outline cc-alt w-100"
+                >
+                  Create account
+                </button>
+              </form>
+              <p className="cc-alt text-center small text-muted mt-3 mb-0">
+                New here?{' '}
+                <button
+                  type="button"
+                  onClick={() => go('/auth/signup')}
+                  className="btn btn-link p-0 fw-bold text-decoration-none align-baseline"
+                  style={{ color: '#0047ab' }}
+                >
+                  Sign Up
+                </button>
+              </p>
             </div>
 
             {/* SIGNUP */}
             <div className={paneClass('signup')} aria-hidden={mode !== 'signup'}>
-              <div className="cc-form-surface">
-                <h1 className="cc-auth-form-title">Create Account</h1>
-                <p className="cc-auth-form-subtitle">Student or Counselor profile</p>
-                {mode === 'signup' && errorBox}
-                <form onSubmit={onSignup}>
-                  <AuthInput
-                    icon="bi-person-fill"
-                    name="name"
-                    placeholder="Full name"
-                    autoComplete="name"
-                    value={form.name}
-                    onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                  />
-                  <AuthInput
-                    icon="bi-telephone-fill"
-                    type="tel"
-                    name="phone"
-                    placeholder="Mobile number"
-                    autoComplete="tel"
-                    value={form.phone}
-                    onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-                  />
-                  <AuthInput
-                    icon="bi-envelope-fill"
-                    type="email"
-                    name="email"
-                    placeholder="Email address"
-                    autoComplete="email"
-                    value={form.email}
-                    onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                  />
-                  <AuthInput
-                    icon="bi-lock-fill"
-                    name="password"
-                    placeholder="Create password"
-                    autoComplete="new-password"
-                    value={form.password}
-                    onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
-                    minLength={MIN_PASS_LEN}
-                    maxLength={4096}
-                    showToggle
-                    className="mb-2"
-                  />
-                  <div className="cc-req-inline">
-                    <span className={`cc-req-item ${checks.minLen ? 'is-met' : ''}`}>
-                      <i className={`bi ${checks.minLen ? 'bi-check-circle-fill' : 'bi-circle'}`} aria-hidden="true" />
-                      {MIN_PASS_LEN}+ characters
-                    </span>
-                    <span className={`cc-req-item ${checks.noSpace ? 'is-met' : ''}`}>
-                      <i className={`bi ${checks.noSpace ? 'bi-check-circle-fill' : 'bi-circle'}`} aria-hidden="true" />
-                      No spaces
-                    </span>
-                  </div>
-                  <button type="submit" disabled={loading} className="btn cc-auth-btn w-100">
-                    {loading ? 'Creating...' : 'Sign Up'}
-                  </button>
-                </form>
-                <p className="cc-alt text-center small text-muted mt-3 mb-0">
-                  Have an account?{' '}
-                  <button
-                    type="button"
-                    onClick={() => go('/auth/login')}
-                    className="btn btn-link p-0 fw-bold text-decoration-none align-baseline"
-                    style={{ color: '#0047ab' }}
-                  >
-                    Sign in
-                  </button>
-                </p>
-              </div>
+              <h1 className="cc-auth-form-title">Create Account</h1>
+              <p className="cc-auth-form-subtitle">Student or Counselor profile</p>
+              {mode === 'signup' && errorBox}
+              <form onSubmit={onSignup}>
+                <AuthInput
+                  icon="bi-person-fill"
+                  name="name"
+                  placeholder="Full name"
+                  autoComplete="name"
+                  value={form.name}
+                  onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                />
+                <AuthInput
+                  icon="bi-telephone-fill"
+                  type="tel"
+                  name="phone"
+                  placeholder="Mobile number"
+                  autoComplete="tel"
+                  value={form.phone}
+                  onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
+                />
+                <AuthInput
+                  icon="bi-envelope-fill"
+                  type="email"
+                  name="email"
+                  placeholder="Email address"
+                  autoComplete="email"
+                  value={form.email}
+                  onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                />
+                <AuthInput
+                  icon="bi-lock-fill"
+                  name="password"
+                  placeholder="Create password"
+                  autoComplete="new-password"
+                  value={form.password}
+                  onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
+                  minLength={MIN_PASS_LEN}
+                  maxLength={4096}
+                  showToggle
+                  className="mb-2"
+                />
+                <div className="cc-req-inline">
+                  <span className={`cc-req-item ${checks.minLen ? 'is-met' : ''}`}>
+                    <i className={`bi ${checks.minLen ? 'bi-check-circle-fill' : 'bi-circle'}`} aria-hidden="true" />
+                    {MIN_PASS_LEN}+ characters
+                  </span>
+                  <span className={`cc-req-item ${checks.noSpace ? 'is-met' : ''}`}>
+                    <i className={`bi ${checks.noSpace ? 'bi-check-circle-fill' : 'bi-circle'}`} aria-hidden="true" />
+                    No spaces
+                  </span>
+                </div>
+                <button type="submit" disabled={loading} className="btn cc-auth-btn w-100">
+                  {loading ? 'Creating...' : 'Sign Up'}
+                </button>
+              </form>
+              <p className="cc-alt text-center small text-muted mt-3 mb-0">
+                Have an account?{' '}
+                <button
+                  type="button"
+                  onClick={() => go('/auth/login')}
+                  className="btn btn-link p-0 fw-bold text-decoration-none align-baseline"
+                  style={{ color: '#0047ab' }}
+                >
+                  Sign in
+                </button>
+              </p>
             </div>
 
             {/* FORGOT */}
             <div className={paneClass('forgot')} aria-hidden={mode !== 'forgot'}>
-              <div className="cc-form-surface">
-                <h1 className="cc-auth-form-title">Reset Password</h1>
-                <p className="cc-auth-form-subtitle">Registered email address</p>
-                {mode === 'forgot' && errorBox}
-                {success && (
-                  <div className="alert alert-success small py-2 mb-3 rounded-3" role="status">
-                    {success}
-                  </div>
-                )}
-                <form onSubmit={onReset}>
-                  <AuthInput
-                    icon="bi-envelope-fill"
-                    type="email"
-                    name="email"
-                    placeholder="you@example.com"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="mb-3"
-                  />
-                  <div className="cc-info-strip">
-                    <i className="bi bi-info-circle-fill" aria-hidden="true" />
-                    <span>Link expires shortly. Check spam if missing.</span>
-                  </div>
-                  <button type="submit" disabled={loading} className="btn cc-auth-btn w-100">
-                    {loading ? 'Sending...' : 'Send Reset Link'}
-                  </button>
-                  <div className="cc-divider">
-                    <span>Or</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => go('/auth/signup')}
-                    className="btn cc-auth-btn-outline w-100"
-                  >
-                    Create account
-                  </button>
-                </form>
-                <p className="cc-alt text-center small text-muted mt-3 mb-0">
-                  Remembered it?{' '}
-                  <button
-                    type="button"
-                    onClick={() => go('/auth/login')}
-                    className="btn btn-link p-0 fw-bold text-decoration-none align-baseline"
-                    style={{ color: '#0047ab' }}
-                  >
-                    Back to Login
-                  </button>
-                </p>
-              </div>
+              <h1 className="cc-auth-form-title">Reset Password</h1>
+              <p className="cc-auth-form-subtitle">Registered email address</p>
+              {mode === 'forgot' && errorBox}
+              {success && (
+                <div className="alert alert-success small py-2 mb-3 rounded-3" role="status">
+                  {success}
+                </div>
+              )}
+              <form onSubmit={onReset}>
+                <AuthInput
+                  icon="bi-envelope-fill"
+                  type="email"
+                  name="email"
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mb-3"
+                />
+                <div className="cc-info-strip">
+                  <i className="bi bi-info-circle-fill" aria-hidden="true" />
+                  <span>Link expires shortly. Check spam if missing.</span>
+                </div>
+                <button type="submit" disabled={loading} className="btn cc-auth-btn w-100">
+                  {loading ? 'Sending...' : 'Send Reset Link'}
+                </button>
+                <div className="cc-divider">
+                  <span>Or</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => go('/auth/signup')}
+                  className="btn cc-auth-btn-outline w-100"
+                >
+                  Create account
+                </button>
+              </form>
+              <p className="cc-alt text-center small text-muted mt-3 mb-0">
+                Remembered it?{' '}
+                <button
+                  type="button"
+                  onClick={() => go('/auth/login')}
+                  className="btn btn-link p-0 fw-bold text-decoration-none align-baseline"
+                  style={{ color: '#0047ab' }}
+                >
+                  Back to Login
+                </button>
+              </p>
             </div>
           </div>
         </div>
