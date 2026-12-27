@@ -27,13 +27,7 @@ export const ENTRANCE_EXAMS_2026 = [
       'Mathematics: Calculus, Coordinate Geometry, Algebra, Vectors',
     ],
     accent: '#3b82f6',
-    pillBg: 'rgba(59, 130, 246, 0.16)',
-    pillColor: '#93c5fd',
-    border: 'rgba(96, 165, 250, 0.36)',
-    tint: 'rgba(37, 99, 235, 0.14)',
-    glow: 'rgba(59, 130, 246, 0.28)',
-    shadow: 'rgba(37, 99, 235, 0.26)',
-    btnGrad: 'linear-gradient(135deg, #2563eb 0%, #0284c7 100%)',
+    btnGrad: 'linear-gradient(135deg, #2563eb, #0284c7)',
   },
   {
     id: 'cat-2026',
@@ -56,13 +50,7 @@ export const ENTRANCE_EXAMS_2026 = [
       'Quantitative Aptitude: Arithmetic, Algebra, Geometry, Numbers',
     ],
     accent: '#f97316',
-    pillBg: 'rgba(249, 115, 22, 0.16)',
-    pillColor: '#fdba74',
-    border: 'rgba(251, 146, 60, 0.38)',
-    tint: 'rgba(249, 115, 22, 0.14)',
-    glow: 'rgba(249, 115, 22, 0.28)',
-    shadow: 'rgba(249, 115, 22, 0.28)',
-    btnGrad: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+    btnGrad: 'linear-gradient(135deg, #f97316, #ea580c)',
   },
   {
     id: 'neet-ug-2026',
@@ -85,13 +73,7 @@ export const ENTRANCE_EXAMS_2026 = [
       'Chemistry: Organic & Inorganic Reactions, Physical Chemistry',
     ],
     accent: '#10b981',
-    pillBg: 'rgba(16, 185, 129, 0.16)',
-    pillColor: '#6ee7b7',
-    border: 'rgba(52, 211, 153, 0.36)',
-    tint: 'rgba(16, 185, 129, 0.14)',
-    glow: 'rgba(16, 185, 129, 0.26)',
-    shadow: 'rgba(16, 185, 129, 0.25)',
-    btnGrad: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
+    btnGrad: 'linear-gradient(135deg, #059669, #0d9488)',
   },
   {
     id: 'cuet-ug-2026',
@@ -114,13 +96,7 @@ export const ENTRANCE_EXAMS_2026 = [
       'General Test: Current Affairs, Reasoning, Basic Numeracy',
     ],
     accent: '#8b5cf6',
-    pillBg: 'rgba(139, 92, 246, 0.16)',
-    pillColor: '#c4b5fd',
-    border: 'rgba(167, 139, 250, 0.36)',
-    tint: 'rgba(139, 92, 246, 0.14)',
-    glow: 'rgba(139, 92, 246, 0.28)',
-    shadow: 'rgba(139, 92, 246, 0.26)',
-    btnGrad: 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)',
+    btnGrad: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
   },
   {
     id: 'clat-2026',
@@ -143,13 +119,7 @@ export const ENTRANCE_EXAMS_2026 = [
       'Legal Reasoning, Logical Reasoning & Quantitative Techniques',
     ],
     accent: '#06b6d4',
-    pillBg: 'rgba(6, 182, 212, 0.16)',
-    pillColor: '#67e8f9',
-    border: 'rgba(34, 211, 238, 0.36)',
-    tint: 'rgba(6, 182, 212, 0.14)',
-    glow: 'rgba(6, 182, 212, 0.28)',
-    shadow: 'rgba(6, 182, 212, 0.25)',
-    btnGrad: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+    btnGrad: 'linear-gradient(135deg, #0284c7, #0369a1)',
   },
   {
     id: 'gate-2026',
@@ -172,14 +142,17 @@ export const ENTRANCE_EXAMS_2026 = [
       'Core Discipline Subjects & Technical Problem Solving',
     ],
     accent: '#f43f5e',
-    pillBg: 'rgba(244, 63, 94, 0.16)',
-    pillColor: '#fda4af',
-    border: 'rgba(251, 113, 133, 0.36)',
-    tint: 'rgba(244, 63, 94, 0.14)',
-    glow: 'rgba(244, 63, 94, 0.28)',
-    shadow: 'rgba(244, 63, 94, 0.26)',
-    btnGrad: 'linear-gradient(135deg, #e11d48 0%, #f97316 100%)',
+    btnGrad: 'linear-gradient(135deg, #e11d48, #f97316)',
   },
+];
+
+const COURSE_OPTIONS = [
+  'B.Tech / Engineering',
+  'MBBS / Medical & Allied',
+  'MBA / PGDM / Management',
+  'BA LLB / Integrated Law',
+  'B.Com / UG Central Universities',
+  'M.Tech / Engineering & PSU',
 ];
 
 const INITIAL_MODAL_FORM = {
@@ -187,8 +160,15 @@ const INITIAL_MODAL_FORM = {
   phone: '',
   email: '',
   city: '',
-  course: 'B.Tech / Engineering',
+  course: COURSE_OPTIONS[0],
 };
+
+const MODAL_FIELDS = [
+  { id: 'examModalFullName', name: 'fullName', label: 'Full Name *', type: 'text', placeholder: 'e.g. Aryan Sharma', required: true },
+  { id: 'examModalPhone', name: 'phone', label: 'WhatsApp Mobile Number *', type: 'tel', placeholder: '+91 98765 43210', required: true },
+  { id: 'examModalEmail', name: 'email', label: 'Email Address *', type: 'email', placeholder: 'student@example.com', required: true },
+  { id: 'examModalCity', name: 'city', label: 'Current City', type: 'text', placeholder: 'e.g. Delhi, Lucknow, Patna', required: false },
+];
 
 export default function EntranceExamsGrid({
   limit = 0,
@@ -202,39 +182,30 @@ export default function EntranceExamsGrid({
   const [feedback, setFeedback] = useState(null);
   const nameInputRef = useRef(null);
 
-  const visibleExams = useMemo(() => {
-    if (limit && limit > 0) {
-      return ENTRANCE_EXAMS_2026.slice(0, limit);
-    }
-    return ENTRANCE_EXAMS_2026;
-  }, [limit]);
+  const visibleExams = useMemo(
+    () => (limit > 0 ? ENTRANCE_EXAMS_2026.slice(0, limit) : ENTRANCE_EXAMS_2026),
+    [limit]
+  );
 
   useEffect(() => {
-    if (!modalExam) return undefined;
+    if (!modalExam) return;
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     nameInputRef.current?.focus();
 
-    const handleEsc = (event) => {
-      if (event.key === 'Escape') {
-        setModalExam(null);
-      }
-    };
+    const onKeyDown = (e) => e.key === 'Escape' && setModalExam(null);
+    window.addEventListener('keydown', onKeyDown);
 
-    window.addEventListener('keydown', handleEsc);
     return () => {
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', handleEsc);
+      window.removeEventListener('keydown', onKeyDown);
     };
   }, [modalExam]);
 
   const openAlertsModal = (exam) => {
     setFeedback(null);
-    setFormState({
-      ...INITIAL_MODAL_FORM,
-      course: exam.defaultCourse || 'B.Tech / Engineering',
-    });
+    setFormState({ ...INITIAL_MODAL_FORM, course: exam.defaultCourse || COURSE_OPTIONS[0] });
     setModalExam(exam);
   };
 
@@ -260,129 +231,94 @@ export default function EntranceExamsGrid({
         targetExam: modalExam.title,
         source: `Exam Alerts & Brochure Modal (${modalExam.title})`,
       });
-
-      setFeedback({
-        type: 'success',
-        text: `Updates & brochure request confirmed for ${modalExam.title}!`,
-      });
+      setFeedback({ type: 'success', text: `Updates & brochure request confirmed for ${modalExam.title}!` });
     } catch {
-      setFeedback({
-        type: 'success',
-        text: `Request noted for ${modalExam.title}. Our counselor will share updates shortly.`,
-      });
+      setFeedback({ type: 'success', text: `Request noted for ${modalExam.title}. Our counselor will share updates shortly.` });
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <section id="entrance-exams" className="exams-glass-section mb-5" data-anim="fade-up">
-      <div className="container  mb-3">
+    <section id="entrance-exams" className="ex-section mb-5">
+      <div className="container mb-3">
         {showHeader && (
-          <div
-            className="d-flex flex-wrap justify-content-between align-items-end gap-3 pb-3 mb-4"
-            style={{ borderBottom: '1px solid rgba(148, 163, 184, 0.16)' }}
-          >
+          <div className="ex-header d-flex flex-wrap justify-content-between align-items-end gap-3 pb-3 mb-4">
             <div className="d-flex align-items-start gap-3">
-              <span className="exams-accent-bar mt-1"></span>
+              <span className="ex-bar mt-1" />
               <div>
-                <h2 className="h2 fw-bold mb-1 text-white" data-anim="heading-down">
-                  Top Entrance Exams 2026
-                </h2>
-                <p className="small mb-0" style={{ color: '#94a3b8' }} data-anim="subtitle-up">
+                <h2 className="h2 fw-bold mb-1 text-white">Top Entrance Exams 2026</h2>
+                <p className="small mb-0 ex-muted">
                   Key dates, registration deadlines, syllabus highlights, and participating institutes
                 </p>
               </div>
             </div>
 
             {viewAllHref && (
-              <Link
-                href={viewAllHref}
-                className="text-decoration-none fw-bold small"
-                style={{ color: '#fb923c' }}
-              >
-                View All Entrance Exams <i className="bi bi-arrow-right"></i>
+              <Link href={viewAllHref} className="ex-link small fw-bold text-decoration-none">
+                View All Entrance Exams <i className="bi bi-arrow-right" />
               </Link>
             )}
           </div>
         )}
 
         <div className="row g-3 g-md-4">
-          {visibleExams.map((exam, idx) => (
+          {visibleExams.map((exam) => (
             <div key={exam.id} className="col-12 col-md-6 col-lg-4">
               <article
-                className="exam-glass-card"
-                style={{
-                  '--ex-accent': exam.accent,
-                  '--ex-pill-bg': exam.pillBg,
-                  '--ex-pill-color': exam.pillColor,
-                  '--ex-border': exam.border,
-                  '--ex-tint': exam.tint,
-                  '--ex-glow': exam.glow,
-                  '--ex-shadow': exam.shadow,
-                  '--ex-btn-grad': exam.btnGrad,
-                  animationDelay: `${Math.min(idx * 0.06, 0.3)}s`,
-                }}
+                className="ex-card"
+                style={{ '--ex-accent': exam.accent, '--ex-btn': exam.btnGrad }}
               >
                 <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
-                  <span className="exam-stream-pill">{exam.stream}</span>
-                  <span className="exam-mode-pill">
-                    {showSyllabus ? exam.testFormat : exam.mode}
-                  </span>
+                  <span className="ex-stream">{exam.stream}</span>
+                  <span className="ex-mode">{showSyllabus ? exam.testFormat : exam.mode}</span>
                 </div>
 
-                <h3 className="h5 fw-bold mb-1 exam-title">{exam.title}</h3>
-                <div className="small fw-semibold mb-2 exam-subtitle">{exam.fullName}</div>
+                <h3 className="h5 fw-bold mb-1 text-white">{exam.title}</h3>
+                <div className="small fw-semibold mb-2 ex-muted">{exam.fullName}</div>
 
-                {showSyllabus && (
-                  <p className="small mb-3 exam-desc">{exam.description}</p>
-                )}
+                {showSyllabus && <p className="small mb-3 ex-desc">{exam.description}</p>}
 
-                <div className="exam-schedule-box mb-3">
+                <div className="ex-schedule mb-3">
                   <div className="mb-1">
-                    <i className="bi bi-calendar-event me-1" style={{ color: '#60a5fa' }}></i>
+                    <i className="bi bi-calendar-event me-1 text-info" />
                     <strong>Exam Date:</strong> {exam.examDate}
                   </div>
                   <div className={showSyllabus ? 'mb-1' : ''}>
-                    <i className="bi bi-hourglass-split me-1" style={{ color: '#fbbf24' }}></i>
+                    <i className="bi bi-hourglass-split me-1 text-warning" />
                     <strong>Deadline:</strong> {exam.deadline}
                   </div>
                   {showSyllabus && (
                     <div>
-                      <i className="bi bi-megaphone me-1" style={{ color: '#34d399' }}></i>
+                      <i className="bi bi-megaphone me-1 text-success" />
                       <strong>Result Date:</strong> {exam.resultDate}
                     </div>
                   )}
                 </div>
 
                 {showSyllabus ? (
-                  <div className="mb-3 exam-syllabus-wrap">
-                    <div className="small fw-bold mb-1 exam-syllabus-heading">
-                      Syllabus Highlights:
-                    </div>
-                    <ul className="exam-syllabus-list">
+                  <div className="mb-3">
+                    <div className="small fw-bold mb-1 text-light">Syllabus Highlights:</div>
+                    <ul className="ex-list">
                       {exam.syllabus.map((topic) => (
                         <li key={topic}>{topic}</li>
                       ))}
                     </ul>
                   </div>
                 ) : (
-                  <div
-                    className="small mb-3 exam-syllabus-wrap"
-                    style={{ color: '#cbd5e1' }}
-                  >
+                  <div className="small mb-3 ex-desc">
                     <strong className="text-white">Top Institutes:</strong> {exam.topInstitutes}
                   </div>
                 )}
 
                 <div className="mt-auto pt-2 d-flex flex-column flex-sm-row gap-2">
-                  <Link href={`/exams/${exam.slug}`} className="exam-btn-detail-link flex-fill">
+                  <Link href={`/exams/${exam.slug}`} className="ex-btn ex-btn-ghost flex-fill">
                     {showSyllabus ? 'Download Syllabus' : 'Exam Details'}
                   </Link>
                   <button
                     type="button"
                     onClick={() => openAlertsModal(exam)}
-                    className="exam-btn-updates-trigger flex-fill"
+                    className="ex-btn ex-btn-primary flex-fill"
                   >
                     {showSyllabus ? 'Exam Alerts' : 'Get Updates'}
                   </button>
@@ -395,19 +331,19 @@ export default function EntranceExamsGrid({
 
       {modalExam && (
         <div
-          className="exam-updates-backdrop"
+          className="ex-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="examUpdatesModalTitle"
           onClick={() => setModalExam(null)}
         >
-          <div className="exam-updates-dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="exam-updates-header d-flex justify-content-between align-items-start gap-3">
+          <div className="ex-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="ex-modal-head d-flex justify-content-between align-items-start gap-3">
               <div>
                 <h3 id="examUpdatesModalTitle" className="h5 fw-bold mb-1 text-white">
                   Get Brochure &amp; Updates - {modalExam.title}
                 </h3>
-                <p className="small mb-0" style={{ color: '#dbeafe' }}>
+                <p className="small mb-0 text-light">
                   Official exam schedule, syllabus alerts &amp; expert guidance directly to you
                 </p>
               </div>
@@ -416,128 +352,70 @@ export default function EntranceExamsGrid({
                 className="btn-close btn-close-white"
                 aria-label="Close modal"
                 onClick={() => setModalExam(null)}
-              ></button>
+              />
             </div>
 
             <form onSubmit={handleModalSubmit} className="p-4">
               {feedback && (
-                <div
-                  className={`alert alert-${feedback.type} small fw-semibold py-2 px-3 rounded-3 mb-3`}
-                  role="alert"
-                >
+                <div className={`alert alert-${feedback.type} small fw-semibold py-2 px-3 rounded-3 mb-3`} role="alert">
                   {feedback.text}
                 </div>
               )}
 
-              <div className="mb-3">
-                <label htmlFor="examModalFullName" className="exam-updates-label d-block">
-                  Full Name *
-                </label>
-                <input
-                  ref={nameInputRef}
-                  id="examModalFullName"
-                  name="fullName"
-                  type="text"
-                  className="form-control exam-updates-input"
-                  placeholder="e.g. Aryan Sharma"
-                  value={formState.fullName}
-                  onChange={handleFieldChange}
-                  required
-                />
-              </div>
-
-              <div className="mb-3">
-                <label htmlFor="examModalPhone" className="exam-updates-label d-block">
-                  WhatsApp Mobile Number *
-                </label>
-                <input
-                  id="examModalPhone"
-                  name="phone"
-                  type="tel"
-                  className="form-control exam-updates-input"
-                  placeholder="+91 98765 43210"
-                  value={formState.phone}
-                  onChange={handleFieldChange}
-                  required
-                />
-              </div>
-
-              <div className="mb-3">
-                <label htmlFor="examModalEmail" className="exam-updates-label d-block">
-                  Email Address *
-                </label>
-                <input
-                  id="examModalEmail"
-                  name="email"
-                  type="email"
-                  className="form-control exam-updates-input"
-                  placeholder="student@example.com"
-                  value={formState.email}
-                  onChange={handleFieldChange}
-                  required
-                />
-              </div>
-
-              <div className="mb-3">
-                <label htmlFor="examModalCity" className="exam-updates-label d-block">
-                  Current City
-                </label>
-                <input
-                  id="examModalCity"
-                  name="city"
-                  type="text"
-                  className="form-control exam-updates-input"
-                  placeholder="e.g. Delhi, Lucknow, Patna"
-                  value={formState.city}
-                  onChange={handleFieldChange}
-                />
-              </div>
+              {MODAL_FIELDS.map((field, i) => (
+                <div key={field.id} className="mb-3">
+                  <label htmlFor={field.id} className="ex-label d-block">
+                    {field.label}
+                  </label>
+                  <input
+                    ref={i === 0 ? nameInputRef : null}
+                    id={field.id}
+                    name={field.name}
+                    type={field.type}
+                    className="form-control ex-input"
+                    placeholder={field.placeholder}
+                    value={formState[field.name]}
+                    onChange={handleFieldChange}
+                    required={field.required}
+                  />
+                </div>
+              ))}
 
               <div className="mb-4">
-                <label htmlFor="examModalCourse" className="exam-updates-label d-block">
+                <label htmlFor="examModalCourse" className="ex-label d-block">
                   Preferred Course / Stream
                 </label>
                 <select
                   id="examModalCourse"
                   name="course"
-                  className="form-select exam-updates-input"
+                  className="form-select ex-input"
                   value={formState.course}
                   onChange={handleFieldChange}
                 >
-                  <option value="B.Tech / Engineering">B.Tech / Engineering</option>
-                  <option value="MBBS / Medical & Allied">MBBS / Medical &amp; Allied</option>
-                  <option value="MBA / PGDM / Management">MBA / PGDM / Management</option>
-                  <option value="BA LLB / Integrated Law">BA LLB / Integrated Law</option>
-                  <option value="B.Com / UG Central Universities">
-                    B.Com / UG Central Universities
-                  </option>
-                  <option value="M.Tech / Engineering & PSU">M.Tech / Engineering &amp; PSU</option>
+                  {COURSE_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
                 </select>
               </div>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="btn exam-updates-submit w-100"
-              >
+              <button type="submit" disabled={submitting} className="btn ex-submit w-100">
                 {submitting ? (
                   <>
-                    <span
-                      className="spinner-border spinner-border-sm me-2"
-                      aria-hidden="true"
-                    ></span>
+                    <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />
                     Sending Request...
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-download me-2"></i>
+                    <i className="bi bi-download me-2" />
                     Download Brochure &amp; Get Updates
                   </>
                 )}
               </button>
 
-              <div className="text-center mt-3 small" style={{ color: '#94a3b8' }}>
-                <i className="bi bi-lock-fill me-1" style={{ color: '#fb923c' }}></i>
+              <div className="text-center mt-3 small ex-muted">
+                <i className="bi bi-lock-fill me-1 text-warning" />
                 100% Privacy Guaranteed. We do not spam.
               </div>
             </form>

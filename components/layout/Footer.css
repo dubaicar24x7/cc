@@ -1,26 +1,8 @@
 .glass-footer {
   position: relative;
-  overflow: hidden;
-  color: #f8fafc;
-  background: linear-gradient(180deg, #070b16 0%, #050811 100%);
-  border-top: 1px solid rgba(148, 163, 184, 0.12);
-}
-
-/* Thin subtle top accent line */
-.glass-footer::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(99, 102, 241, 0.7) 30%,
-    rgba(56, 189, 248, 0.7) 70%,
-    transparent 100%
-  );
+  color: #e2e8f0;
+  background: linear-gradient(180deg, #0b2545 0%, #07182e 100%);
+  border-top: 2px solid #2563eb;
 }
 
 .footer-inner {
@@ -28,98 +10,140 @@
   z-index: 1;
 }
 
-.footer-brand-gradient {
-  background: linear-gradient(90deg, #818cf8 0%, #38bdf8 60%, #fb923c 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.footer-divider {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.footer-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 6px 16px rgba(2, 12, 27, 0.28);
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.footer-brand-lockup:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(2, 12, 27, 0.38);
+}
+
+.footer-logo-wide {
+  display: block;
+  width: auto;
+  max-width: min(230px, 100%);
+  height: 40px;
+  object-fit: contain;
+}
+
+.footer-lead,
+.footer-desk-copy {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #cbd5e1;
+  max-width: 34ch;
 }
 
 .footer-heading {
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #e2e8f0;
-  margin-bottom: 0.9rem;
+  color: #f8fafc;
+  margin-bottom: 0.8rem;
+}
+
+.footer-link-list li + li {
+  margin-top: 0.45rem;
+}
+
+.footer-link {
+  display: inline-flex;
+  align-items: center;
+  color: #cbd5e1;
+  font-size: 0.88rem;
+  text-decoration: none;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.footer-link:hover {
+  color: #ffffff;
+  transform: translateX(3px);
 }
 
 .footer-contact-item {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  color: #cbd5e1;
+  gap: 0.55rem;
+  color: #e2e8f0;
+  font-size: 0.87rem;
   text-decoration: none;
-  font-size: 0.86rem;
-  padding: 3px 0;
-  transition: color 0.2s ease;
+  padding: 0.25rem 0;
+  transition: color 0.18s ease;
 }
 
 .footer-contact-item:hover {
   color: #ffffff;
 }
 
-.footer-link {
-  color: #94a3b8;
-  text-decoration: none;
-  font-size: 0.88rem;
-  display: inline-block;
-  padding: 4px 0;
-  transition: color 0.2s ease, transform 0.2s ease;
-}
-
-.footer-link:hover {
-  color: #f8fafc;
-  transform: translateX(3px);
-}
-
-/* Clean Minimal Desk Card */
 .footer-desk-box {
   height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: rgba(15, 23, 42, 0.55);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  padding: 1.15rem;
   border-radius: 14px;
-  padding: 18px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(148, 163, 184, 0.24);
 }
 
 .footer-btn-counseling {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  color: #ffffff;
-  border: none;
-  font-size: 0.8rem;
   font-weight: 600;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  color: #ffffff;
+  border: 0;
+  background: #2563eb;
+  transition: background-color 0.18s ease, transform 0.18s ease;
 }
 
 .footer-btn-counseling:hover {
   color: #ffffff;
-  opacity: 0.92;
+  background: #1d4ed8;
   transform: translateY(-1px);
 }
 
 .footer-btn-whatsapp {
-  background: rgba(16, 185, 129, 0.12);
-  color: #6ee7b7;
-  border: 1px solid rgba(52, 211, 153, 0.3);
-  font-size: 0.8rem;
   font-weight: 600;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  color: #ffffff;
+  border: 0;
+  background: #16a34a;
+  transition: background-color 0.18s ease, transform 0.18s ease;
 }
 
 .footer-btn-whatsapp:hover {
-  background: #10b981;
   color: #ffffff;
-  border-color: #10b981;
+  background: #15803d;
+  transform: translateY(-1px);
 }
 
-.footer-divider {
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+.footer-bottom {
+  color: #94a3b8;
 }
 
 .footer-security-text {
-  color: #94a3b8;
-  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  color: #cbd5e1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-brand-lockup,
+  .footer-link,
+  .footer-contact-item,
+  .footer-btn-counseling,
+  .footer-btn-whatsapp {
+    transition: none;
+  }
 }

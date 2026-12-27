@@ -21,13 +21,46 @@ const SUBJECT_OPTIONS = [
   'Scholarship & Cutoff Check',
 ];
 
+const FORM_FIELDS = [
+  {
+    key: 'name',
+    id: 'cfName',
+    label: 'Full Name',
+    icon: 'bi-person-fill',
+    type: 'text',
+    placeholder: 'Enter your full name',
+    required: true,
+    colClass: 'col-12 col-sm-6',
+  },
+  {
+    key: 'email',
+    id: 'cfEmail',
+    label: 'Email Address',
+    icon: 'bi-envelope-fill',
+    type: 'email',
+    placeholder: 'you@example.com',
+    required: true,
+    colClass: 'col-12 col-sm-6',
+  },
+  {
+    key: 'phone',
+    id: 'cfPhone',
+    label: 'Phone Number',
+    icon: 'bi-telephone-fill',
+    type: 'tel',
+    placeholder: '+91 75001 00206',
+    required: false,
+    colClass: 'col-12 col-sm-6',
+  },
+];
+
 const CONTACT_INFO = [
   {
     icon: 'bi-geo-alt-fill',
     title: 'Admissions Desk',
     detail: 'Uttar Pradesh, India',
     subtext: 'In-person & virtual counseling available',
-    href: 'counseling',
+    href: '#counseling',
   },
   {
     icon: 'bi-telephone-fill',
@@ -53,12 +86,12 @@ export default function ContactFormSection({
   const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
-  const [hoveredCard, setHoveredCard] = useState(null);
+  const [statusNote, setStatusNote] = useState('');
   const sectionRef = useRef(null);
 
   useEffect(() => {
     const root = sectionRef.current;
-    if (!root) return;
+    if (!root || typeof IntersectionObserver === 'undefined') return;
 
     const targets = root.querySelectorAll('[data-anim]');
     const observer = new IntersectionObserver(
@@ -82,6 +115,7 @@ export default function ContactFormSection({
 
   const notify = (msg, isError = false) => {
     (isError ? toast.error : toast.success)(msg);
+    setStatusNote(msg);
     onNotify?.(msg);
   };
 
@@ -89,13 +123,19 @@ export default function ContactFormSection({
     e.preventDefault();
     if (submitting) return;
 
+    const cleanPhone = form.phone.trim();
+    if (cleanPhone && !/^[+\d\s()-]{7,20}$/.test(cleanPhone)) {
+      notify('Please enter a valid phone number.', true);
+      return;
+    }
+
     setSubmitting(true);
     try {
       const payload = {
         name: form.name.trim(),
         email: form.email.trim(),
-        phone: form.phone.trim(),
-        subject: form.subject.trim(),
+        phone: cleanPhone,
+        subject: form.subject.trim() || SUBJECT_OPTIONS[0],
         message: form.message.trim(),
         status: 'new',
         createdAt: Date.now(),
@@ -124,12 +164,13 @@ export default function ContactFormSection({
       backgroundColor: isFocused ? '#ffffff' : '#f8fafc',
       border: isFocused ? '1.5px solid #2563eb' : '1.5px solid #e2e8f0',
       boxShadow: isFocused ? '0 0 0 4px rgba(37, 99, 235, 0.12)' : 'none',
-      transition: 'all 0.2s ease',
+      transition: 'background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
     };
   };
 
   return (
     <section
+      id="contact"
       ref={sectionRef}
       className="py-5 px-3 position-relative overflow-hidden"
       style={{
@@ -150,7 +191,7 @@ export default function ContactFormSection({
                 border: '1px solid #bfdbfe',
               }}
             >
-              <i className="bi bi-headset" />
+              <i className="bi bi-headset" aria-hidden="true" />
               Get in Touch
             </span>
           </div>
@@ -200,101 +241,48 @@ export default function ContactFormSection({
                 </p>
               </div>
 
-              <form onSubmit={handleSubmit} className="row g-3">
-                {/* Full Name */}
-                <div className="col-12 col-sm-6" data-anim="fade-up" data-delay="1">
-                  <label
-                    htmlFor="cfName"
-                    className="form-label fw-semibold mb-1"
-                    style={{ fontSize: '0.82rem', color: '#1e293b' }}
-                  >
-                    Full Name <span className="text-danger">*</span>
-                  </label>
-                  <div
-                    className="d-flex align-items-center gap-2 px-3 py-2 rounded-3"
-                    style={getFieldBoxStyle('name')}
-                  >
-                    <i
-                      className="bi bi-person-fill flex-shrink-0"
-                      style={{ color: focusedField === 'name' ? '#2563eb' : '#64748b' }}
-                    />
-                    <input
-                      id="cfName"
-                      type="text"
-                      className="form-control border-0 bg-transparent p-0 shadow-none"
-                      style={{ fontSize: '0.88rem', lineHeight: 1.45, color: '#0f172a' }}
-                      placeholder="Enter your full name"
-                      value={form.name}
-                      onChange={setField('name')}
-                      onFocus={() => setFocusedField('name')}
-                      onBlur={() => setFocusedField(null)}
-                      required
-                    />
-                  </div>
-                </div>
+              <div className="visually-hidden" role="status" aria-live="polite">
+                {statusNote}
+              </div>
 
-                {/* Email */}
-                <div className="col-12 col-sm-6" data-anim="fade-up" data-delay="2">
-                  <label
-                    htmlFor="cfEmail"
-                    className="form-label fw-semibold mb-1"
-                    style={{ fontSize: '0.82rem', color: '#1e293b' }}
-                  >
-                    Email Address <span className="text-danger">*</span>
-                  </label>
-                  <div
-                    className="d-flex align-items-center gap-2 px-3 py-2 rounded-3"
-                    style={getFieldBoxStyle('email')}
-                  >
-                    <i
-                      className="bi bi-envelope-fill flex-shrink-0"
-                      style={{ color: focusedField === 'email' ? '#2563eb' : '#64748b' }}
-                    />
-                    <input
-                      id="cfEmail"
-                      type="email"
-                      className="form-control border-0 bg-transparent p-0 shadow-none"
-                      style={{ fontSize: '0.88rem', lineHeight: 1.45, color: '#0f172a' }}
-                      placeholder="you@example.com"
-                      value={form.email}
-                      onChange={setField('email')}
-                      onFocus={() => setFocusedField('email')}
-                      onBlur={() => setFocusedField(null)}
-                      required
-                    />
-                  </div>
-                </div>
-
-                {/* Phone */}
-                <div className="col-12 col-sm-6" data-anim="fade-up" data-delay="2">
-                  <label
-                    htmlFor="cfPhone"
-                    className="form-label fw-semibold mb-1"
-                    style={{ fontSize: '0.82rem', color: '#1e293b' }}
-                  >
-                    Phone Number
-                  </label>
-                  <div
-                    className="d-flex align-items-center gap-2 px-3 py-2 rounded-3"
-                    style={getFieldBoxStyle('phone')}
-                  >
-                    <i
-                      className="bi bi-telephone-fill flex-shrink-0"
-                      style={{ color: focusedField === 'phone' ? '#2563eb' : '#64748b' }}
-                    />
-                    <input
-                      id="cfPhone"
-                      type="tel"
-                      className="form-control border-0 bg-transparent p-0 shadow-none"
-                      style={{ fontSize: '0.88rem', lineHeight: 1.45, color: '#0f172a' }}
-                      placeholder="+91 75001 00206"
-                      value={form.phone}
-                      onChange={setField('phone')}
-                      onFocus={() => setFocusedField('phone')}
-                      onBlur={() => setFocusedField(null)}
-                    />
-                  </div>
-                </div>
+              <form onSubmit={handleSubmit} className="row g-3" noValidate>
+                {FORM_FIELDS.map((field, idx) => {
+                  const isFocused = focusedField === field.key;
+                  return (
+                    <div key={field.key} className={field.colClass} data-anim="fade-up" data-delay={String(Math.min(idx + 1, 3))}>
+                      <label
+                        htmlFor={field.id}
+                        className="form-label fw-semibold mb-1"
+                        style={{ fontSize: '0.82rem', color: '#1e293b' }}
+                      >
+                        {field.label} {field.required && <span className="text-danger">*</span>}
+                      </label>
+                      <div
+                        className="d-flex align-items-center gap-2 px-3 py-2 rounded-3"
+                        style={getFieldBoxStyle(field.key)}
+                      >
+                        <i
+                          className={`bi ${field.icon} flex-shrink-0`}
+                          aria-hidden="true"
+                          style={{ color: isFocused ? '#2563eb' : '#64748b' }}
+                        />
+                        <input
+                          id={field.id}
+                          name={field.key}
+                          type={field.type}
+                          className="form-control border-0 bg-transparent p-0 shadow-none"
+                          style={{ fontSize: '0.88rem', lineHeight: 1.45, color: '#0f172a' }}
+                          placeholder={field.placeholder}
+                          value={form[field.key]}
+                          onChange={setField(field.key)}
+                          onFocus={() => setFocusedField(field.key)}
+                          onBlur={() => setFocusedField(null)}
+                          required={field.required}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
 
                 {/* Subject */}
                 <div className="col-12 col-sm-6" data-anim="fade-up" data-delay="3">
@@ -311,16 +299,17 @@ export default function ContactFormSection({
                   >
                     <i
                       className="bi bi-mortarboard-fill flex-shrink-0"
+                      aria-hidden="true"
                       style={{ color: focusedField === 'subject' ? '#2563eb' : '#64748b' }}
                     />
                     <select
                       id="cfSubject"
-                      className="w-100 border-0 bg-transparent pe-4 shadow-none"
+                      name="subject"
+                      className="form-select border-0 bg-transparent p-0 shadow-none"
                       style={{
                         fontSize: '0.88rem',
                         lineHeight: 1.45,
                         color: form.subject ? '#0f172a' : '#64748b',
-                        outline: 'none',
                         cursor: 'pointer',
                       }}
                       value={form.subject}
@@ -353,10 +342,12 @@ export default function ContactFormSection({
                   >
                     <i
                       className="bi bi-chat-dots-fill flex-shrink-0 mt-1"
+                      aria-hidden="true"
                       style={{ color: focusedField === 'message' ? '#2563eb' : '#64748b' }}
                     />
                     <textarea
                       id="cfMessage"
+                      name="message"
                       rows={4}
                       className="form-control border-0 bg-transparent p-0 shadow-none"
                       style={{
@@ -393,15 +384,18 @@ export default function ContactFormSection({
                       boxShadow: '0 8px 20px -6px rgba(37, 99, 235, 0.55)',
                     }}
                   >
-                    <i className="bi bi-send-fill" style={{ fontSize: '0.8rem' }} />
+                    <i className="bi bi-send-fill" aria-hidden="true" style={{ fontSize: '0.8rem' }} />
                     <span>{submitting ? 'Sending...' : 'Submit Message'}</span>
-                    <i className="bi bi-arrow-right" style={{ fontSize: '0.82rem' }} />
+                    <i className="bi bi-arrow-right" aria-hidden="true" style={{ fontSize: '0.82rem' }} />
                   </button>
 
                   <button
                     type="button"
                     disabled={submitting}
-                    onClick={() => setForm(EMPTY_FORM)}
+                    onClick={() => {
+                      setForm(EMPTY_FORM);
+                      setStatusNote('');
+                    }}
                     className="btn rounded-3 px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2"
                     style={{
                       backgroundColor: '#f8fafc',
@@ -410,7 +404,7 @@ export default function ContactFormSection({
                       fontSize: '0.88rem',
                     }}
                   >
-                    <i className="bi bi-arrow-counterclockwise" />
+                    <i className="bi bi-arrow-counterclockwise" aria-hidden="true" />
                     <span>Reset</span>
                   </button>
                 </div>
@@ -426,29 +420,9 @@ export default function ContactFormSection({
               }}
             >
               <div
-                className="position-absolute rounded-circle"
-                style={{
-                  width: 220,
-                  height: 220,
-                  top: -70,
-                  right: -70,
-                  background: 'radial-gradient(circle, rgba(96,165,250,0.28) 0%, transparent 70%)',
-                  pointerEvents: 'none',
-                }}
-              />
-              <div
-                className="position-absolute rounded-circle"
-                style={{
-                  width: 180,
-                  height: 180,
-                  bottom: -60,
-                  left: -50,
-                  background: 'radial-gradient(circle, rgba(59,130,246,0.25) 0%, transparent 70%)',
-                  pointerEvents: 'none',
-                }}
-              />
-
-              <div className="position-relative" style={{ zIndex: 1 }}>
+                className="position-relative"
+                style={{ zIndex: 1 }}
+              >
                 <div data-anim="fade-left" data-delay="1">
                   <span
                     className="d-inline-block px-2 py-1 rounded-2 fw-semibold mb-2"
@@ -475,7 +449,10 @@ export default function ContactFormSection({
                 <div className="d-flex flex-column gap-3">
                   {CONTACT_INFO.map((item, idx) => {
                     const Wrapper = item.href ? 'a' : 'div';
-                    const isHovered = hoveredCard === item.title;
+                    const cardStyle = {
+                      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                      border: '1px solid rgba(255, 255, 255, 0.18)',
+                    };
 
                     return (
                       <div
@@ -485,17 +462,8 @@ export default function ContactFormSection({
                       >
                         <Wrapper
                           {...(item.href ? { href: item.href } : {})}
-                          onMouseEnter={() => setHoveredCard(item.title)}
-                          onMouseLeave={() => setHoveredCard(null)}
                           className="d-flex align-items-center justify-content-between gap-3 p-3 rounded-3 text-decoration-none text-white"
-                          style={{
-                            backgroundColor: isHovered
-                              ? 'rgba(255, 255, 255, 0.18)'
-                              : 'rgba(255, 255, 255, 0.1)',
-                            border: '1px solid rgba(255, 255, 255, 0.18)',
-                            transform: isHovered ? 'translateY(-2px)' : 'translateY(0)',
-                            transition: 'all 0.22s ease',
-                          }}
+                          style={cardStyle}
                         >
                           <div className="d-flex align-items-start gap-3 min-w-0">
                             <span
@@ -506,7 +474,7 @@ export default function ContactFormSection({
                                 backgroundColor: 'rgba(255, 255, 255, 0.18)',
                               }}
                             >
-                              <i className={`bi ${item.icon}`} style={{ fontSize: '1.05rem' }} />
+                              <i className={`bi ${item.icon}`} aria-hidden="true" style={{ fontSize: '1.05rem' }} />
                             </span>
                             <div className="min-w-0">
                               <div
@@ -531,11 +499,8 @@ export default function ContactFormSection({
                           {item.href && (
                             <i
                               className="bi bi-chevron-right flex-shrink-0"
-                              style={{
-                                color: '#bfdbfe',
-                                transform: isHovered ? 'translateX(3px)' : 'translateX(0)',
-                                transition: 'transform 0.2s ease',
-                              }}
+                              aria-hidden="true"
+                              style={{ color: '#bfdbfe' }}
                             />
                           )}
                         </Wrapper>

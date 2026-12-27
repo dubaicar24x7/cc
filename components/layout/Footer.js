@@ -2,7 +2,22 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import logoImg from '@/assets/logo.png';
 import './Footer.css';
+
+const EXPLORE_LINKS = [
+  { href: '/colleges', label: 'All Colleges' },
+  { href: '/exams', label: 'Exams', dynamicYear: true },
+  { href: '/compare', label: 'Compare Matrix' },
+  { href: '/predictor', label: 'College Predictor' },
+];
+
+const STREAM_LINKS = [
+  { href: '/colleges?stream=B.Tech%20%2F%20Engineering', label: 'Engineering (B.Tech)' },
+  { href: '/colleges?stream=MBA%20%2F%20PGDM', label: 'Management (MBA)' },
+  { href: '/colleges?stream=MBBS%20%2F%20Pharmacy', label: 'Medical (MBBS)' },
+  { href: '/colleges?stream=BA%20LLB%20%2F%20Law', label: 'Law (LLB)' },
+];
 
 export default function Footer() {
   const pathname = usePathname();
@@ -18,19 +33,25 @@ export default function Footer() {
         <div className="row g-4 pb-4 footer-divider align-items-stretch">
           {/* Brand & Contact */}
           <div className="col-lg-4">
-            <h4 className="fw-bold mb-2 text-white" style={{ letterSpacing: '-0.02em' }}>
-              Career<span className="footer-brand-gradient">Counselor</span>
-            </h4>
-            <p className="small mb-3" style={{ color: '#94a3b8', lineHeight: 1.6, maxWidth: '34ch' }}>
+            <Link href="/" className="footer-brand-lockup mb-3">
+              <img
+                src={logoImg.src ?? logoImg}
+                alt="CareerCounselor"
+                className="footer-logo-wide"
+              />
+            </Link>
+
+            <p className="footer-lead mb-3">
               Transparent university counseling, real placement comparisons, scholarship guidance, and direct merit admission support across India.
             </p>
+
             <div className="d-flex flex-column align-items-start gap-1">
               <a href="tel:+917500100206" className="footer-contact-item">
-                <i className="bi bi-telephone" style={{ color: '#38bdf8' }} />
+                <i className="bi bi-telephone" aria-hidden="true" style={{ color: '#38bdf8' }} />
                 <span>+91 75001 00206</span>
               </a>
               <a href="mailto:info@careercounselor.co.in" className="footer-contact-item">
-                <i className="bi bi-envelope" style={{ color: '#fb923c' }} />
+                <i className="bi bi-envelope" aria-hidden="true" style={{ color: '#fb923c' }} />
                 <span>info@careercounselor.co.in</span>
               </a>
             </div>
@@ -39,22 +60,28 @@ export default function Footer() {
           {/* Explore Links */}
           <div className="col-6 col-lg-2">
             <h6 className="footer-heading">Explore</h6>
-            <ul className="list-unstyled mb-0">
-              <li><Link href="/colleges" className="footer-link">All Colleges</Link></li>
-              <li><Link href="/exams" className="footer-link">Exams {year}</Link></li>
-              <li><Link href="/compare" className="footer-link">Compare Matrix</Link></li>
-              <li><Link href="/predictor" className="footer-link">College Predictor</Link></li>
+            <ul className="list-unstyled mb-0 footer-link-list">
+              {EXPLORE_LINKS.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className="footer-link">
+                    {item.dynamicYear ? `${item.label} ${year}` : item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
           {/* Top Streams */}
           <div className="col-6 col-lg-3">
             <h6 className="footer-heading">Top Streams</h6>
-            <ul className="list-unstyled mb-0">
-              <li><Link href="/colleges?stream=B.Tech%20%2F%20Engineering" className="footer-link">Engineering (B.Tech)</Link></li>
-              <li><Link href="/colleges?stream=MBA%20%2F%20PGDM" className="footer-link">Management (MBA)</Link></li>
-              <li><Link href="/colleges?stream=MBBS%20%2F%20Pharmacy" className="footer-link">Medical (MBBS)</Link></li>
-              <li><Link href="/colleges?stream=BA%20LLB%20%2F%20Law" className="footer-link">Law (LLB)</Link></li>
+            <ul className="list-unstyled mb-0 footer-link-list">
+              {STREAM_LINKS.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className="footer-link">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -63,10 +90,10 @@ export default function Footer() {
             <div className="footer-desk-box">
               <div>
                 <h6 className="footer-heading mb-2">
-                  <i className="bi bi-headset me-1" style={{ color: '#fb923c' }} />
+                  <i className="bi bi-headset me-1" aria-hidden="true" style={{ color: '#fb923c' }} />
                   Quick Counseling Desk
                 </h6>
-                <p className="small mb-3" style={{ color: '#cbd5e1', lineHeight: 1.55 }}>
+                <p className="footer-desk-copy mb-3">
                   Need help with course fees, cutoffs, or eligibility? Talk to an advisor.
                 </p>
               </div>
@@ -83,7 +110,7 @@ export default function Footer() {
                   rel="noreferrer"
                   className="btn footer-btn-whatsapp btn-sm rounded-pill px-3 py-2 text-nowrap"
                 >
-                  <i className="bi bi-whatsapp me-1" />
+                  <i className="bi bi-whatsapp me-1" aria-hidden="true" />
                   WhatsApp
                 </a>
               </div>
@@ -92,13 +119,10 @@ export default function Footer() {
         </div>
 
         {/* Bottom Copyright & Compliance Bar */}
-        <div
-          className="pt-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small"
-          style={{ color: '#94a3b8' }}
-        >
+        <div className="pt-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small footer-bottom">
           <div>© {year} CareerCounselor India. All rights reserved.</div>
           <div className="footer-security-text">
-            <i className="bi bi-shield-check me-1" style={{ color: '#34d399' }} />
+            <i className="bi bi-shield-check me-1" aria-hidden="true" style={{ color: '#34d399' }} />
             DPDP Act 2023 Compliant • 256-Bit Encrypted Inquiries
           </div>
         </div>

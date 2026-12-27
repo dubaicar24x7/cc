@@ -16,7 +16,7 @@ const ADMIN_EMAILS = ['hridesh027@gmail.com', 'carreecaousel24x7@gmail.com'];
 const NAV_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/colleges', label: 'Colleges & Courses' },
-  { href: '/exams', label: 'Exams 2026' },
+  { href: '/exams', label: 'Exams 2027' },
   { href: '/about', label: 'About Us' },
   { href: '/compare', label: 'Compare' },
   { href: '/counseling', label: 'Counseling' },
@@ -26,7 +26,7 @@ const NAV_LINKS = [
 
 const GLOBAL_ITEMS = [
   { title: 'Colleges & Courses', meta: 'All universities & streams', tag: 'Page', href: '/colleges' },
-  { title: 'Exams 2026', meta: 'Entrance exams & dates', tag: 'Page', href: '/exams' },
+  { title: 'Exams 2027', meta: 'Entrance exams & dates', tag: 'Page', href: '/exams' },
   { title: 'Admission Blog', meta: 'Guides, cutoffs & checklists', tag: 'Page', href: '/blog' },
   { title: 'Cutoff Predictor', meta: 'Check eligible colleges', tag: 'Tool', href: '/predictor' },
   { title: 'Compare Colleges', meta: 'Side-by-side comparison', tag: 'Tool', href: '/compare' },
@@ -124,6 +124,8 @@ function NavbarInner() {
   const dashHref =
     user?.role === 'admin'
       ? '/auth/dashboard/admindashboard'
+      : user?.role === 'counselor' || user?.role === 'freelancer'
+      ? '/auth/dashboard/freelaoucerdashboard'
       : '/auth/dashboard/userdashboard';
 
   const closeAll = () => {
@@ -152,28 +154,24 @@ function NavbarInner() {
 
   return (
     <>
-      {/* <div className="uni-top-bar">
+      <div className="uni-top-bar d-none d-lg-block">
         <div className="container d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div className="d-flex gap-3">
-            <span><i className="bi bi-telephone-fill text-warning me-1"></i>+91 75001 00206</span>
-            <span><i className="bi bi-envelope-fill text-warning me-1"></i>info@careercounselor.co.in</span>
+            <span><i className="bi bi-stars text-warning me-1"></i>Admissions 2027-28 Open</span>
+            <span><i className="bi bi-clock-fill text-warning me-1"></i>Mon–Sat • 9:30 AM–7:00 PM</span>
           </div>
           <div className="d-flex gap-3">
             <Link href="/predictor" className="uni-top-link" onClick={closeAll}>Cutoff Predictor</Link>
             <Link href="/compare" className="uni-top-link" onClick={closeAll}>Compare</Link>
           </div>
         </div>
-      </div> */}
+      </div>
 
       <header className="uni-main-nav" ref={searchWrapRef}>
         <nav className="navbar navbar-expand-lg py-2">
           <div className="container">
             <Link href="/" className="navbar-brand uni-brand-logo" onClick={closeAll}>
-              <img
-                src={logo.src}
-                alt="CareerCounselor"
-                className="uni-logo-img"
-              />
+              <img src={logo.src} alt="CareerCounselor" className="uni-logo-img" />
             </Link>
 
             <div className="d-flex align-items-center gap-1 d-lg-none">

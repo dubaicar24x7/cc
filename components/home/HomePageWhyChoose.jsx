@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import whyChooseGirlImg from '../../assets/whychoosegirl.png';
 
 const STAGE_SIZE = 420;
@@ -73,6 +74,12 @@ const ITEMS = [
     accent: '#f97316',
     grad: 'linear-gradient(135deg, #fb923c, #ea580c)',
   },
+];
+
+const TRUST_PILLS = [
+  { icon: 'bi-patch-check-fill', label: 'Zero Donation Policy' },
+  { icon: 'bi-building-check', label: 'Verified Campuses Only' },
+  { icon: 'bi-headset', label: 'Dedicated Mentor Support' },
 ];
 
 const LEFT_ITEMS = ITEMS.filter((i) => i.side === 'left');
@@ -182,17 +189,27 @@ export default function HomePageWhyChoose({
   return (
     <section
       ref={sectionRef}
+      id="why-choose-us"
       className={`cc-wc-section position-relative overflow-hidden py-4 py-lg-5 ${shown ? 'is-in' : ''}`}
     >
       <div className="cc-wc-wrap px-3 px-md-4 px-xl-5 position-relative">
-        <header className="text-center mx-auto mb-4 mb-lg-5" style={{ maxWidth: 680 }}>
+        <header className="text-center mx-auto mb-4 mb-lg-5" style={{ maxWidth: 740 }}>
           <h2 className="cc-wc-heading cc-wc-anim cc-wc-anim--down" style={{ '--delay': '0ms' }}>
             WHY CHOOSE US
           </h2>
           <div className="cc-wc-divider mx-auto my-2 cc-wc-anim cc-wc-anim--zoom" style={{ '--delay': '80ms' }} />
-          <p className="cc-wc-subtitle mb-0 cc-wc-anim cc-wc-anim--up" style={{ '--delay': '140ms' }}>
+          <p className="cc-wc-subtitle mb-3 cc-wc-anim cc-wc-anim--up" style={{ '--delay': '140ms' }}>
             We help you choose smart, not fast.
           </p>
+
+          <div className="d-flex flex-wrap justify-content-center gap-2 cc-wc-anim cc-wc-anim--up" style={{ '--delay': '190ms' }}>
+            {TRUST_PILLS.map((pill) => (
+              <span key={pill.label} className="cc-wc-pill">
+                <i className={`bi ${pill.icon} text-primary me-1.5`} />
+                {pill.label}
+              </span>
+            ))}
+          </div>
         </header>
 
         <div className="cc-wc-grid">
@@ -200,6 +217,7 @@ export default function HomePageWhyChoose({
 
           <div className="cc-wc-center d-flex justify-content-center">
             <div className="cc-wc-stage cc-wc-anim cc-wc-anim--zoom" style={{ '--delay': '120ms' }}>
+              <div className="cc-wc-halo" aria-hidden="true" />
               <div className="cc-wc-ring" aria-hidden="true" />
 
               <div className="cc-wc-orbit" aria-hidden="true">
@@ -219,7 +237,10 @@ export default function HomePageWhyChoose({
 
                 {ORBIT_ITEMS.map((item) => (
                   <div key={item.id} className="cc-wc-slot" style={{ transform: `rotate(${item.angle}deg)` }}>
-                    <span className="cc-wc-node" style={{ '--angle': `${item.angle}deg`, background: item.grad }}>
+                    <span
+                      className="cc-wc-node"
+                      style={{ '--angle': `${item.angle}deg`, background: item.grad }}
+                    >
                       <i className={`bi ${item.icon}`} />
                     </span>
                   </div>
@@ -238,6 +259,24 @@ export default function HomePageWhyChoose({
 
           <FeatureColumn items={RIGHT_ITEMS} side="right" />
         </div>
+
+        <div className="cc-wc-cta-bar mt-4 mt-lg-5 d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div className="d-flex align-items-center gap-3 min-w-0">
+            <span className="cc-wc-cta-badge flex-shrink-0">
+              <i className="bi bi-stars" />
+            </span>
+            <div className="small text-light">
+              <strong className="text-white d-block d-sm-inline me-sm-2">
+                Confused about cutoff or college fees?
+              </strong>
+              Get an honest shortlist before paying any seat fee.
+            </div>
+          </div>
+
+          <Link href="/counseling" className="btn cc-wc-cta-btn rounded-pill px-4 py-2 fw-bold">
+            Book Free 1-on-1 Call <i className="bi bi-arrow-right ms-1" />
+          </Link>
+        </div>
       </div>
 
       <style>{`
@@ -246,8 +285,8 @@ export default function HomePageWhyChoose({
         .cc-wc-section {
           background-color: #f6f9fe;
           background-image:
-            radial-gradient(circle at 8% 18%, rgba(37, 99, 235, 0.12), transparent 36%),
-            radial-gradient(circle at 92% 84%, rgba(249, 115, 22, 0.12), transparent 38%),
+            radial-gradient(circle at 8% 18%, rgba(37, 99, 235, 0.14), transparent 36%),
+            radial-gradient(circle at 92% 84%, rgba(249, 115, 22, 0.14), transparent 38%),
             radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px);
           background-size: 100% 100%, 100% 100%, 22px 22px;
         }
@@ -265,10 +304,17 @@ export default function HomePageWhyChoose({
           border-radius: 99px;
           background: linear-gradient(90deg, transparent, #0284c7, transparent);
         }
-        .cc-wc-subtitle {
-          color: #334155;
-          font-size: 1rem;
+        .cc-wc-subtitle { color: #334155; font-size: 1rem; font-weight: 600; }
+
+        .cc-wc-pill {
+          background-color: #ffffff;
+          border: 1px solid rgba(11, 79, 138, 0.14);
+          color: #0f172a;
+          font-size: 0.78rem;
           font-weight: 600;
+          padding: 5px 12px;
+          border-radius: 999px;
+          box-shadow: 0 6px 16px -14px rgba(15, 23, 42, 0.4);
         }
 
         .cc-wc-grid {
@@ -285,22 +331,19 @@ export default function HomePageWhyChoose({
           }
           .cc-wc-center { order: 0; }
         }
-        @media (min-width: 1200px) {
-          .cc-wc-grid { gap: 22px; }
-        }
+        @media (min-width: 1200px) { .cc-wc-grid { gap: 22px; } }
 
-        .cc-wc-card,
-        .cc-wc-card:hover {
+        .cc-wc-card {
           width: 100%;
           padding: 15px 18px;
           border-radius: 18px;
-          background: rgba(255, 255, 255, 0.96);
-          border: 1px solid rgba(15, 23, 42, 0.07);
+          background-color: #ffffff;
+          border: 1px solid rgba(15, 23, 42, 0.08);
           box-shadow: 0 12px 26px -20px rgba(15, 23, 42, 0.35);
         }
         @media (min-width: 992px) {
-          .cc-wc-card--left, .cc-wc-card--left:hover { border-right: 4px solid var(--accent); border-radius: 18px 26px 26px 18px; }
-          .cc-wc-card--right, .cc-wc-card--right:hover { border-left: 4px solid var(--accent); border-radius: 26px 18px 18px 26px; }
+          .cc-wc-card--left { border-right: 4px solid var(--accent); border-radius: 18px 26px 26px 18px; }
+          .cc-wc-card--right { border-left: 4px solid var(--accent); border-radius: 26px 18px 18px 26px; }
         }
 
         .cc-wc-icon {
@@ -319,7 +362,7 @@ export default function HomePageWhyChoose({
           padding: 1px 7px;
           border-radius: 99px;
           color: var(--accent);
-          background: color-mix(in srgb, var(--accent) 10%, #fff);
+          background-color: #eff6ff;
         }
         .cc-wc-title { font-size: 0.98rem; font-weight: 700; color: #0b2545; }
         .cc-wc-desc { font-size: 0.84rem; color: #475569; line-height: 1.45; margin: 0; }
@@ -334,6 +377,13 @@ export default function HomePageWhyChoose({
         }
         @media (min-width: 992px) { .cc-wc-stage { width: 420px; height: 420px; } }
 
+        .cc-wc-halo {
+          position: absolute;
+          inset: 5%;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(37, 99, 235, 0.14) 0%, transparent 72%);
+          pointer-events: none;
+        }
         .cc-wc-ring {
           position: absolute;
           inset: 11%;
@@ -374,7 +424,7 @@ export default function HomePageWhyChoose({
           height: 66%;
           border-radius: 50%;
           overflow: hidden;
-          background: #fff;
+          background-color: #ffffff;
           border: 5px solid #fff;
           box-shadow: 0 22px 44px -20px rgba(11, 79, 138, 0.42);
           display: flex;
@@ -382,6 +432,38 @@ export default function HomePageWhyChoose({
           justify-content: center;
         }
         .cc-wc-photo { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+
+        .cc-wc-cta-bar {
+          position: relative;
+          width: 100%;
+          max-width: none;
+          border-radius: 20px;
+          padding: 20px 28px;
+          background-color: #0b2545;
+          border: 1px solid #1e3a5f;
+          box-shadow: 0 12px 26px -20px rgba(11, 37, 69, 0.45);
+        }
+        .cc-wc-cta-badge {
+          width: 42px;
+          height: 42px;
+          border-radius: 12px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          background-color: #163d6e;
+          color: #facc15;
+          border: 1px solid #2b5892;
+          font-size: 1.15rem;
+        }
+        .cc-wc-cta-btn {
+          background-color: #f59e0b;
+          color: #0b2545;
+          border: 1px solid #d97706;
+        }
+        @media (max-width: 575.98px) {
+          .cc-wc-cta-bar { padding: 18px; }
+          .cc-wc-cta-btn { width: 100%; }
+        }
 
         .cc-wc-anim {
           opacity: 0;

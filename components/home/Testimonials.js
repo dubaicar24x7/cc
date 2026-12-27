@@ -15,7 +15,6 @@ const TESTIMONIALS_DATA = [
     accent: '#2563eb',
     softBg: '#eff6ff',
     border: '#bfdbfe',
-    shadow: 'rgba(37, 99, 235, 0.18)',
     grad: 'linear-gradient(135deg, #0b2545 0%, #2563eb 100%)',
   },
   {
@@ -29,7 +28,6 @@ const TESTIMONIALS_DATA = [
     accent: '#f97316',
     softBg: '#fff7ed',
     border: '#fed7aa',
-    shadow: 'rgba(249, 115, 22, 0.18)',
     grad: 'linear-gradient(135deg, #ea580c 0%, #f97316 100%)',
   },
   {
@@ -43,7 +41,6 @@ const TESTIMONIALS_DATA = [
     accent: '#059669',
     softBg: '#ecfdf5',
     border: '#a7f3d0',
-    shadow: 'rgba(5, 150, 105, 0.18)',
     grad: 'linear-gradient(135deg, #047857 0%, #10b981 100%)',
   },
   {
@@ -57,7 +54,6 @@ const TESTIMONIALS_DATA = [
     accent: '#7c3aed',
     softBg: '#f5f3ff',
     border: '#ddd6fe',
-    shadow: 'rgba(124, 58, 237, 0.18)',
     grad: 'linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%)',
   },
   {
@@ -71,7 +67,6 @@ const TESTIMONIALS_DATA = [
     accent: '#0284c7',
     softBg: '#f0f9ff',
     border: '#bae6fd',
-    shadow: 'rgba(2, 132, 199, 0.18)',
     grad: 'linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%)',
   },
   {
@@ -85,135 +80,109 @@ const TESTIMONIALS_DATA = [
     accent: '#e11d48',
     softBg: '#fff1f2',
     border: '#fecdd3',
-    shadow: 'rgba(225, 29, 72, 0.18)',
     grad: 'linear-gradient(135deg, #be123c 0%, #f43f5e 100%)',
   },
 ];
 
 const VISIBLE_COUNT = 3;
-const AUTO_SLIDE_MS = 3800;
+const AUTO_SLIDE_MS = 4200;
+const TOTAL = TESTIMONIALS_DATA.length;
 
 export default function Testimonials() {
   const [startIndex, setStartIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
-  const handleNext = () => {
-    setStartIndex((prev) => (prev + 1) % TESTIMONIALS_DATA.length);
-  };
-
-  const handlePrev = () => {
-    setStartIndex(
-      (prev) => (prev - 1 + TESTIMONIALS_DATA.length) % TESTIMONIALS_DATA.length
-    );
-  };
+  const step = (delta) =>
+    setStartIndex((prev) => (prev + delta + TOTAL) % TOTAL);
 
   useEffect(() => {
-    if (isPaused) return undefined;
-
-    const timer = setInterval(() => {
-      setStartIndex((prev) => (prev + 1) % TESTIMONIALS_DATA.length);
-    }, AUTO_SLIDE_MS);
-
+    if (isPaused) return;
+    const timer = setInterval(() => step(1), AUTO_SLIDE_MS);
     return () => clearInterval(timer);
   }, [isPaused]);
 
-  const visibleCards = useMemo(() => {
-    return Array.from({ length: VISIBLE_COUNT }, (_, offset) => {
-      const idx = (startIndex + offset) % TESTIMONIALS_DATA.length;
-      return {
-        ...TESTIMONIALS_DATA[idx],
-        slotIndex: offset,
-      };
-    });
-  }, [startIndex]);
+  const visibleCards = useMemo(
+    () =>
+      Array.from(
+        { length: VISIBLE_COUNT },
+        (_, i) => TESTIMONIALS_DATA[(startIndex + i) % TOTAL]
+      ),
+    [startIndex]
+  );
 
   return (
     <section
       id="testimonials"
-      className="testimonials-vibrant-section"
-      data-anim="fade-up"
+      className="t-section"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
       <div className="container">
         <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
           <div>
-            <span className="testimonials-pill-badge mb-2">
-              <i className="bi bi-chat-quote-fill" style={{ color: '#f97316' }}></i>
-              Verified Student &amp; Parent Stories • 6 Reviews
+            <span className="t-badge mb-2">
+              <i className="bi bi-chat-quote-fill text-warning" />
+              Verified Stories • {TOTAL} Reviews
             </span>
-            <h2 className="h2 fw-bold mb-1" style={{ color: '#0b2545' }} data-anim="heading-down">
-              Trusted by Students Across{' '}
-              <span className="testimonials-title-gradient">Top Campuses</span>
+            <h2 className="h2 fw-bold mb-1 text-dark">
+              Trusted by Students Across <span className="t-gradient">Top Campuses</span>
             </h2>
-            <p className="text-muted small mb-0" data-anim="subtitle-up">
-              Auto-sliding highlights from aspirants who found their right college &amp; career path.
+            <p className="text-muted small mb-0">
+              Auto-sliding highlights from aspirants who found their right college.
             </p>
           </div>
 
-          <div className="d-flex align-items-center gap-2">
+          <div className="d-flex gap-2">
             <button
               type="button"
-              onClick={handlePrev}
-              className="testimonial-nav-btn"
+              onClick={() => step(-1)}
+              className="t-nav-btn"
               aria-label="Previous testimonials"
             >
-              <i className="bi bi-chevron-left"></i>
+              <i className="bi bi-chevron-left" />
             </button>
             <button
               type="button"
-              onClick={handleNext}
-              className="testimonial-nav-btn"
+              onClick={() => step(1)}
+              className="t-nav-btn"
               aria-label="Next testimonials"
             >
-              <i className="bi bi-chevron-right"></i>
+              <i className="bi bi-chevron-right" />
             </button>
           </div>
         </div>
 
-        {/* 3 Cards Visible at a Time */}
         <div className="row g-4">
           {visibleCards.map((item) => (
-            <div key={`${startIndex}-${item.id}`} className="col-md-6 col-lg-4">
+            <div key={item.id} className="col-md-6 col-lg-4">
               <article
-                className="testimonial-glass-card"
+                className="t-card"
                 style={{
                   '--t-accent': item.accent,
-                  '--t-soft-bg': item.softBg,
+                  '--t-soft': item.softBg,
                   '--t-border': item.border,
-                  '--t-shadow': item.shadow,
                   '--t-grad': item.grad,
-                  animationDelay: `${item.slotIndex * 0.07}s`,
                 }}
               >
                 <div className="d-flex justify-content-between align-items-center gap-2">
                   <div className="d-flex align-items-center gap-2">
-                    <span className="testimonial-quote-icon">
-                      <i className="bi bi-quote"></i>
+                    <span className="t-quote-icon">
+                      <i className="bi bi-quote" />
                     </span>
-                    <span className="testimonial-stars" aria-label="5 out of 5 stars">
-                      <i className="bi bi-star-fill"></i>
-                      <i className="bi bi-star-fill"></i>
-                      <i className="bi bi-star-fill"></i>
-                      <i className="bi bi-star-fill"></i>
-                      <i className="bi bi-star-fill"></i>
+                    <span className="t-stars" aria-label="5 out of 5 stars">
+                      ★★★★★
                     </span>
                   </div>
-
-                  <span className="testimonial-outcome-tag">{item.outcome}</span>
+                  <span className="t-tag">{item.outcome}</span>
                 </div>
 
-                <p className="testimonial-quote-text">“{item.quote}”</p>
+                <p className="t-quote">“{item.quote}”</p>
 
-                <div className="d-flex align-items-center gap-3 pt-2 border-top border-light-subtle">
-                  <div className="testimonial-avatar">{item.initials}</div>
+                <div className="d-flex align-items-center gap-3 pt-2 border-top">
+                  <div className="t-avatar">{item.initials}</div>
                   <div>
-                    <div className="fw-bold small" style={{ color: '#0b2545' }}>
-                      {item.name}
-                    </div>
-                    <div className="text-muted" style={{ fontSize: '0.76rem' }}>
-                      {item.role}
-                    </div>
+                    <div className="fw-bold small text-dark">{item.name}</div>
+                    <div className="text-muted small">{item.role}</div>
                   </div>
                 </div>
               </article>
@@ -221,14 +190,13 @@ export default function Testimonials() {
           ))}
         </div>
 
-        {/* Slide Dots for All 6 Testimonials */}
-        <div className="d-flex justify-content-center align-items-center gap-2 mt-4">
+        <div className="d-flex justify-content-center gap-2 mt-4">
           {TESTIMONIALS_DATA.map((item, idx) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setStartIndex(idx)}
-              className={`testimonial-dot-btn ${startIndex === idx ? 'active' : ''}`}
+              className={`t-dot ${startIndex === idx ? 'is-active' : ''}`}
               aria-label={`Show testimonial ${idx + 1}`}
             />
           ))}
