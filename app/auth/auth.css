@@ -107,8 +107,7 @@
   flex-direction: column;
   justify-content: center;
   color: #ffffff;
-  background:
-    radial-gradient(circle at 20% 18%, #008cff 0%, #0056c2 62%, #003a8c 100%);
+  background: radial-gradient(circle at 20% 18%, #008cff 0%, #0056c2 62%, #003a8c 100%);
   border-top-right-radius: 46% 56%;
   border-bottom-right-radius: 46% 56%;
   border-top-left-radius: 0;
@@ -130,7 +129,6 @@
   border-bottom-right-radius: 0;
 }
 
-/* Soft blurred ring inside Hero */
 .cc-auth-hero::before {
   content: '';
   position: absolute;
@@ -440,28 +438,110 @@
   font-weight: 600;
 }
 
-/* ============ MOBILE ============ */
+/* ============ MOBILE (Full Width + Fit in 100vh) ============ */
 @media (max-width: 860px) {
-  .cc-auth-card {
-    min-height: auto;
+  .cc-auth-page {
+    padding: 0;
+    min-height: calc(100dvh - 64px);
+    align-items: stretch;
+    justify-content: stretch;
+    overflow-x: hidden;
   }
+
+  .cc-auth-card {
+    width: 100%;
+    max-width: 100%;
+    min-height: calc(100dvh - 64px);
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
   .cc-auth-hero,
   .cc-auth-card.is-swapped .cc-auth-hero {
     position: relative;
     width: 100%;
     height: auto;
+    flex-shrink: 0;
     transform: none;
-    border-radius: 0;
-    padding: 34px 24px;
+    border-radius: 0 0 28px 28px;
+    padding: 20px 20px 22px;
   }
+
+  .cc-auth-hero-content {
+    max-width: 100%;
+  }
+
+  .cc-auth-hero-title {
+    font-size: 1.5rem;
+    margin-bottom: 3px;
+  }
+
+  .cc-auth-hero-subtitle {
+    font-size: 0.76rem;
+    margin-bottom: 5px;
+  }
+
+  .cc-auth-hero-desc {
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+
   .cc-auth-form-panel,
   .cc-auth-card.is-swapped .cc-auth-form-panel {
     position: relative;
     width: 100%;
     height: auto;
+    flex: 1;
     transform: none;
-    padding: 30px 22px;
+    padding: 18px 20px 20px;
+    justify-content: center;
+    overflow-y: visible;
   }
+
+  .cc-auth-form-panel > .cc-slider {
+    margin: 0;
+    padding: 0;
+  }
+
+  .cc-auth-form-title {
+    font-size: 1.42rem;
+    margin-bottom: 2px;
+  }
+
+  .cc-auth-form-subtitle {
+    font-size: 0.8rem;
+    margin-bottom: 12px;
+  }
+
+  .cc-input-wrap {
+    height: 43px;
+  }
+
+  .cc-auth-card .btn.cc-auth-btn,
+  .cc-auth-card .btn.cc-auth-btn-outline {
+    min-height: 43px;
+  }
+
+  .cc-divider {
+    margin: 9px 0;
+  }
+
+  .cc-req-list {
+    padding: 7px 10px;
+    margin-bottom: 12px !important;
+  }
+
+  .cc-auth-page::before,
+  .cc-auth-page::after {
+    width: 200px;
+    height: 200px;
+    filter: blur(45px);
+  }
+
   .cc-auth-hero::before,
   .cc-sphere-hero-2,
   .cc-sphere-card-corner {

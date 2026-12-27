@@ -152,7 +152,7 @@ function NavbarInner() {
 
   return (
     <>
-      <div className="uni-top-bar">
+      {/* <div className="uni-top-bar">
         <div className="container d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div className="d-flex gap-3">
             <span><i className="bi bi-telephone-fill text-warning me-1"></i>+91 75001 00206</span>
@@ -163,7 +163,7 @@ function NavbarInner() {
             <Link href="/compare" className="uni-top-link" onClick={closeAll}>Compare</Link>
           </div>
         </div>
-      </div>
+      </div> */}
 
       <header className="uni-main-nav" ref={searchWrapRef}>
         <nav className="navbar navbar-expand-lg py-2">

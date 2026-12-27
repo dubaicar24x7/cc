@@ -8,25 +8,23 @@ import { loginUser, signupUser } from '@/services/authService';
 import '../auth.css';
 
 const MIN_PASS_LEN = 12;
-
-// Is order se swipe ki direction tay hoti hai
 const MODES = ['login', 'signup', 'forgot'];
 
 const HERO_META = {
   login: {
     title: 'WELCOME',
     subtitle: 'CAREER COUNSELOR PORTAL',
-    desc: 'Student, Counselor ya Admin account se sign in karein aur apna dashboard kholein.',
+    desc: 'Sign in to access your student, counselor, or admin dashboard.',
   },
   signup: {
     title: 'WELCOME',
     subtitle: 'JOIN US TODAY',
-    desc: 'Naya account banayein aur expert counselors ke saath apna career plan start karein.',
+    desc: 'Create an account to plan your career with expert counselors.',
   },
   forgot: {
     title: 'RECOVERY',
     subtitle: "DON'T WORRY",
-    desc: 'Registered email dalein, hum password reset karne ka secure link bhej denge.',
+    desc: 'Enter your registered email to receive a password reset link.',
   },
 };
 
@@ -91,7 +89,6 @@ export function AuthSuite({ mode: propMode }) {
   const pathname = usePathname();
   const router = useRouter();
 
-  // URL aur history state ke saath local mode sync
   const [mode, setMode] = useState(() => getMode(pathname, propMode));
   const activeIndex = MODES.indexOf(mode);
   const isSwapped = mode === 'signup';
@@ -129,7 +126,6 @@ export function AuthSuite({ mode: propMode }) {
     setSuccess('');
   }, [mode]);
 
-  // URL badalta hai, par page reload/remount nahi hota
   const go = (target) => {
     if (typeof window !== 'undefined' && window.location.pathname !== target) {
       window.history.pushState(null, '', target);
@@ -160,7 +156,7 @@ export function AuthSuite({ mode: propMode }) {
   async function onSignup(e) {
     e.preventDefault();
     if (!checks.minLen) {
-      return setError(`Password kam se kam ${MIN_PASS_LEN} characters ka hona chahiye.`);
+      return setError(`Password must be at least ${MIN_PASS_LEN} characters.`);
     }
     setLoading(true);
     setError('');
@@ -175,7 +171,7 @@ export function AuthSuite({ mode: propMode }) {
     } catch (err) {
       setError(
         err?.code === 'auth/password-does-not-meet-requirements'
-          ? `Password kam se kam ${MIN_PASS_LEN} characters ka hona chahiye.`
+          ? `Password must be at least ${MIN_PASS_LEN} characters.`
           : err?.message || 'Signup failed. Please try again.'
       );
     } finally {
@@ -191,15 +187,15 @@ export function AuthSuite({ mode: propMode }) {
     try {
       if (!auth) throw new Error('Authentication service is unavailable.');
       await sendPasswordResetEmail(auth, email.trim());
-      setSuccess('Password reset link aapke email par bhej diya gaya hai. Inbox ya Spam check karein.');
+      setSuccess('Reset link sent. Check your inbox or spam folder.');
       setEmail('');
     } catch (err) {
       const map = {
-        'auth/user-not-found': 'Is email se koi account registered nahi hai.',
-        'auth/invalid-email': 'Please valid email address enter karein.',
-        'auth/too-many-requests': 'Bahut zyada attempts ho gaye. Thodi der baad try karein.',
+        'auth/user-not-found': 'No account found with this email.',
+        'auth/invalid-email': 'Please enter a valid email address.',
+        'auth/too-many-requests': 'Too many requests. Try again later.',
       };
-      setError(map[err?.code] || err?.message || 'Reset link bhejne mein error aayi.');
+      setError(map[err?.code] || err?.message || 'Could not send reset link.');
     } finally {
       setLoading(false);
     }
@@ -214,7 +210,6 @@ export function AuthSuite({ mode: propMode }) {
   return (
     <section className="cc-auth-page">
       <div className={`cc-auth-card ${isSwapped ? 'is-swapped' : ''}`}>
-        {/* Blue Panel */}
         <div className="cc-auth-hero">
           <div className="cc-slider cc-auth-hero-content">
             {MODES.map((name) => (
@@ -229,20 +224,19 @@ export function AuthSuite({ mode: propMode }) {
           <div className="cc-sphere cc-sphere-hero-2" aria-hidden="true" />
         </div>
 
-        {/* Form Panel */}
         <div className="cc-auth-form-panel">
           <div className="cc-slider">
             {/* LOGIN */}
             <div className={paneClass('login')} aria-hidden={mode !== 'login'}>
               <h1 className="cc-auth-form-title">Sign in</h1>
-              <p className="cc-auth-form-subtitle">Student, Counselor ya Admin account se sign in karein</p>
+              <p className="cc-auth-form-subtitle">Student, Counselor, or Admin access</p>
               {mode === 'login' && errorBox}
               <form onSubmit={onLogin}>
                 <AuthInput
                   icon="bi-person-fill"
                   type="email"
                   name="email"
-                  placeholder="Email Address"
+                  placeholder="Email address"
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -287,11 +281,11 @@ export function AuthSuite({ mode: propMode }) {
                   onClick={() => go('/auth/signup')}
                   className="btn cc-auth-btn-outline w-100"
                 >
-                  Create a new account
+                  Create account
                 </button>
               </form>
               <p className="text-center small text-muted mt-4 mb-0">
-                Don&apos;t have an account?{' '}
+                New here?{' '}
                 <button
                   type="button"
                   onClick={() => go('/auth/signup')}
@@ -306,13 +300,13 @@ export function AuthSuite({ mode: propMode }) {
             {/* SIGNUP */}
             <div className={paneClass('signup')} aria-hidden={mode !== 'signup'}>
               <h1 className="cc-auth-form-title">Create Account</h1>
-              <p className="cc-auth-form-subtitle">Student ya Counselor account register karein</p>
+              <p className="cc-auth-form-subtitle">Register as Student or Counselor</p>
               {mode === 'signup' && errorBox}
               <form onSubmit={onSignup}>
                 <AuthInput
                   icon="bi-person-fill"
                   name="name"
-                  placeholder="Full Name (e.g. Aman Sharma)"
+                  placeholder="Full name"
                   autoComplete="name"
                   value={form.name}
                   onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
@@ -321,7 +315,7 @@ export function AuthSuite({ mode: propMode }) {
                   icon="bi-telephone-fill"
                   type="tel"
                   name="phone"
-                  placeholder="Mobile Number (e.g. 9876543210)"
+                  placeholder="Mobile number"
                   autoComplete="tel"
                   value={form.phone}
                   onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
@@ -330,7 +324,7 @@ export function AuthSuite({ mode: propMode }) {
                   icon="bi-envelope-fill"
                   type="email"
                   name="email"
-                  placeholder="Email Address"
+                  placeholder="Email address"
                   autoComplete="email"
                   value={form.email}
                   onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
@@ -338,7 +332,7 @@ export function AuthSuite({ mode: propMode }) {
                 <AuthInput
                   icon="bi-lock-fill"
                   name="password"
-                  placeholder="Create a strong password"
+                  placeholder="Create password"
                   autoComplete="new-password"
                   value={form.password}
                   onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
@@ -349,23 +343,23 @@ export function AuthSuite({ mode: propMode }) {
                 />
                 <div className="cc-req-list mb-4">
                   <div className="small fw-semibold mb-1" style={{ color: '#003e7e' }}>
-                    Password mein yeh hona chahiye:
+                    Password rules:
                   </div>
                   <div className={`cc-req-item ${checks.minLen ? 'is-met' : ''}`}>
                     <i className={`bi ${checks.minLen ? 'bi-check-circle-fill' : 'bi-circle'}`} aria-hidden="true" />
-                    Kam se kam {MIN_PASS_LEN} characters
+                    At least {MIN_PASS_LEN} characters
                   </div>
                   <div className={`cc-req-item mt-1 ${checks.noSpace ? 'is-met' : ''}`}>
                     <i className={`bi ${checks.noSpace ? 'bi-check-circle-fill' : 'bi-circle'}`} aria-hidden="true" />
-                    Spaces ke bina (aasaan phrase use kar sakte hain)
+                    No spaces
                   </div>
                 </div>
                 <button type="submit" disabled={loading} className="btn cc-auth-btn w-100">
-                  {loading ? 'Creating Account...' : 'Sign Up'}
+                  {loading ? 'Creating...' : 'Sign Up'}
                 </button>
               </form>
               <p className="text-center small text-muted mt-4 mb-0">
-                Already registered?{' '}
+                Have an account?{' '}
                 <button
                   type="button"
                   onClick={() => go('/auth/login')}
@@ -379,8 +373,8 @@ export function AuthSuite({ mode: propMode }) {
 
             {/* FORGOT */}
             <div className={paneClass('forgot')} aria-hidden={mode !== 'forgot'}>
-              <h1 className="cc-auth-form-title">Forgot Password</h1>
-              <p className="cc-auth-form-subtitle">Registered email address enter karein</p>
+              <h1 className="cc-auth-form-title">Reset Password</h1>
+              <p className="cc-auth-form-subtitle">Enter your registered email</p>
               {mode === 'forgot' && errorBox}
               {success && (
                 <div className="alert alert-success small py-2 mb-3 rounded-3" role="status">
@@ -399,11 +393,11 @@ export function AuthSuite({ mode: propMode }) {
                   className="mb-4"
                 />
                 <button type="submit" disabled={loading} className="btn cc-auth-btn w-100">
-                  {loading ? 'Sending Link...' : 'Send Reset Link'}
+                  {loading ? 'Sending...' : 'Send Reset Link'}
                 </button>
               </form>
               <p className="text-center small text-muted mt-4 mb-0">
-                Remember your password?{' '}
+                Remembered it?{' '}
                 <button
                   type="button"
                   onClick={() => go('/auth/login')}
