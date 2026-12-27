@@ -357,18 +357,15 @@ export function AuthSuite({ mode: propMode }) {
                     showToggle
                     className="mb-2"
                   />
-                  <div className="cc-req-list mb-3">
-                    <div className="small fw-semibold mb-1" style={{ color: '#003e7e' }}>
-                      Password rules:
-                    </div>
-                    <div className={`cc-req-item ${checks.minLen ? 'is-met' : ''}`}>
+                  <div className="cc-req-inline">
+                    <span className={`cc-req-item ${checks.minLen ? 'is-met' : ''}`}>
                       <i className={`bi ${checks.minLen ? 'bi-check-circle-fill' : 'bi-circle'}`} aria-hidden="true" />
-                      At least {MIN_PASS_LEN} characters
-                    </div>
-                    <div className={`cc-req-item mt-1 ${checks.noSpace ? 'is-met' : ''}`}>
+                      {MIN_PASS_LEN}+ characters
+                    </span>
+                    <span className={`cc-req-item ${checks.noSpace ? 'is-met' : ''}`}>
                       <i className={`bi ${checks.noSpace ? 'bi-check-circle-fill' : 'bi-circle'}`} aria-hidden="true" />
                       No spaces
-                    </div>
+                    </span>
                   </div>
                   <button type="submit" disabled={loading} className="btn cc-auth-btn w-100">
                     {loading ? 'Creating...' : 'Sign Up'}
