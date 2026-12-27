@@ -6,7 +6,7 @@ import '@/components/common/MouseSpotlight.css';
 import Script from 'next/script';
 import { Toaster } from 'sonner';
 import Navbar from '@/components/layout/Navbar';
-import Footer from '@/components/layout/Footer';
+// import Footer from '@/components/layout/Footer';
 import ScrollMotionObserver from '@/components/shared/ScrollMotionObserver';
 import MouseSpotlight from '@/components/common/MouseSpotlight';
 export const metadata = {
@@ -31,7 +31,7 @@ export default function RootLayout({ children }) {
             <Toaster position="top-right" richColors closeButton />
           </MouseSpotlight>
         </main>
-        <Footer />
+        {/* <Footer /> */}
         <Script
           src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
           strategy="afterInteractive"
