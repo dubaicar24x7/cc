@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { COLLEGES_SEED, resolveCollegesList } from '@/data/collegesData';
 import { getCollegesFromDb } from '@/services/collegesDb';
 import HeroSection from '@/components/home/HeroSection';
-import CutoffMatcher from '@/components/home/CutoffMatcher';
+// import CutoffMatcher from '@/components/home/CutoffMatcher';
 import TopRankingCourse from '@/components/colleges/TopRankingCourse';
 import Testimonials from '@/components/home/Testimonials';
 import EntranceExamsGrid from '@/components/exams/EntranceExamsGrid';
@@ -37,7 +37,7 @@ export default function HomePage() {
     <>
       <HeroSection />
       <HomePageWhyChoose />
-      <CutoffMatcher colleges={colleges} />
+      {/* <CutoffMatcher colleges={colleges} /> */}
       <TopRankingCourse colleges={colleges} />
       <Testimonials />
       <EntranceExamsGrid limit={3} showSyllabus={false} viewAllHref="/exams" />

@@ -43,7 +43,7 @@ const MENU = [
   { id: 'leads', label: 'Contact & Enquiries', short: 'Leads', icon: 'bi-chat-left-text-fill' },
   { id: 'freelancers', label: 'Freelancers / Counselors', short: 'Counselors', icon: 'bi-person-workspace' },
   { id: 'chats', label: 'Advisor Chats', short: 'Chats', icon: 'bi-whatsapp' },
-  { id: 'students', label: 'Students', short: 'Students', icon: 'bi-people-fill' },
+  { id: 'students', label: 'Users List', short: 'Students', icon: 'bi-people-fill' },
   { id: 'courses', label: 'Courses & Fees', short: 'Courses', icon: 'bi-journal-bookmark-fill' },
   { id: 'followups', label: 'Follow-ups', short: 'Follow-up', icon: 'bi-telephone-outbound-fill' },
   { id: 'profile', label: 'Admin Profile', short: 'Profile', icon: 'bi-person-badge-fill' },

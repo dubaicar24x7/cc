@@ -17,7 +17,7 @@ import StudentOverviewSection from './StudentOverviewSection';
 import StudentApplicationsSection from './StudentApplicationsSection';
 import StudentDocumentsSection from './StudentDocumentsSection';
 import AdmissionStatusSection from './AdmissionStatusSection';
-import StudentCounselingStatusSection from './StudentCounselingStatusSection';
+import CounselingFormSection from './CounselingFormSection';
 import StudentProfileSection from './StudentProfileSection';
 import StudentPaymentsSection from './StudentPaymentsSection';
 import StudentAdvisorChatSection from './StudentAdvisorChatSection';
@@ -576,7 +576,7 @@ export default function UserDashboardPage() {
                 )}
 
                 {tab === 'counselling' && (
-                  <StudentCounselingStatusSection
+                  <CounselingFormSection
                     items={applications}
                     onSubmitted={() => setMsg('Counseling request booked!')}
                   />

@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ref, onValue, update } from 'firebase/database';
 import { auth, db } from '@/services/firebase';
 
@@ -12,26 +13,92 @@ const DOC_ITEMS = [
   { key: 'photo', label: 'Passport Photograph', aliases: ['photoUrl', 'Passport Photograph'] },
 ];
 
-function normalizeDocEntry(value, fallbackTitle = '') {
+const CORE_KEYS = new Set(DOC_ITEMS.map((d) => d.key));
+const CORE_TITLES = new Set(
+  DOC_ITEMS.flatMap((d) => [d.label.toLowerCase(), ...d.aliases.map((a) => a.toLowerCase())])
+);
+
+const normEmail = (v = '') => String(v || '').trim().toLowerCase();
+const isPdf = (url = '', fileName = '') => /\.pdf(\?|$)/i.test(url) || /\.pdf$/i.test(fileName);
+const isDocChecked = (v) =>
+  typeof v === 'object' && v !== null ? Boolean(v.uploaded || v.url) : Boolean(v);
+
+function toDoc(value, fallbackTitle = '') {
   if (!value) return null;
   if (typeof value === 'string') {
-    const isUrl = /^https?:\/\//i.test(value);
-    return {
-      title: fallbackTitle || 'Document',
-      url: isUrl ? value : '',
-      fileName: '',
-      uploaded: true,
-    };
+    const url = /^https?:\/\//i.test(value) ? value : '';
+    return { title: fallbackTitle || 'Document', url, fileName: '', uploaded: true };
   }
-  if (typeof value === 'object') {
-    return {
-      title: value.title || value.fileName || fallbackTitle || 'Document',
-      url: value.url || value.secure_url || '',
-      fileName: value.fileName || '',
-      uploaded: Boolean(value.url || value.secure_url || value.uploaded || true),
-    };
+  const url = value.url || value.secure_url || '';
+  return {
+    title: value.title || value.fileName || fallbackTitle || 'Document',
+    url,
+    fileName: value.fileName || '',
+    uploaded: Boolean(url || value.uploaded),
+  };
+}
+
+function collectFromRecord(rec, uid, email) {
+  if (!rec || typeof rec !== 'object') return [];
+  const match =
+    (uid && rec.uid === uid) ||
+    (email && normEmail(rec.email || rec.studentEmail) === email);
+  if (!match) return [];
+
+  const list = [];
+  if (Array.isArray(rec.documents)) {
+    rec.documents.forEach((d) => {
+      const norm = toDoc(d);
+      if (norm) list.push(norm);
+    });
   }
-  return null;
+  if (rec.marksheet10Url) {
+    list.push({ title: '10th Marksheet', url: rec.marksheet10Url, fileName: '', uploaded: true });
+  }
+  if (rec.marksheet12Url) {
+    list.push({ title: '12th Marksheet', url: rec.marksheet12Url, fileName: '', uploaded: true });
+  }
+  return list;
+}
+
+function DocRow({ title, fileName, url, checked, actionLabel, onToggle, onOpen, busy }) {
+  return (
+    <div className="d-flex align-items-center justify-content-between gap-2 p-2.5 rounded-3 bg-white bg-opacity-75 border border-light-subtle">
+      <label
+        className="d-flex align-items-center gap-2 mb-0 flex-grow-1 min-w-0"
+        style={{ cursor: onToggle ? 'pointer' : 'default' }}
+      >
+        {onToggle && (
+          <input
+            type="checkbox"
+            className="form-check-input mt-0 flex-shrink-0"
+            checked={checked}
+            disabled={busy}
+            onChange={onToggle}
+          />
+        )}
+        <span className="small fw-semibold text-dark text-truncate">
+          {title}
+          {fileName && <small className="text-muted d-block fw-normal text-truncate">{fileName}</small>}
+        </span>
+      </label>
+
+      <div className="d-flex align-items-center gap-2 flex-shrink-0">
+        {url && (
+          <button
+            type="button"
+            onClick={() => onOpen({ title, url, fileName })}
+            className="btn btn-sm btn-outline-primary rounded-pill py-0 px-2.5"
+          >
+            {actionLabel}
+          </button>
+        )}
+        <span className={`badge ${checked ? 'text-bg-success' : 'text-bg-secondary'}`}>
+          {checked ? 'Uploaded' : 'Pending'}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export default function StudentDocumentsSection({
@@ -41,23 +108,47 @@ export default function StudentDocumentsSection({
   onUpdateDocs,
   onNotify,
 }) {
-  const [docs, setDocs] = useState(initialDocs || {});
+  const [docs, setDocs] = useState(() =>
+    initialDocs && typeof initialDocs === 'object' && !Array.isArray(initialDocs) ? initialDocs : {}
+  );
   const [userRecord, setUserRecord] = useState({});
-  const [inquiryDocs, setInquiryDocs] = useState([]);
+  const [syncedDocs, setSyncedDocs] = useState([]);
   const [savingKey, setSavingKey] = useState('');
+  const [previewDoc, setPreviewDoc] = useState(null);
+  const seededRef = useRef(false);
 
   useEffect(() => {
-    setDocs(initialDocs || {});
+    if (seededRef.current) return;
+    if (initialDocs && typeof initialDocs === 'object' && !Array.isArray(initialDocs)) {
+      seededRef.current = true;
+      setDocs((prev) => ({ ...initialDocs, ...prev }));
+    }
   }, [initialDocs]);
 
-  // Live sync from users/{userId} and matching inquiries/leads documents
+  useEffect(() => {
+    if (!previewDoc) return;
+    const onKey = (e) => e.key === 'Escape' && setPreviewDoc(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [previewDoc]);
+
   useEffect(() => {
     if (!db) return;
-
     const uid = userId || auth?.currentUser?.uid || '';
-    const email = String(userEmail || auth?.currentUser?.email || '').trim().toLowerCase();
-
+    const email = normEmail(userEmail || auth?.currentUser?.email || '');
+    const buckets = { inquiries: [], leads: [] };
     const unsubs = [];
+
+    const flush = () => {
+      const seen = new Set();
+      const unique = [...buckets.inquiries, ...buckets.leads].filter((d) => {
+        const k = d.url || `${normEmail(d.title)}:${d.fileName}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      setSyncedDocs(unique);
+    };
 
     if (uid) {
       unsubs.push(
@@ -72,122 +163,85 @@ export default function StudentDocumentsSection({
       );
     }
 
-    unsubs.push(
-      onValue(ref(db, 'inquiries'), (snap) => {
-        if (!snap.exists()) {
-          setInquiryDocs([]);
-          return;
-        }
-        const matched = [];
-        Object.values(snap.val() || {}).forEach((inq) => {
-          if (!inq) return;
-          const sameUid = uid && inq.uid === uid;
-          const sameEmail = email && String(inq.email || '').trim().toLowerCase() === email;
-          if (!sameUid && !sameEmail) return;
-
-          if (Array.isArray(inq.documents)) {
-            inq.documents.forEach((d) => {
-              const norm = normalizeDocEntry(d);
-              if (norm) matched.push(norm);
-            });
-          }
-          if (inq.marksheet10Url) {
-            matched.push({ title: '10th Marksheet', url: inq.marksheet10Url, uploaded: true });
-          }
-          if (inq.marksheet12Url) {
-            matched.push({ title: '12th Marksheet', url: inq.marksheet12Url, uploaded: true });
-          }
-        });
-        setInquiryDocs(matched);
-      })
-    );
+    for (const node of ['inquiries', 'leads']) {
+      unsubs.push(
+        onValue(ref(db, node), (snap) => {
+          buckets[node] = snap.exists()
+            ? Object.values(snap.val() || {}).flatMap((r) => collectFromRecord(r, uid, email))
+            : [];
+          flush();
+        })
+      );
+    }
 
     return () => unsubs.forEach((u) => u());
   }, [userId, userEmail]);
 
-  const { checklistRows, extraDocs, percent } = useMemo(() => {
-    const extraFromObj = [];
-    const urlByTitle = new Map();
+  const { rows, extraDocs, percent } = useMemo(() => {
+    const urlMap = new Map();
+    const extras = [];
 
-    // Collect URLs from userRecord & inquiryDocs
-    if (userRecord.marksheet10Url) urlByTitle.set('10th marksheet', userRecord.marksheet10Url);
-    if (userRecord.marksheet12Url) urlByTitle.set('12th marksheet', userRecord.marksheet12Url);
+    if (userRecord.marksheet10Url) urlMap.set('10th marksheet', userRecord.marksheet10Url);
+    if (userRecord.marksheet12Url) urlMap.set('12th marksheet', userRecord.marksheet12Url);
 
-    if (Array.isArray(userRecord.documents)) {
-      userRecord.documents.forEach((d) => {
-        const norm = normalizeDocEntry(d);
-        if (!norm) return;
-        if (norm.url) urlByTitle.set(norm.title.toLowerCase(), norm.url);
-        extraFromObj.push(norm);
-      });
-    }
+    const pushCandidate = (d) => {
+      if (!d) return;
+      if (d.url) urlMap.set(normEmail(d.title), d.url);
+      extras.push(d);
+    };
 
-    inquiryDocs.forEach((d) => {
-      if (d.url) urlByTitle.set(String(d.title || '').toLowerCase(), d.url);
-    });
+    (Array.isArray(userRecord.documents) ? userRecord.documents : []).forEach((d) =>
+      pushCandidate(toDoc(d))
+    );
+    syncedDocs.forEach(pushCandidate);
 
     if (docs && typeof docs === 'object' && !Array.isArray(docs)) {
       Object.entries(docs).forEach(([k, v]) => {
-        const isCore = DOC_ITEMS.some((item) => item.key === k);
-        if (!isCore) {
-          const norm = normalizeDocEntry(v, k);
-          if (norm) extraFromObj.push(norm);
-        }
+        if (!CORE_KEYS.has(k)) pushCandidate(toDoc(v, k));
       });
     }
 
-    const rows = DOC_ITEMS.map((item) => {
+    const list = DOC_ITEMS.map((item) => {
       const raw = docs?.[item.key];
-      const normObj = normalizeDocEntry(raw, item.label);
-      const matchedUrl =
-        normObj?.url ||
-        item.aliases
-          .map((alias) => urlByTitle.get(alias.toLowerCase()))
-          .find(Boolean) ||
-        '';
-
-      const checked = Boolean(raw) || Boolean(matchedUrl);
+      const norm = toDoc(raw, item.label);
+      const url =
+        norm?.url || item.aliases.map((a) => urlMap.get(normEmail(a))).find(Boolean) || '';
       return {
         ...item,
-        checked,
-        url: matchedUrl,
-        fileName: normObj?.fileName || '',
+        url,
+        fileName: norm?.fileName || '',
+        checked: Boolean(norm?.uploaded) || Boolean(url),
       };
     });
 
-    // Deduplicate extra docs by url/title and exclude items already shown in core checklist
-    const coreTitles = new Set(
-      DOC_ITEMS.flatMap((d) => [d.label.toLowerCase(), ...d.aliases.map((a) => a.toLowerCase())])
-    );
-    const seenExtra = new Set();
-    const filteredExtra = extraFromObj.filter((d) => {
-      const t = String(d.title || '').toLowerCase();
-      if (coreTitles.has(t)) return false;
-      const dedupKey = d.url || `${t}:${d.fileName}`;
-      if (seenExtra.has(dedupKey)) return false;
-      seenExtra.add(dedupKey);
+    const seen = new Set();
+    const uniqueExtras = extras.filter((d) => {
+      const t = normEmail(d.title);
+      if (CORE_TITLES.has(t)) return false;
+      const k = d.url || `${t}:${d.fileName}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
       return true;
     });
 
-    const doneCount = rows.filter((r) => r.checked).length;
-    const pct = Math.round((doneCount / DOC_ITEMS.length) * 100);
-
-    return { checklistRows: rows, extraDocs: filteredExtra, percent: pct };
-  }, [docs, userRecord, inquiryDocs]);
+    const done = list.filter((r) => r.checked).length;
+    return {
+      rows: list,
+      extraDocs: uniqueExtras,
+      percent: Math.round((done / DOC_ITEMS.length) * 100),
+    };
+  }, [docs, userRecord, syncedDocs]);
 
   async function toggleDoc(key) {
-    const current = docs?.[key];
-    const nextValue = typeof current === 'object' && current !== null ? !current.uploaded : !Boolean(current);
+    const cur = docs?.[key];
+    const nextBool = !isDocChecked(cur);
     const nextDocs = {
       ...docs,
-      [key]: typeof current === 'object' && current !== null ? { ...current, uploaded: nextValue } : nextValue,
+      [key]: typeof cur === 'object' && cur !== null ? { ...cur, uploaded: nextBool } : nextBool,
     };
 
-    const nextDone = DOC_ITEMS.filter((d) => {
-      const v = nextDocs[d.key];
-      return typeof v === 'object' && v !== null ? Boolean(v.uploaded || v.url) : Boolean(v);
-    }).length;
-    const nextPercent = Math.round((nextDone / DOC_ITEMS.length) * 100);
+    const done = DOC_ITEMS.filter((d) => isDocChecked(nextDocs[d.key])).length;
+    const nextPercent = Math.round((done / DOC_ITEMS.length) * 100);
 
     setDocs(nextDocs);
     onUpdateDocs?.(nextDocs, nextPercent);
@@ -204,7 +258,7 @@ export default function StudentDocumentsSection({
       });
       onNotify?.('Documents saved.');
     } catch (err) {
-      onNotify?.(err.message || 'Save failed');
+      onNotify?.(err?.message || 'Save failed');
     } finally {
       setSavingKey('');
     }
@@ -222,46 +276,18 @@ export default function StudentDocumentsSection({
       </div>
 
       <div className="d-flex flex-column gap-2">
-        {checklistRows.map((item) => (
-          <div
-            key={item.key}
-            className="d-flex align-items-center justify-content-between gap-2 p-2.5 rounded-3 bg-white bg-opacity-75"
-          >
-            <label
-              className="d-flex align-items-center gap-2 mb-0 flex-grow-1"
-              style={{ cursor: 'pointer' }}
-            >
-              <input
-                type="checkbox"
-                className="form-check-input mt-0"
-                checked={item.checked}
-                disabled={savingKey === item.key}
-                onChange={() => toggleDoc(item.key)}
-              />
-              <span className="small fw-semibold text-dark">
-                {item.label}
-                {item.fileName && (
-                  <small className="text-muted d-block fw-normal">{item.fileName}</small>
-                )}
-              </span>
-            </label>
-
-            <div className="d-flex align-items-center gap-2">
-              {item.url && (
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-sm btn-outline-primary rounded-pill py-0 px-2"
-                >
-                  View
-                </a>
-              )}
-              <span className={`badge ${item.checked ? 'text-bg-success' : 'text-bg-secondary'}`}>
-                {item.checked ? 'Uploaded' : 'Pending'}
-              </span>
-            </div>
-          </div>
+        {rows.map((r) => (
+          <DocRow
+            key={r.key}
+            title={r.label}
+            fileName={r.fileName}
+            url={r.url}
+            checked={r.checked}
+            actionLabel="View"
+            busy={savingKey === r.key}
+            onToggle={() => toggleDoc(r.key)}
+            onOpen={setPreviewDoc}
+          />
         ))}
       </div>
 
@@ -271,32 +297,108 @@ export default function StudentDocumentsSection({
             Additional Uploaded Documents ({extraDocs.length})
           </div>
           <div className="d-flex flex-column gap-2">
-            {extraDocs.map((doc, idx) => (
-              <div
-                key={`${doc.url || doc.title}-${idx}`}
-                className="d-flex align-items-center justify-content-between gap-2 p-2 rounded-3 bg-white border"
-              >
-                <div className="small fw-semibold text-dark text-truncate">
-                  {doc.title}
-                  {doc.fileName && <span className="text-muted fw-normal"> ({doc.fileName})</span>}
-                </div>
-                {doc.url ? (
-                  <a
-                    href={doc.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 flex-shrink-0"
-                  >
-                    Open
-                  </a>
-                ) : (
-                  <span className="badge text-bg-success flex-shrink-0">Uploaded</span>
-                )}
-              </div>
+            {extraDocs.map((d, i) => (
+              <DocRow
+                key={`${d.url || d.title}-${i}`}
+                title={d.title}
+                fileName={d.fileName}
+                url={d.url}
+                checked={true}
+                actionLabel="Open"
+                onOpen={setPreviewDoc}
+              />
             ))}
           </div>
         </div>
       )}
+
+      {previewDoc &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <>
+            <div
+              className="modal fade show d-block"
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              style={{ zIndex: 1085 }}
+              onClick={() => setPreviewDoc(null)}
+            >
+              <div
+                className="modal-dialog modal-xl modal-dialog-centered"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div
+                  className="modal-content rounded-4 border-0 shadow-lg d-flex flex-column overflow-hidden"
+                  style={{ maxHeight: '88vh' }}
+                >
+                  <div className="modal-header py-2.5 px-3 px-md-4 flex-shrink-0">
+                    <div className="min-w-0">
+                      <h5 className="modal-title h6 fw-bold mb-0 text-truncate">
+                        {previewDoc.title}
+                      </h5>
+                      {previewDoc.fileName && (
+                        <small className="text-muted text-truncate d-block">
+                          {previewDoc.fileName}
+                        </small>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-close"
+                      aria-label="Close"
+                      onClick={() => setPreviewDoc(null)}
+                    />
+                  </div>
+
+                  <div className="modal-body bg-light d-flex align-items-center justify-content-center p-2 p-md-3 flex-grow-1 overflow-auto">
+                    {isPdf(previewDoc.url, previewDoc.fileName) ? (
+                      <iframe
+                        src={previewDoc.url}
+                        title={previewDoc.title}
+                        className="w-100 rounded-3 border bg-white"
+                        style={{ height: '70vh' }}
+                      />
+                    ) : (
+                      <img
+                        src={previewDoc.url}
+                        alt={previewDoc.title}
+                        className="rounded-3 bg-white"
+                        style={{
+                          maxWidth: '100%',
+                          maxHeight: '70vh',
+                          width: 'auto',
+                          height: 'auto',
+                          objectFit: 'contain',
+                        }}
+                      />
+                    )}
+                  </div>
+
+                  <div className="modal-footer py-2 px-3 px-md-4 justify-content-between flex-shrink-0 bg-white">
+                    <a
+                      href={previewDoc.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn btn-sm btn-primary rounded-pill px-3"
+                    >
+                      Open in New Tab
+                    </a>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                      onClick={() => setPreviewDoc(null)}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="modal-backdrop fade show" style={{ zIndex: 1080 }} />
+          </>,
+          document.body
+        )}
     </div>
   );
 }

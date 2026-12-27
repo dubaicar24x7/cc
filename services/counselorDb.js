@@ -1,6 +1,10 @@
 import { ref, set, update, remove, onValue } from 'firebase/database';
 import { db } from './firebase';
 import { normalizeEmail } from './authService';
+import {
+  assignRequestToCounselor,
+  syncCounselorResponse,
+} from './counselingSyncDb';
 
 export function subscribeCounselors(cb) {
   if (!db) return () => {};
@@ -35,58 +39,24 @@ export async function removeCounselor(id) {
 }
 
 export async function assignLeadToCounselor(leadId, counselor) {
-  if (!db) throw new Error('Database not connected');
-  const payload = {
-    assignedTo: counselor.email,
-    assignedToName: counselor.name,
-    assignedAt: Date.now(),
-  };
-  await update(ref(db, `leads/${leadId}`), payload);
-  await update(ref(db, `inquiries/${leadId}`), payload).catch(() => {});
-}
-
-export async function assignStudentToCounselor(uid, counselor) {
-  if (!db) throw new Error('Database not connected');
-  await update(ref(db, `users/${uid}`), {
-    assignedTo: counselor.email,
-    assignedToName: counselor.name,
-    assignedAt: Date.now(),
-  });
+  return assignRequestToCounselor({ id: leadId }, counselor);
 }
 
 export async function updateLeadResponse(leadId, { status, remark }) {
-  if (!db) throw new Error('Database not connected');
-  const payload = {
-    status,
-    counselorRemark: String(remark || '').trim(),
-    respondedAt: Date.now(),
-  };
-  await update(ref(db, `leads/${leadId}`), payload);
-  await update(ref(db, `inquiries/${leadId}`), payload).catch(() => {});
+  return syncCounselorResponse({ id: leadId }, { status, remark, confirm: false });
 }
 
 export async function confirmStudentAdmission(
   dbPath,
   { collegeName, remark, counselorEmail, counselorName }
 ) {
-  if (!db || !dbPath) throw new Error('Database not connected');
-  const payload = {
-    status: 'Admission Done',
-    admissionCompleted: true,
-    confirmedCollege: String(collegeName || '').trim(),
-    counselorRemark: String(remark || '').trim(),
-    confirmedBy: counselorEmail || '',
-    confirmedByName: counselorName || '',
-    confirmedAt: Date.now(),
-    respondedAt: Date.now(),
-  };
-  await update(ref(db, dbPath), payload);
-
-  if (dbPath.startsWith('inquiries/')) {
-    const id = dbPath.replace('inquiries/', '');
-    await update(ref(db, `leads/${id}`), payload).catch(() => {});
-  } else if (dbPath.startsWith('leads/')) {
-    const id = dbPath.replace('leads/', '');
-    await update(ref(db, `inquiries/${id}`), payload).catch(() => {});
-  }
+  const id = dbPath?.startsWith('inquiries/')
+    ? dbPath.replace('inquiries/', '')
+    : dbPath?.startsWith('leads/')
+    ? dbPath.replace('leads/', '')
+    : '';
+  return syncCounselorResponse(
+    { id, dbPath },
+    { status: 'Admission Done', collegeName, remark, confirm: true, counselorEmail, counselorName }
+  );
 }

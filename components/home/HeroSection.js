@@ -11,7 +11,7 @@ import RecruitersSlider from './RecruitersSlider';
 const SLIDES = [
   {
     id: 'slide-1',
-    badge: 'ADMISSIONS 2026–27',
+    badge: 'ADMISSIONS 2027-28',
     title: 'A Hub for Learning, Admissions, and Career Growth.',
     subtitle:
       'Discover accredited universities, compare placements and fees side-by-side, and get transparent admission guidance.',
