@@ -2,229 +2,144 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import {
-  subscribeCounselors,
-  saveCounselor,
-  toggleCounselorActive,
-  removeCounselor,
-} from '@/services/counselorDb';
-import {
-  subscribeInquiries,
-  subscribeAdminNotifications,
-  assignRequestToCounselor,
-  deleteCounselingRequest,
-  normalizeEmail,
-} from '@/services/counselingSyncDb';
+import { subscribeCounselors, saveCounselor, toggleCounselorActive, removeCounselor } from '@/services/counselorDb';
+import { subscribeInquiries, assignRequestToCounselor, deleteCounselingRequest, normalizeEmail } from '@/services/counselingSyncDb';
 
-const COUNSELOR_FIELDS = [
+
+const FIELDS = [
   { key: 'name', type: 'text', placeholder: 'Full Name *', col: 'col-sm-6 col-lg-3' },
   { key: 'email', type: 'email', placeholder: 'Email Address *', col: 'col-sm-6 col-lg-4' },
   { key: 'phone', type: 'tel', placeholder: 'Phone *', col: 'col-sm-12 col-lg-3' },
 ];
 
-function isConfirmedRequest(item) {
-  return Boolean(item?.admissionCompleted) || /admission done|confirm/i.test(String(item?.status || ''));
-}
+const isConfirmed = (r) => Boolean(r?.admissionCompleted) || /admission done|confirm/i.test(String(r?.status || ''));
 
-function getUploadedDocs(item) {
-  const docs = Array.isArray(item?.documents) ? item.documents.filter((d) => d?.url) : [];
-  if (docs.length) return docs;
-  const fallback = [];
-  if (item?.marksheet10Url) fallback.push({ title: '10th Marksheet', url: item.marksheet10Url });
-  if (item?.marksheet12Url) fallback.push({ title: '12th Marksheet', url: item.marksheet12Url });
-  return fallback;
-}
+const getDocs = (r) => {
+  if (Array.isArray(r?.documents) && r.documents.length) return r.documents.filter((d) => d?.url);
+  return [
+    r?.marksheet10Url && { title: '10th Marksheet', url: r.marksheet10Url },
+    r?.marksheet12Url && { title: '12th Marksheet', url: r.marksheet12Url },
+  ].filter(Boolean);
+};
 
-function DocBadges({ item }) {
-  const docs = getUploadedDocs(item);
-  if (!docs.length) return null;
-  return (
-    <div className="d-flex flex-wrap gap-1 mt-1.5">
-      {docs.map((doc, i) => (
-        <a
-          key={`${doc.url}-${i}`}
-          href={doc.url}
-          target="_blank"
-          rel="noreferrer"
-          className="cc-doc-pill text-decoration-none"
-        >
-          <i className="bi bi-paperclip me-1" />
-          {doc.title || doc.fileName || `Doc ${i + 1}`}
-        </a>
-      ))}
-    </div>
-  );
-}
+const Badge = ({ ok, text }) => (
+  <span className={`badge rounded-pill text-nowrap ${ok ? 'text-bg-success-subtle text-success border border-success-subtle' : 'text-bg-primary-subtle text-primary border border-primary-subtle'}`}>
+    {ok ? '✓ Confirmed' : text || 'New Inquiry'}
+  </span>
+);
 
-function CounselorSelect({ value, options, onChange }) {
-  return (
-    <select
-      className="form-select form-select-sm cc-select"
-      value={normalizeEmail(value)}
-      onChange={onChange}
-    >
-      <option value="">-- Select Counselor --</option>
-      {options.map((c) => {
-        const email = normalizeEmail(c.email);
-        return (
-          <option key={c.id} value={email}>
-            {c.name} ({email})
-          </option>
-        );
-      })}
-    </select>
-  );
-}
-
-function StatusBadge({ confirmed, status }) {
-  return (
-    <span className={`cc-status-badge ${confirmed ? 'is-confirmed' : 'is-pending'}`}>
-      {confirmed ? '✓ Confirmed' : status || 'New Inquiry'}
-    </span>
-  );
-}
+const CounselorSelect = ({ value, options, onChange }) => (
+  <select className="form-select form-select-sm bg-light" value={normalizeEmail(value)} onChange={onChange}>
+    <option value="">-- Select Counselor --</option>
+    {options.map((c) => {
+      const email = normalizeEmail(c.email);
+      return <option key={c.id} value={email}>{c.name} ({email})</option>;
+    })}
+  </select>
+);
 
 export default function Createfreelancer({ leads = [] }) {
   const [counselors, setCounselors] = useState([]);
   const [inquiries, setInquiries] = useState([]);
-  const [notifications, setNotifications] = useState([]);
   const [form, setForm] = useState({ name: '', email: '', phone: '' });
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState('');
+  const [activeId, setActiveId] = useState(null);
 
   useEffect(() => {
-    const unsubC = subscribeCounselors(setCounselors);
-    const unsubI = subscribeInquiries(setInquiries);
-    const unsubN = subscribeAdminNotifications(setNotifications);
-    return () => {
-      unsubC();
-      unsubI();
-      unsubN();
-    };
+    const u1 = subscribeCounselors(setCounselors);
+    const u2 = subscribeInquiries(setInquiries);
+    return () => { u1(); u2(); };
   }, []);
 
-  const activeCounselors = useMemo(() => counselors.filter((c) => c.active !== false), [counselors]);
-  const unreadConfirmations = useMemo(() => notifications.filter((n) => n && n.read !== true), [notifications]);
+  useEffect(() => {
+    if (!activeId) return;
+    const onEsc = (e) => e.key === 'Escape' && setActiveId(null);
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [activeId]);
 
-  const combinedRequests = useMemo(() => {
+  const activeCounselors = useMemo(() => counselors.filter((c) => c.active !== false), [counselors]);
+
+  const requests = useMemo(() => {
     const map = new Map();
     for (const l of leads || []) if (l?.id) map.set(l.id, { ...l });
-    for (const inq of inquiries || []) if (inq?.id) map.set(inq.id, { ...(map.get(inq.id) || {}), ...inq });
-
+    for (const i of inquiries || []) if (i?.id) map.set(i.id, { ...(map.get(i.id) || {}), ...i });
     const list = Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     const q = search.trim().toLowerCase();
     if (!q) return list;
-
-    return list.filter((r) =>
-      [
-        r.studentName, r.name, r.phone, r.email, r.city, r.qualification, r.examScore,
-        r.enrollmentRef, r.assignedToName, r.assignedTo, r.status, r.confirmedCollege, r.counselorRemark,
-      ].some((v) => String(v || '').toLowerCase().includes(q))
-    );
+    return list.filter((r) => [r.studentName, r.name, r.phone, r.email, r.city, r.assignedToName, r.assignedTo, r.status, r.confirmedCollege].some((v) => String(v || '').toLowerCase().includes(q)));
   }, [leads, inquiries, search]);
 
-  async function handleCreateCounselor(e) {
+  const item = useMemo(() => requests.find((r) => r.id === activeId) || null, [requests, activeId]);
+
+  const run = async (fn, okMsg, errMsg) => {
+    try { await fn(); toast.success(okMsg); } catch (e) { toast.error(e?.message || errMsg); }
+  };
+
+  const handleCreate = async (e) => {
     e.preventDefault();
     setSaving(true);
-    try {
-      await saveCounselor(form);
-      setForm({ name: '', email: '', phone: '' });
-      toast.success('Counselor / Freelancer created.');
-    } catch (err) {
-      toast.error(err?.message || 'Create failed');
-    } finally {
-      setSaving(false);
-    }
-  }
+    await run(async () => { await saveCounselor(form); setForm({ name: '', email: '', phone: '' }); }, 'Counselor created.', 'Create failed');
+    setSaving(false);
+  };
 
-  async function handleAssign(item, counselorEmail) {
-    const targetEmail = normalizeEmail(counselorEmail);
-    const counselor = counselors.find((c) => normalizeEmail(c.email) === targetEmail);
-    if (!counselor) return;
-    try {
-      await assignRequestToCounselor(item, counselor);
-      toast.success(`${item.studentName || item.name} assigned to ${counselor.name}`);
-    } catch (err) {
-      toast.error(err?.message || 'Assign failed');
-    }
-  }
+  const handleAssign = (req, email) => {
+    const c = counselors.find((x) => normalizeEmail(x.email) === normalizeEmail(email));
+    if (c) run(() => assignRequestToCounselor(req, c), `${req.studentName || req.name} assigned to ${c.name}`, 'Assign failed');
+  };
 
-  async function handleDeleteOne(item) {
-    const label = item.studentName || item.name || 'this request';
-    if (!window.confirm(`Delete counseling request for "${label}"?`)) return;
+  const handleDelete = async (req) => {
+    if (!window.confirm(`Delete "${req.studentName || req.name || 'request'}"?`)) return;
     setDeleting(true);
-    try {
-      await deleteCounselingRequest(item.id);
-      toast.success('Request deleted.');
-    } catch (err) {
-      toast.error(err?.message || 'Delete failed');
-    } finally {
-      setDeleting(false);
-    }
-  }
+    await run(() => deleteCounselingRequest(req.id), 'Request deleted.', 'Delete failed');
+    setDeleting(false);
+  };
 
-  async function handleDeleteAll() {
-    if (!combinedRequests.length) return;
-    if (!window.confirm(`Delete all ${combinedRequests.length} counseling requests?`)) return;
+  const handleDeleteAll = async () => {
+    if (!requests.length || !window.confirm(`Delete all ${requests.length} requests?`)) return;
     setDeleting(true);
-    try {
-      await Promise.all(combinedRequests.map((r) => deleteCounselingRequest(r.id)));
-      toast.success(`Deleted ${combinedRequests.length} requests.`);
-    } catch (err) {
-      toast.error(err?.message || 'Delete all failed');
-    } finally {
-      setDeleting(false);
-    }
-  }
+    await run(async () => {
+      await Promise.all(requests.map((r) => deleteCounselingRequest(r.id)));
+      setActiveId(null);
+    }, `Deleted ${requests.length} requests.`, 'Delete all failed');
+    setDeleting(false);
+  };
+
+  const detailRows = item ? [
+    ['Email', item.email], ['Phone', item.phone], ['Course', item.interestArea || item.stream],
+    ['City', item.city], ['Qualification', item.qualification], ['Exam Score', item.examScore],
+    ['Mode', item.mode], ['Date', item.preferredDate], ['Ref', item.enrollmentRef],
+    ['Counselor', item.assignedToName || item.assignedTo || 'Unassigned'],
+    ['College', item.confirmedCollege], ['Remark', item.counselorRemark || 'Waiting for counselor call...'],
+    ['Notes', item.notes],
+  ] : [];
 
   return (
-    <div className="cc-freelancer-wrap d-flex flex-column gap-4">
-      {unreadConfirmations.length > 0 && (
-        <div className="cc-alert-banner d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+    <div className="d-flex flex-column gap-4">
+      <section className="card border-0 border-top border-3 border-primary shadow-sm rounded-4 p-3 p-md-4">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
           <div className="d-flex align-items-center gap-2">
-            <i className="bi bi-check-circle-fill fs-6" />
-            <span>
-              <strong>{unreadConfirmations.length}</strong> admission confirmation(s) received from counselors.
-            </span>
-          </div>
-          <div className="text-truncate fw-medium opacity-75">
-            {unreadConfirmations.slice(0, 3).map((n) => `${n.studentName} (${n.confirmedCollege || 'Confirmed'})`).join(' • ')}
-          </div>
-        </div>
-      )}
-
-      <section className="cc-panel p-3 p-md-4 rounded-4">
-        <div className="cc-panel-head d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3">
-          <div className="d-flex align-items-center gap-2.5">
-            <span className="cc-head-icon">
-              <i className="bi bi-person-plus-fill" />
-            </span>
+            <span className="cc-icon bg-primary-subtle text-primary"><i className="bi bi-person-plus-fill" /></span>
             <div>
-              <h2 className="h6 fw-bold mb-0 text-dark">Create Freelancer / Counselor</h2>
-              <div className="small text-muted">Add and manage counselor access for inquiry assignment</div>
+              <h2 className="h6 fw-bold mb-0">Create Freelancer / Counselor</h2>
+              <small className="text-muted">Manage counselor access for inquiry routing</small>
             </div>
           </div>
-          <span className="cc-count-pill">
+          <span className="badge rounded-pill text-bg-primary-subtle text-primary px-3 py-2">
             {activeCounselors.length} Active / {counselors.length} Listed
           </span>
         </div>
 
-        <form onSubmit={handleCreateCounselor} className="row g-2">
-          {COUNSELOR_FIELDS.map((field) => (
-            <div key={field.key} className={field.col}>
-              <input
-                type={field.type}
-                className="form-control form-control-sm cc-input"
-                placeholder={field.placeholder}
-                value={form[field.key]}
-                onChange={(e) => setForm((p) => ({ ...p, [field.key]: e.target.value }))}
-                required
-              />
+        <form onSubmit={handleCreate} className="row g-2">
+          {FIELDS.map((f) => (
+            <div key={f.key} className={f.col}>
+              <input type={f.type} className="form-control form-control-sm bg-light" placeholder={f.placeholder} value={form[f.key]} onChange={(e) => setForm((p) => ({ ...p, [f.key]: e.target.value }))} required />
             </div>
           ))}
           <div className="col-sm-12 col-lg-2 d-grid">
-            <button type="submit" disabled={saving} className="btn btn-sm cc-btn-primary fw-semibold">
+            <button type="submit" disabled={saving} className="btn btn-sm btn-primary fw-semibold">
               {saving ? 'Creating...' : 'Create'}
             </button>
           </div>
@@ -232,45 +147,23 @@ export default function Createfreelancer({ leads = [] }) {
 
         {counselors.length > 0 && (
           <>
-            <div className="table-responsive mt-3 cc-table-wrap d-none d-lg-block">
-              <table className="table table-hover align-middle mb-0 small cc-table">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Phone</th>
-                    <th>Access</th>
-                    <th className="text-end text-nowrap">Actions</th>
-                  </tr>
+            <div className="table-responsive mt-3 border rounded-3 d-none d-lg-block">
+              <table className="table table-hover align-middle mb-0 small">
+                <thead className="table-light">
+                  <tr><th>Name</th><th>Email</th><th>Phone</th><th>Access</th><th className="text-end">Actions</th></tr>
                 </thead>
                 <tbody>
                   {counselors.map((c) => {
                     const active = c.active !== false;
                     return (
                       <tr key={c.id}>
-                        <td className="fw-semibold text-dark">{c.name}</td>
-                        <td className="text-break text-secondary">{c.email}</td>
+                        <td className="fw-semibold">{c.name}</td>
+                        <td className="text-secondary text-break">{c.email}</td>
                         <td className="text-nowrap">{c.phone || '—'}</td>
-                        <td>
-                          <span className={`cc-access-badge ${active ? 'is-active' : 'is-paused'}`}>
-                            {active ? 'Active' : 'Paused'}
-                          </span>
-                        </td>
+                        <td><Badge ok={active} text={active ? 'Active' : 'Paused'} /></td>
                         <td className="text-end text-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => toggleCounselorActive(c.id, !active)}
-                            className="btn btn-sm cc-btn-soft py-1 px-2 me-1.5"
-                          >
-                            {active ? 'Pause' : 'Enable'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => removeCounselor(c.id)}
-                            className="btn btn-sm cc-btn-danger-soft py-1 px-2"
-                          >
-                            Delete
-                          </button>
+                          <button type="button" onClick={() => toggleCounselorActive(c.id, !active)} className="btn btn-sm btn-outline-secondary py-0 px-2 me-1">{active ? 'Pause' : 'Enable'}</button>
+                          <button type="button" onClick={() => removeCounselor(c.id)} className="btn btn-sm btn-outline-danger py-0 px-2">Delete</button>
                         </td>
                       </tr>
                     );
@@ -279,36 +172,22 @@ export default function Createfreelancer({ leads = [] }) {
               </table>
             </div>
 
-            <div className="d-grid gap-2.5 mt-3 d-lg-none">
+            <div className="d-grid gap-2 mt-3 d-lg-none">
               {counselors.map((c) => {
                 const active = c.active !== false;
                 return (
-                  <div key={c.id} className="cc-mobile-card p-3 rounded-3">
+                  <div key={c.id} className="border rounded-3 bg-light p-3">
                     <div className="d-flex justify-content-between align-items-start gap-2">
                       <div className="min-w-0">
-                        <div className="fw-semibold text-dark">{c.name}</div>
+                        <div className="fw-semibold">{c.name}</div>
                         <div className="small text-muted text-break">{c.email}</div>
-                        <div className="small text-secondary mt-0.5">{c.phone || '—'}</div>
+                        <div className="small text-secondary">{c.phone || '—'}</div>
                       </div>
-                      <span className={`cc-access-badge ${active ? 'is-active' : 'is-paused'}`}>
-                        {active ? 'Active' : 'Paused'}
-                      </span>
+                      <Badge ok={active} text={active ? 'Active' : 'Paused'} />
                     </div>
-                    <div className="d-flex gap-2 mt-3 pt-2 border-top">
-                      <button
-                        type="button"
-                        onClick={() => toggleCounselorActive(c.id, !active)}
-                        className="btn btn-sm cc-btn-soft flex-fill"
-                      >
-                        {active ? 'Pause' : 'Enable'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeCounselor(c.id)}
-                        className="btn btn-sm cc-btn-danger-soft flex-fill"
-                      >
-                        Delete
-                      </button>
+                    <div className="d-flex gap-2 mt-2 pt-2 border-top">
+                      <button type="button" onClick={() => toggleCounselorActive(c.id, !active)} className="btn btn-sm btn-outline-secondary flex-fill">{active ? 'Pause' : 'Enable'}</button>
+                      <button type="button" onClick={() => removeCounselor(c.id)} className="btn btn-sm btn-outline-danger flex-fill">Delete</button>
                     </div>
                   </div>
                 );
@@ -318,311 +197,140 @@ export default function Createfreelancer({ leads = [] }) {
         )}
       </section>
 
-      <section className="cc-panel p-3 p-md-4 rounded-4">
-        <div className="cc-panel-head d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 pb-3 mb-3">
-          <div className="d-flex align-items-center gap-2.5">
-            <span className="cc-head-icon is-accent">
-              <i className="bi bi-diagram-3-fill" />
-            </span>
+      <section className="card border-0 border-top border-3 border-warning shadow-sm rounded-4 p-3 p-md-4">
+        <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 pb-3 mb-3 border-bottom">
+          <div className="d-flex align-items-center gap-2">
+            <span className="cc-icon bg-warning-subtle text-warning-emphasis"><i className="bi bi-diagram-3-fill" /></span>
             <div>
-              <h2 className="h6 fw-bold mb-0 text-dark">
-                Assign Counseling Requests ({combinedRequests.length})
-              </h2>
-              <div className="small text-muted">Route incoming student leads &amp; track counselor responses</div>
+              <h2 className="h6 fw-bold mb-0">Assign Counseling Requests ({requests.length})</h2>
+              <small className="text-muted">Click Info to inspect full student sheet</small>
             </div>
           </div>
-
           <div className="d-flex flex-column flex-sm-row gap-2">
-            <input
-              type="search"
-              className="form-control form-control-sm cc-input"
-              style={{ minWidth: 220 }}
-              placeholder="Search student / counselor..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {combinedRequests.length > 0 && (
-              <button
-                type="button"
-                onClick={handleDeleteAll}
-                disabled={deleting}
-                className="btn btn-sm cc-btn-danger-soft fw-semibold text-nowrap"
-              >
-                <i className="bi bi-trash3 me-1" />
-                {deleting ? 'Deleting...' : `Delete All (${combinedRequests.length})`}
+            <input type="search" className="form-control form-control-sm bg-light" style={{ minWidth: 210 }} placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            {requests.length > 0 && (
+              <button type="button" onClick={handleDeleteAll} disabled={deleting} className="btn btn-sm btn-outline-danger fw-semibold text-nowrap">
+                <i className="bi bi-trash3 me-1" />Delete All ({requests.length})
               </button>
             )}
           </div>
         </div>
 
-        {combinedRequests.length === 0 ? (
-          <div className="cc-empty text-center py-4 small rounded-3">
-            No counseling requests yet.
-          </div>
+        {!requests.length ? (
+          <div className="text-center py-4 small text-muted border border-dashed rounded-3 bg-light">No counseling requests yet.</div>
         ) : (
           <>
-            <div className="table-responsive cc-table-wrap d-none d-lg-block">
-              <table className="table table-hover align-middle mb-0 small cc-table">
-                <thead>
-                  <tr>
-                    <th>Student &amp; Details</th>
-                    <th>Contact / Course</th>
-                    <th>Assign Counselor</th>
-                    <th>Status</th>
-                    <th>Counselor Response</th>
-                    <th className="text-end text-nowrap">Action</th>
-                  </tr>
+            <div className="table-responsive border rounded-3 d-none d-lg-block">
+              <table className="table table-hover align-middle mb-0 small">
+                <thead className="table-light">
+                  <tr><th>Student</th><th>Course</th><th>Assign Counselor</th><th>Status</th><th className="text-end">Actions</th></tr>
                 </thead>
                 <tbody>
-                  {combinedRequests.map((item) => {
-                    const confirmed = isConfirmedRequest(item);
-                    const meta = [item.city, item.qualification, item.examScore, item.mode, item.preferredDate]
-                      .filter(Boolean)
-                      .join(' • ');
-                    return (
-                      <tr key={item.id}>
-                        <td className="fw-semibold text-dark">
-                          {item.studentName || item.name || 'Student'}
-                          <div className="text-muted fw-normal text-break">{item.email || '—'}</div>
-                          {meta && <div className="text-muted fw-normal">{meta}</div>}
-                          {item.notes && <div className="text-secondary fw-normal">Note: {item.notes}</div>}
-                          <DocBadges item={item} />
-                        </td>
-                        <td>
-                          <div className="fw-medium text-dark text-nowrap">{item.phone || '—'}</div>
-                          <small className="text-muted">{item.interestArea || item.stream || '—'}</small>
-                        </td>
-                        <td style={{ minWidth: 205 }}>
-                          <CounselorSelect
-                            value={item.assignedTo}
-                            options={activeCounselors}
-                            onChange={(e) => handleAssign(item, e.target.value)}
-                          />
-                        </td>
-                        <td className="text-nowrap">
-                          <StatusBadge confirmed={confirmed} status={item.status} />
-                        </td>
-                        <td className="text-muted">
-                          {item.confirmedCollege && (
-                            <div className="text-success fw-semibold">College: {item.confirmedCollege}</div>
-                          )}
-                          {item.counselorRemark || 'Waiting for counselor call...'}
-                        </td>
-                        <td className="text-end text-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteOne(item)}
-                            disabled={deleting}
-                            className="btn btn-sm cc-btn-danger-soft py-1 px-2"
-                          >
-                            Delete
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {requests.map((r) => (
+                    <tr key={r.id}>
+                      <td className="fw-semibold">{r.studentName || r.name || 'Student'}</td>
+                      <td className="text-muted">{r.interestArea || r.stream || '—'}</td>
+                      <td style={{ minWidth: 210 }}><CounselorSelect value={r.assignedTo} options={activeCounselors} onChange={(e) => handleAssign(r, e.target.value)} /></td>
+                      <td><Badge ok={isConfirmed(r)} text={r.status} /></td>
+                      <td className="text-end text-nowrap">
+                        <button type="button" onClick={() => setActiveId(r.id)} className="btn btn-sm btn-outline-primary py-0 px-2 me-1"><i className="bi bi-info-circle me-1" />Info</button>
+                        <button type="button" onClick={() => handleDelete(r)} disabled={deleting} className="btn btn-sm btn-outline-danger py-0 px-2">Delete</button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
 
-            <div className="d-grid gap-2.5 d-lg-none">
-              {combinedRequests.map((item) => {
-                const confirmed = isConfirmedRequest(item);
-                const meta = [item.city, item.qualification, item.examScore, item.mode, item.preferredDate]
-                  .filter(Boolean)
-                  .join(' • ');
-                return (
-                  <div key={item.id} className="cc-mobile-card p-3 rounded-3">
-                    <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
-                      <div className="min-w-0">
-                        <div className="fw-semibold text-dark">{item.studentName || item.name || 'Student'}</div>
-                        <div className="small text-muted text-break">{item.email || '—'}</div>
-                        <div className="small text-dark mt-1">
-                          {item.phone || '—'} • <span className="text-muted">{item.interestArea || item.stream || '—'}</span>
-                        </div>
-                        {meta && <div className="small text-muted mt-0.5">{meta}</div>}
-                        {item.notes && <div className="small text-secondary mt-0.5">Note: {item.notes}</div>}
-                        <DocBadges item={item} />
-                      </div>
-                      <StatusBadge confirmed={confirmed} status={item.status} />
+            <div className="d-grid gap-2 d-lg-none">
+              {requests.map((r) => (
+                <div key={r.id} className="border rounded-3 bg-light p-3">
+                  <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div className="min-w-0">
+                      <div className="fw-semibold">{r.studentName || r.name || 'Student'}</div>
+                      <div className="small text-muted">{r.interestArea || r.stream || '—'}</div>
                     </div>
-
-                    <CounselorSelect
-                      value={item.assignedTo}
-                      options={activeCounselors}
-                      onChange={(e) => handleAssign(item, e.target.value)}
-                    />
-
-                    <div className="d-flex justify-content-between align-items-center gap-2 mt-2.5 pt-2 border-top small">
-                      <span className="text-muted text-truncate">
-                        {item.confirmedCollege ? `College: ${item.confirmedCollege}` : item.counselorRemark || 'Waiting for counselor call...'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteOne(item)}
-                        disabled={deleting}
-                        className="btn btn-sm cc-btn-danger-soft py-1 px-2 flex-shrink-0"
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    <Badge ok={isConfirmed(r)} text={r.status} />
                   </div>
-                );
-              })}
+                  <CounselorSelect value={r.assignedTo} options={activeCounselors} onChange={(e) => handleAssign(r, e.target.value)} />
+                  <div className="d-flex justify-content-end gap-2 mt-2 pt-2 border-top">
+                    <button type="button" onClick={() => setActiveId(r.id)} className="btn btn-sm btn-outline-primary"><i className="bi bi-info-circle me-1" />Info</button>
+                    <button type="button" onClick={() => handleDelete(r)} disabled={deleting} className="btn btn-sm btn-outline-danger">Delete</button>
+                  </div>
+                </div>
+              ))}
             </div>
           </>
         )}
       </section>
 
-      <style jsx>{`
-        .cc-panel {
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
-          border-top: 3px solid #2563eb;
-          box-shadow: 0 10px 26px -18px rgba(11, 37, 69, 0.35);
-        }
-        .cc-panel-head {
-          border-bottom: 1px solid #eef2f6;
-        }
-        .cc-head-icon {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          background: #eff6ff;
-          color: #1d4ed8;
-          flex-shrink: 0;
-        }
-        .cc-head-icon.is-accent {
-          background: #fff7ed;
-          color: #ea580c;
-        }
-        .cc-count-pill {
-          background: #eff6ff;
-          color: #1d4ed8;
-          border: 1px solid #bfdbfe;
-          font-size: 0.75rem;
-          font-weight: 700;
-          padding: 4px 12px;
-          border-radius: 999px;
-        }
-        .cc-alert-banner {
-          background: #ecfdf5;
-          color: #065f46;
-          border: 1px solid #a7f3d0;
-          border-radius: 14px;
-          padding: 10px 14px;
-        }
-        .cc-input,
-        .cc-select {
-          border-color: #cbd5e1;
-          border-radius: 9px;
-          background-color: #f8fafc;
-        }
-        .cc-input:focus,
-        .cc-select:focus {
-          background-color: #ffffff;
-          border-color: #2563eb;
-          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
-        }
-        .cc-btn-primary {
-          background: linear-gradient(135deg, #0b2545 0%, #2563eb 100%);
-          color: #ffffff;
-          border: 0;
-          border-radius: 9px;
-        }
-        .cc-btn-primary:hover:not(:disabled) {
-          color: #ffffff;
-          filter: brightness(1.06);
-        }
-        .cc-btn-soft {
-          background: #f1f5f9;
-          color: #0f172a;
-          border: 1px solid #cbd5e1;
-          border-radius: 8px;
-          font-weight: 600;
-        }
-        .cc-btn-soft:hover {
-          background: #e2e8f0;
-          color: #0f172a;
-        }
-        .cc-btn-danger-soft {
-          background: #fef2f2;
-          color: #b91c1c;
-          border: 1px solid #fecaca;
-          border-radius: 8px;
-        }
-        .cc-btn-danger-soft:hover:not(:disabled) {
-          background: #fee2e2;
-          color: #991b1b;
-        }
-        .cc-table-wrap {
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          overflow: hidden;
-        }
-        .cc-table thead th {
-          background: #f8fafc;
-          color: #475569;
-          font-size: 0.72rem;
-          text-transform: uppercase;
-          letter-spacing: 0.04em;
-          font-weight: 700;
-          padding: 10px 12px;
-          border-bottom: 1px solid #e2e8f0;
-        }
-        .cc-table tbody td {
-          padding: 11px 12px;
-          border-color: #f1f5f9;
-        }
-        .cc-mobile-card {
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
-        }
-        .cc-status-badge,
-        .cc-access-badge {
-          display: inline-flex;
-          align-items: center;
-          padding: 3px 10px;
-          border-radius: 999px;
-          font-size: 0.72rem;
-          font-weight: 700;
-        }
-        .cc-status-badge.is-confirmed,
-        .cc-access-badge.is-active {
-          background: #dcfce7;
-          color: #166534;
-          border: 1px solid #86efac;
-        }
-        .cc-status-badge.is-pending {
-          background: #eff6ff;
-          color: #1d4ed8;
-          border: 1px solid #bfdbfe;
-        }
-        .cc-access-badge.is-paused {
-          background: #f1f5f9;
-          color: #475569;
-          border: 1px solid #cbd5e1;
-        }
-        .cc-doc-pill {
-          display: inline-flex;
-          align-items: center;
-          padding: 2px 8px;
-          border-radius: 999px;
-          font-size: 0.7rem;
-          font-weight: 600;
-          background: #eff6ff;
-          color: #1d4ed8;
-          border: 1px solid #bfdbfe;
-        }
-        .cc-empty {
-          background: #f8fafc;
-          border: 1px dashed #cbd5e1;
-          color: #64748b;
-        }
-      `}</style>
+      {item && (
+        <>
+          <div className="offcanvas offcanvas-end show cc-drawer" tabIndex={-1} role="dialog" aria-modal="true">
+            <div className="offcanvas-header border-bottom bg-light">
+              <div>
+                <h5 className="offcanvas-title fw-bold mb-1">{item.studentName || item.name || 'Student'}</h5>
+                <Badge ok={isConfirmed(item)} text={item.status} />
+              </div>
+              <button type="button" className="btn-close" onClick={() => setActiveId(null)} />
+            </div>
+
+            <div className="offcanvas-body d-flex flex-column gap-3">
+              <div>
+                <label className="form-label small fw-semibold text-secondary mb-1">Assign Counselor</label>
+                <CounselorSelect value={item.assignedTo} options={activeCounselors} onChange={(e) => handleAssign(item, e.target.value)} />
+              </div>
+
+              <ul className="list-group list-group-flush border rounded-3 small">
+                {detailRows.map(([k, v]) => (
+                  <li key={k} className="list-group-item d-flex justify-content-between gap-3">
+                    <span className="text-muted fw-medium">{k}</span>
+                    <span className="fw-semibold text-end text-break">{v || '—'}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div>
+                <div className="small fw-semibold text-secondary mb-2">Documents</div>
+                {getDocs(item).length ? (
+                  <div className="d-flex flex-wrap gap-2">
+                    {getDocs(item).map((d, i) => (
+                      <a key={`${d.url}-${i}`} href={d.url} target="_blank" rel="noreferrer" className="btn btn-sm btn-outline-primary rounded-pill">
+                        <i className="bi bi-paperclip me-1" />{d.title || d.fileName || `Doc ${i + 1}`}
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <small className="text-muted">No documents uploaded.</small>
+                )}
+              </div>
+
+              <div className="mt-auto pt-3 border-top d-flex gap-2">
+                <button type="button" onClick={() => setActiveId(null)} className="btn btn-sm btn-secondary flex-fill">Close</button>
+                <button type="button" onClick={async () => { await handleDelete(item); setActiveId(null); }} className="btn btn-sm btn-danger flex-fill">Delete</button>
+              </div>
+            </div>
+          </div>
+          <div className="offcanvas-backdrop fade show" onClick={() => setActiveId(null)} />
+        </>
+      )}
+      <style>
+        {`
+        .cc-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cc-drawer {
+  width: min(92vw, 410px);
+  z-index: 1065;
+}
+        `}
+      </style>
     </div>
   );
 }

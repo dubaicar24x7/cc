@@ -11,6 +11,7 @@ import { subscribeLeads } from '@/services/collegesDb';
 import { subscribeFreelancerChatThreads } from '@/services/advisorChatDb';
 import CounselingRequestsSection from './CounselingRequestsSection';
 import FreelancerChatSection from './FreelancerChatSection';
+import FreelancerProfile from './FreelancerProfile';
 import './FreelancerDashboard.css';
 
 const SIDEBAR_TABS = [
@@ -54,8 +55,8 @@ export default function FreelancerDashboardPage() {
     if (!user?.email) return;
 
     const unsubLeads = subscribeLeads(setLeads);
-    let unsubInquiries = () => {};
-    let unsubUsers = () => {};
+    let unsubInquiries = () => { };
+    let unsubUsers = () => { };
 
     if (db) {
       unsubInquiries = onValue(ref(db, 'inquiries'), (snap) => {
@@ -128,7 +129,6 @@ export default function FreelancerDashboardPage() {
         sourceLabel: 'Student Profile',
       }));
 
-    // Deduplicate same request across inquiries / leads / users
     const combined = [...fromInquiries, ...fromLeads, ...fromUsers];
     const deduped = [];
     const seenKeys = new Set();
@@ -170,14 +170,10 @@ export default function FreelancerDashboardPage() {
   }, [leads, inquiries, users, myEmail, search]);
 
   const assignedStudentIds = useMemo(
-    () =>
-      assignedStudents
-        .map((s) => s.uid || s.userId || '')
-        .filter(Boolean),
+    () => assignedStudents.map((s) => s.uid || s.userId || '').filter(Boolean),
     [assignedStudents]
   );
 
-  // Live unread chat badge sync for assigned students
   useEffect(() => {
     if (!myEmail) return;
     return subscribeFreelancerChatThreads(myEmail, setChatThreads, assignedStudentIds);
@@ -245,8 +241,8 @@ export default function FreelancerDashboardPage() {
     tab === 'confirmed'
       ? confirmedStudents
       : tab === 'followups'
-      ? followupStudents
-      : newRequests;
+        ? followupStudents
+        : newRequests;
 
   const kpiCards = [
     {
@@ -298,7 +294,6 @@ export default function FreelancerDashboardPage() {
         onClick={() => setMenuOpen(false)}
       />
 
-      {/* Sidebar */}
       <aside className={`fc-sidebar ${menuOpen ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
         <div>
           <div className="d-flex align-items-center justify-content-between gap-2 mb-4 px-1">
@@ -356,9 +351,8 @@ export default function FreelancerDashboardPage() {
                   </span>
                   {count !== null && (
                     <span
-                      className={`badge rounded-pill fc-nav-badge ${
-                        active ? 'bg-warning text-dark' : 'bg-white bg-opacity-10 text-white'
-                      }`}
+                      className={`badge rounded-pill fc-nav-badge ${active ? 'bg-warning text-dark' : 'bg-white bg-opacity-10 text-white'
+                        }`}
                     >
                       {count}
                     </span>
@@ -391,9 +385,7 @@ export default function FreelancerDashboardPage() {
         </div>
       </aside>
 
-      {/* Main Content */}
       <div className="fc-main">
-        {/* Topbar */}
         <header className="fc-topbar d-flex flex-wrap align-items-center justify-content-between gap-2">
           <div className="d-flex align-items-center gap-2 min-w-0">
             <button
@@ -441,7 +433,6 @@ export default function FreelancerDashboardPage() {
         </header>
 
         <main className="fc-body d-flex flex-column gap-4">
-          {/* Mobile Search */}
           <div className="d-sm-none">
             <input
               type="search"
@@ -452,134 +443,109 @@ export default function FreelancerDashboardPage() {
             />
           </div>
 
-          {/* Welcome Banner */}
-          <div className="fc-banner d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <div>
-              <span className="badge rounded-pill bg-white bg-opacity-25 text-white mb-2">
-                Live Admin Sync Active
-              </span>
-              <h2 className="h4 fw-bold mb-1">Welcome back, {displayName}!</h2>
-              <p className="small mb-0 opacity-75">
-                You have <strong>{newRequests.length}</strong> active request(s) and{' '}
-                <strong>{confirmedStudents.length}</strong> confirmed admission(s).
-              </p>
-            </div>
-            <div className="d-flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setTab('requests')}
-                className="btn btn-warning btn-sm fw-bold rounded-pill px-3"
-              >
-                New Requests ({newRequests.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('chats')}
-                className="btn btn-outline-light btn-sm fw-bold rounded-pill px-3"
-              >
-                Chats ({chatThreads.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('confirmed')}
-                className="btn btn-light btn-sm fw-bold rounded-pill px-3"
-              >
-                Confirmed ({confirmedStudents.length})
-              </button>
-            </div>
-          </div>
-
-          {/* KPI Cards */}
-          <div className="row g-3">
-            {kpiCards.map((card) => (
-              <div key={card.label} className="col-6 col-xl-3">
-                <button
-                  type="button"
-                  onClick={card.action}
-                  className="fc-kpi-card w-100 text-start d-flex justify-content-between align-items-center"
-                  style={{ background: card.grad }}
-                >
-                  <div>
-                    <div className="small opacity-75 fw-semibold">{card.label}</div>
-                    <div className="h2 fw-bold mb-0">{card.value}</div>
-                  </div>
-                  <span
-                    className="rounded-3 d-inline-flex align-items-center justify-content-center bg-white bg-opacity-25 flex-shrink-0"
-                    style={{ width: 44, height: 44 }}
-                  >
-                    <i className={`bi ${card.icon} fs-5 text-white`} />
-                  </span>
-                </button>
-              </div>
-            ))}
-          </div>
-
-          {/* Conversion Progress Strip (Overview only) */}
           {tab === 'overview' && (
-            <div className="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
-              <div className="d-flex justify-content-between align-items-center mb-2">
+            <>
+              <div className="fc-banner d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div>
-                  <h3 className="h6 fw-bold mb-0" style={{ color: '#0b2545' }}>
-                    Admission Conversion Progress
-                  </h3>
-                  <small className="text-muted">
-                    {confirmedStudents.length} of {assignedStudents.length} assigned students confirmed
-                  </small>
+                  <span className="badge rounded-pill bg-white bg-opacity-25 text-white mb-2">
+                    Live Admin Sync Active
+                  </span>
+                  <h2 className="h4 fw-bold mb-1">Welcome back, {displayName}!</h2>
+                  <p className="small mb-0 opacity-75">
+                    You have <strong>{newRequests.length}</strong> active request(s) and{' '}
+                    <strong>{confirmedStudents.length}</strong> confirmed admission(s).
+                  </p>
                 </div>
-                <span className="badge rounded-pill text-bg-success px-3 py-2">
-                  {progressPct}%
-                </span>
+                <div className="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTab('requests')}
+                    className="btn btn-warning btn-sm fw-bold rounded-pill px-3"
+                  >
+                    New Requests ({newRequests.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTab('chats')}
+                    className="btn btn-outline-light btn-sm fw-bold rounded-pill px-3"
+                  >
+                    Chats ({chatThreads.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTab('confirmed')}
+                    className="btn btn-light btn-sm fw-bold rounded-pill px-3"
+                  >
+                    Confirmed ({confirmedStudents.length})
+                  </button>
+                </div>
               </div>
-              <div className="progress rounded-pill" style={{ height: 10 }}>
-                <div
-                  className="progress-bar bg-success rounded-pill"
-                  role="progressbar"
-                  style={{ width: `${progressPct}%` }}
-                />
+
+              <div className="row g-3">
+                {kpiCards.map((card) => (
+                  <div key={card.label} className="col-6 col-xl-3">
+                    <button
+                      type="button"
+                      onClick={card.action}
+                      className="fc-kpi-card w-100 text-start d-flex justify-content-between align-items-center"
+                      style={{ background: card.grad }}
+                    >
+                      <div>
+                        <div className="small opacity-75 fw-semibold">{card.label}</div>
+                        <div className="h2 fw-bold mb-0">{card.value}</div>
+                      </div>
+                      <span
+                        className="rounded-3 d-inline-flex align-items-center justify-content-center bg-white bg-opacity-25 flex-shrink-0"
+                        style={{ width: 44, height: 44 }}
+                      >
+                        <i className={`bi ${card.icon} fs-5 text-white`} />
+                      </span>
+                    </button>
+                  </div>
+                ))}
               </div>
-            </div>
+
+              <div className="bg-white border rounded-4 p-3 p-md-4 shadow-sm">
+                <div className="d-flex justify-content-between align-items-center mb-2">
+                  <div>
+                    <h3 className="h6 fw-bold mb-0" style={{ color: '#0b2545' }}>
+                      Admission Conversion Progress
+                    </h3>
+                    <small className="text-muted">
+                      {confirmedStudents.length} of {assignedStudents.length} assigned students confirmed
+                    </small>
+                  </div>
+                  <span className="badge rounded-pill text-bg-success px-3 py-2">
+                    {progressPct}%
+                  </span>
+                </div>
+                <div className="progress rounded-pill" style={{ height: 10 }}>
+                  <div
+                    className="progress-bar bg-success rounded-pill"
+                    role="progressbar"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+              </div>
+            </>
           )}
 
-          {/* Profile Tab vs Chats vs Counseling Requests */}
           {tab === 'profile' ? (
-            <div className="bg-white border rounded-4 p-4 shadow-sm" style={{ maxWidth: 620 }}>
-              <div className="d-flex align-items-center gap-3 mb-4">
-                <span className="fc-avatar" style={{ width: 64, height: 64, fontSize: '1.35rem' }}>
-                  {initials}
-                </span>
-                <div>
-                  <h3 className="h5 fw-bold mb-0" style={{ color: '#0b2545' }}>
-                    {displayName}
-                  </h3>
-                  <div className="text-muted small">{user?.email}</div>
-                  <span className="badge rounded-pill bg-primary-subtle text-primary mt-1">
-                    Verified Freelancer / Counselor
-                  </span>
-                </div>
-              </div>
-
-              <div className="row g-3 small">
-                <div className="col-6">
-                  <div className="p-3 rounded-3 bg-light border">
-                    <div className="text-muted">Total Assigned</div>
-                    <div className="h5 fw-bold mb-0 text-dark">{assignedStudents.length}</div>
-                  </div>
-                </div>
-                <div className="col-6">
-                  <div className="p-3 rounded-3 bg-light border">
-                    <div className="text-muted">Confirmed Admissions</div>
-                    <div className="h5 fw-bold mb-0 text-success">{confirmedStudents.length}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <FreelancerProfile
+              userEmail={user?.email || ''}
+              userName={user?.displayName || displayName}
+              userPhone={user?.phoneNumber || ''}
+              userUid={user?.uid || ''}
+              assignedCount={assignedStudents.length}
+              confirmedCount={confirmedStudents.length}
+            />
           ) : tab === 'chats' ? (
             <FreelancerChatSection
               userEmail={user?.email || ''}
               userName={user?.displayName || displayName}
               assignedStudents={assignedStudents}
             />
-          ) : (
+          ) : tab === 'overview' ? null : (
             <CounselingRequestsSection
               items={listToRender}
               userEmail={user?.email || ''}
@@ -588,8 +554,8 @@ export default function FreelancerDashboardPage() {
                 tab === 'confirmed'
                   ? 'confirmed'
                   : tab === 'followups'
-                  ? 'followups'
-                  : 'requests'
+                    ? 'followups'
+                    : 'requests'
               }
               onConfirmedTab={() => setTab('confirmed')}
             />
@@ -597,7 +563,6 @@ export default function FreelancerDashboardPage() {
         </main>
       </div>
 
-      {/* Mobile Bottom Dock */}
       <nav className="fc-mobile-dock" aria-label="Mobile navigation">
         {SIDEBAR_TABS.map((item) => (
           <button
