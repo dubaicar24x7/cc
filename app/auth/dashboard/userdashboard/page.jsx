@@ -14,7 +14,6 @@ import {
 } from '@/services/collegesDb';
 import { optimizeMediaUrl } from '@/services/cloudinaryUpload';
 import StudentOverviewSection from './StudentOverviewSection';
-import StudentApplicationsSection from './StudentApplicationsSection';
 import StudentDocumentsSection from './StudentDocumentsSection';
 import AdmissionStatusSection from './AdmissionStatusSection';
 import CounselingFormSection from './CounselingFormSection';
@@ -34,7 +33,6 @@ const ADMIN_EMAILS = [
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'bi-house-door-fill', type: 'tab' },
   { id: 'universities', label: 'Find Universities', icon: 'bi-mortarboard-fill', type: 'link', href: '/colleges' },
-  { id: 'applications', label: 'My Applications', icon: 'bi-file-earmark-text-fill', type: 'tab' },
   { id: 'documents', label: 'My Documents', icon: 'bi-folder-fill', type: 'tab' },
   { id: 'payments', label: 'Fee & Payments', icon: 'bi-credit-card-fill', type: 'tab' },
   { id: 'counselling', label: 'Counselling Booking', icon: 'bi-calendar2-check-fill', type: 'tab' },
@@ -539,15 +537,7 @@ export default function UserDashboardPage() {
                     : 'col-12 col-xl-8'
                 }
               >
-                {tab === 'applications' && (
-                  <StudentApplicationsSection
-                    applications={applications}
-                    colleges={filteredColleges}
-                    streams={streams}
-                    stream={stream}
-                    onStreamChange={setStream}
-                  />
-                )}
+               
 
                 {tab === 'documents' && (
                   <StudentDocumentsSection

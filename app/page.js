@@ -46,8 +46,8 @@ export default function HomePage() {
   return (
     <>
       <HeroSection />
-      <HomePageWhyChoose />
       <MentorshipServicesSection />
+      <HomePageWhyChoose />
       <CutoffMatcher colleges={colleges} />
       <TopRankingCourse colleges={colleges} />
       <Testimonials />
