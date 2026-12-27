@@ -1,204 +1,347 @@
-.ex-section {
-  padding: 64px 0;
+
+/* Ultra Impressive Dark Glass Section */
+.exams-glass-section {
+  position: relative;
+  padding: 76px 0;
   color: #f8fafc;
-  background: #0b1224;
-  border-block: 1px solid rgba(148, 163, 184, 0.14);
+  background:
+    radial-gradient(circle at 12% 14%, rgba(59, 130, 246, 0.22) 0%, transparent 40%),
+    radial-gradient(circle at 88% 18%, rgba(249, 115, 22, 0.2) 0%, transparent 40%),
+    radial-gradient(circle at 52% 95%, rgba(16, 185, 129, 0.16) 0%, transparent 45%),
+    linear-gradient(180deg, #060b19 0%, #0b1224 55%, #070d1b 100%);
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  overflow: hidden;
 }
 
-.ex-header {
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+.exams-glass-section .container {
+  position: relative;
+  z-index: 1;
 }
 
-.ex-bar {
+.exams-accent-bar {
   width: 4px;
-  height: 28px;
+  height: 30px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #fb923c, #3b82f6, #10b981);
+  background: linear-gradient(180deg, #fb923c 0%, #3b82f6 55%, #10b981 100%);
+  box-shadow: 0 0 16px rgba(59, 130, 246, 0.55);
   flex-shrink: 0;
 }
 
-.ex-muted {
+@keyframes examCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Dark Glass Card */
+.exam-glass-card {
+  position: relative;
+  height: 100%;
+  background: linear-gradient(
+    165deg,
+    rgba(22, 32, 56, 0.86) 0%,
+    rgba(13, 20, 38, 0.92) 60%,
+    rgba(10, 16, 31, 0.96) 100%
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-top: 3px solid var(--ex-accent, #3b82f6);
+  border-radius: 20px;
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: examCardEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.25s ease,
+              border-color 0.25s ease,
+              background 0.25s ease;
+  overflow: hidden;
+}
+
+/* Ambient Glow Blob Inside Card */
+.exam-glass-card::after {
+  content: '';
+  position: absolute;
+  top: -42px;
+  right: -42px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ex-glow, rgba(59, 130, 246, 0.24)) 0%, transparent 72%);
+  pointer-events: none;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+.exam-glass-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--ex-accent, #3b82f6);
+  box-shadow:
+    0 22px 44px rgba(0, 0, 0, 0.6),
+    0 0 28px var(--ex-shadow, rgba(59, 130, 246, 0.25)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.exam-glass-card:hover::after {
+  transform: scale(1.25);
+}
+
+.exam-title {
+  position: relative;
+  z-index: 1;
+  color: #f8fafc;
+  letter-spacing: -0.01em;
+}
+
+.exam-subtitle {
+  position: relative;
+  z-index: 1;
   color: #94a3b8;
 }
 
-.ex-desc {
+.exam-desc {
+  position: relative;
+  z-index: 1;
   color: #cbd5e1;
   line-height: 1.55;
 }
 
-.ex-link {
-  color: #fb923c;
-}
-
-.ex-card {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  padding: 20px;
-  border-radius: 16px;
-  background: #111a2e;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  border-top: 3px solid var(--ex-accent, #3b82f6);
-  transition: transform 0.2s ease, border-color 0.2s ease;
-}
-
-.ex-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--ex-accent, #3b82f6);
-}
-
-.ex-stream,
-.ex-mode {
+/* Badges */
+.exam-stream-pill {
+  position: relative;
+  z-index: 1;
   font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 800;
+  letter-spacing: 0.6px;
   text-transform: uppercase;
-  padding: 4px 9px;
+  padding: 4px 10px;
   border-radius: 8px;
+  background: var(--ex-pill-bg, rgba(59, 130, 246, 0.16));
+  color: var(--ex-pill-color, #93c5fd);
+  border: 1px solid var(--ex-border, rgba(59, 130, 246, 0.35));
 }
 
-.ex-stream {
-  background: rgba(148, 163, 184, 0.14);
-  color: var(--ex-accent, #93c5fd);
-  border: 1px solid currentColor;
-}
-
-.ex-mode {
-  background: rgba(15, 23, 42, 0.85);
+.exam-mode-pill {
+  position: relative;
+  z-index: 1;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.8);
   color: #cbd5e1;
   border: 1px solid rgba(148, 163, 184, 0.22);
 }
 
-.ex-schedule {
-  padding: 11px 13px;
-  border-radius: 12px;
-  font-size: 0.8rem;
-  line-height: 1.5;
+/* Dark Schedule Box */
+.exam-schedule-box {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.78) 0%,
+    var(--ex-tint, rgba(30, 58, 138, 0.22)) 100%
+  );
+  border: 1px dashed var(--ex-border, rgba(148, 163, 184, 0.35));
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 0.79rem;
   color: #e2e8f0;
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px dashed rgba(148, 163, 184, 0.28);
+  line-height: 1.5;
 }
 
-.ex-list {
+.exam-schedule-box strong {
+  color: #ffffff;
+}
+
+/* Syllabus */
+.exam-syllabus-wrap {
+  position: relative;
+  z-index: 1;
+}
+
+.exam-syllabus-heading {
+  color: #f1f5f9;
+}
+
+.exam-syllabus-list {
   margin: 0;
   padding-left: 16px;
   font-size: 0.78rem;
   color: #cbd5e1;
 }
 
-.ex-list li + li {
-  margin-top: 4px;
+.exam-syllabus-list li {
+  margin-bottom: 5px;
 }
 
-.ex-list li::marker {
+.exam-syllabus-list li::marker {
   color: var(--ex-accent, #60a5fa);
 }
 
-.ex-btn {
+.exam-syllabus-list li:last-child {
+  margin-bottom: 0;
+}
+
+/* Action Buttons */
+.exam-btn-detail-link {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 9px 14px;
-  border-radius: 10px;
+  text-decoration: none;
+  background: rgba(30, 41, 59, 0.75);
+  color: #f1f5f9;
+  border: 1px solid rgba(148, 163, 184, 0.28);
   font-size: 0.82rem;
   font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-  transition: filter 0.15s ease, transform 0.15s ease;
+  padding: 9px 14px;
+  border-radius: 11px;
+  transition: all 0.2s ease;
 }
 
-.ex-btn:hover {
-  filter: brightness(1.08);
+.exam-btn-detail-link:hover {
+  background: rgba(51, 65, 85, 0.95);
+  border-color: rgba(226, 232, 240, 0.55);
+  color: #ffffff;
   transform: translateY(-1px);
 }
 
-.ex-btn-ghost {
-  background: #1e293b;
-  color: #f1f5f9;
-  border: 1px solid rgba(148, 163, 184, 0.28);
+.exam-btn-updates-trigger {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ex-btn-grad, linear-gradient(135deg, #f97316 0%, #ea580c 100%));
+  color: #ffffff;
+  border: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 9px 14px;
+  border-radius: 11px;
+  box-shadow: 0 8px 20px var(--ex-shadow, rgba(249, 115, 22, 0.3));
+  cursor: pointer;
+  transition: all 0.22s ease;
 }
 
-.ex-btn-primary {
-  background: var(--ex-btn, linear-gradient(135deg, #f97316, #ea580c));
-  color: #fff;
-  border: 0;
+.exam-btn-updates-trigger:hover {
+  color: #ffffff;
+  transform: translateY(-2px);
+  filter: brightness(1.08);
 }
 
-.ex-backdrop {
+/* Dark Glass Modal */
+.exam-updates-backdrop {
   position: fixed;
   inset: 0;
   z-index: 1060;
+  background: rgba(2, 6, 23, 0.76);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(2, 6, 23, 0.78);
 }
 
-.ex-dialog {
+.exam-updates-dialog {
   width: 100%;
   max-width: 480px;
   max-height: 92vh;
   overflow-y: auto;
-  border-radius: 18px;
-  background: #0f172a;
+  background: linear-gradient(180deg, #11192e 0%, #0b1120 100%);
   color: #f8fafc;
   border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 20px;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65);
+  animation: examCardEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.ex-modal-head {
-  padding: 18px 20px;
-  background: linear-gradient(135deg, #0f172a, #1d4ed8);
+.exam-updates-header {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #1d4ed8 100%);
   border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  padding: 18px 22px;
+  border-radius: 20px 20px 0 0;
 }
 
-.ex-label {
+.exam-updates-label {
   font-size: 0.78rem;
   font-weight: 700;
   color: #e2e8f0;
   margin-bottom: 5px;
 }
 
-.ex-input {
+.exam-updates-input {
   font-size: 0.86rem;
   border-radius: 10px;
+  background-color: rgba(15, 23, 42, 0.88);
   color: #f8fafc;
-  background-color: #111a2e;
   border: 1px solid rgba(148, 163, 184, 0.26);
+  padding: 9px 12px;
 }
 
-.ex-input:focus {
-  color: #fff;
-  background-color: #111a2e;
+.exam-updates-input::placeholder {
+  color: #64748b;
+}
+
+.exam-updates-input:focus {
+  background-color: rgba(15, 23, 42, 0.98);
+  color: #ffffff;
   border-color: #60a5fa;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
 }
 
-.ex-submit {
-  padding: 11px 16px;
-  border-radius: 11px;
-  border: 0;
+.exam-updates-submit {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: #ffffff;
+  border: none;
   font-size: 0.88rem;
   font-weight: 700;
-  color: #fff;
-  background: linear-gradient(135deg, #f97316, #ea580c);
+  padding: 11px 16px;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(249, 115, 22, 0.35);
+  transition: all 0.2s ease;
+}
+
+.exam-updates-submit:hover:not(:disabled) {
+  color: #ffffff;
+  filter: brightness(1.08);
+  transform: translateY(-1px);
 }
 
 @media (max-width: 575.98px) {
-  .ex-section {
+  .exams-glass-section {
     padding: 48px 0;
   }
-  .ex-card {
-    padding: 16px;
+
+  .exam-glass-card {
+    padding: 18px 16px;
+    border-radius: 16px;
   }
-  .ex-card:hover {
+
+  .exam-glass-card:hover {
     transform: none;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .ex-card,
-  .ex-btn {
-    transition: none;
+  .exam-updates-dialog {
+    border-radius: 16px;
+  }
+
+  .exam-updates-header {
+    border-radius: 16px 16px 0 0;
+    padding: 16px 18px;
   }
 }

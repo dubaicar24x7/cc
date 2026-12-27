@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ref, onValue, update } from 'firebase/database';
 import { auth, db } from '@/services/firebase';
+import { uploadMediaFile } from '@/services/cloudinaryUpload';
+import { toast } from 'sonner';
 
 const DOC_ITEMS = [
   { key: 'marksheet10', label: 'Class 10th Marksheet', aliases: ['marksheet10Url', '10th Marksheet'] },
@@ -18,10 +20,18 @@ const CORE_TITLES = new Set(
   DOC_ITEMS.flatMap((d) => [d.label.toLowerCase(), ...d.aliases.map((a) => a.toLowerCase())])
 );
 
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
 const normEmail = (v = '') => String(v || '').trim().toLowerCase();
 const isPdf = (url = '', fileName = '') => /\.pdf(\?|$)/i.test(url) || /\.pdf$/i.test(fileName);
 const isDocChecked = (v) =>
   typeof v === 'object' && v !== null ? Boolean(v.uploaded || v.url) : Boolean(v);
+
+function validateFile(file) {
+  if (!file) return 'File select karein.';
+  if (file.size > MAX_FILE_BYTES) return `${file.name} 5MB se bada hai.`;
+  return null;
+}
 
 function toDoc(value, fallbackTitle = '') {
   if (!value) return null;
@@ -61,7 +71,19 @@ function collectFromRecord(rec, uid, email) {
   return list;
 }
 
-function DocRow({ title, fileName, url, checked, actionLabel, onToggle, onOpen, busy }) {
+function DocRow({
+  title,
+  fileName,
+  url,
+  checked,
+  actionLabel,
+  onToggle,
+  onOpen,
+  onUpload,
+  busy,
+  uploading,
+}) {
+  const fileInputRef = useRef(null);
   return (
     <div className="d-flex align-items-center justify-content-between gap-2 p-2.5 rounded-3 bg-white bg-opacity-75 border border-light-subtle">
       <label
@@ -73,7 +95,7 @@ function DocRow({ title, fileName, url, checked, actionLabel, onToggle, onOpen, 
             type="checkbox"
             className="form-check-input mt-0 flex-shrink-0"
             checked={checked}
-            disabled={busy}
+            disabled={busy || uploading}
             onChange={onToggle}
           />
         )}
@@ -93,6 +115,31 @@ function DocRow({ title, fileName, url, checked, actionLabel, onToggle, onOpen, 
             {actionLabel}
           </button>
         )}
+
+        {onUpload && (
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,image/*"
+              className="d-none"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) onUpload(file);
+                e.target.value = '';
+              }}
+            />
+            <button
+              type="button"
+              disabled={busy || uploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="btn btn-sm btn-outline-success rounded-pill py-0 px-2.5"
+            >
+              {uploading ? 'Uploading...' : url ? 'Replace' : 'Add'}
+            </button>
+          </>
+        )}
+
         <span className={`badge ${checked ? 'text-bg-success' : 'text-bg-secondary'}`}>
           {checked ? 'Uploaded' : 'Pending'}
         </span>
@@ -114,6 +161,7 @@ export default function StudentDocumentsSection({
   const [userRecord, setUserRecord] = useState({});
   const [syncedDocs, setSyncedDocs] = useState([]);
   const [savingKey, setSavingKey] = useState('');
+  const [uploadingKey, setUploadingKey] = useState('');
   const [previewDoc, setPreviewDoc] = useState(null);
   const seededRef = useRef(false);
 
@@ -232,6 +280,25 @@ export default function StudentDocumentsSection({
     };
   }, [docs, userRecord, syncedDocs]);
 
+  async function persistDocs(nextDocs, notifyMsg) {
+    const done = DOC_ITEMS.filter((d) => isDocChecked(nextDocs[d.key])).length;
+    const nextPercent = Math.round((done / DOC_ITEMS.length) * 100);
+
+    setDocs(nextDocs);
+    onUpdateDocs?.(nextDocs, nextPercent);
+
+    const uid = userId || auth?.currentUser?.uid || '';
+    if (!db || !uid) return nextPercent;
+
+    await update(ref(db, `users/${uid}`), {
+      documents: nextDocs,
+      documentsPercent: nextPercent,
+      updatedAt: Date.now(),
+    });
+    if (notifyMsg) onNotify?.(notifyMsg);
+    return nextPercent;
+  }
+
   async function toggleDoc(key) {
     const cur = docs?.[key];
     const nextBool = !isDocChecked(cur);
@@ -240,27 +307,67 @@ export default function StudentDocumentsSection({
       [key]: typeof cur === 'object' && cur !== null ? { ...cur, uploaded: nextBool } : nextBool,
     };
 
-    const done = DOC_ITEMS.filter((d) => isDocChecked(nextDocs[d.key])).length;
-    const nextPercent = Math.round((done / DOC_ITEMS.length) * 100);
-
-    setDocs(nextDocs);
-    onUpdateDocs?.(nextDocs, nextPercent);
-
-    const uid = userId || auth?.currentUser?.uid || '';
-    if (!db || !uid) return;
-
     setSavingKey(key);
     try {
-      await update(ref(db, `users/${uid}`), {
-        documents: nextDocs,
-        documentsPercent: nextPercent,
-        updatedAt: Date.now(),
-      });
-      onNotify?.('Documents saved.');
+      await persistDocs(nextDocs, 'Documents saved.');
     } catch (err) {
       onNotify?.(err?.message || 'Save failed');
     } finally {
       setSavingKey('');
+    }
+  }
+
+  async function uploadDocForRow(itemKey, file) {
+    const err = validateFile(file);
+    if (err) {
+      toast.error(err);
+      return;
+    }
+
+    const uid = userId || auth?.currentUser?.uid || '';
+    if (!uid) {
+      toast.error('Login required to upload documents.');
+      return;
+    }
+
+    const item = DOC_ITEMS.find((d) => d.key === itemKey);
+    if (!item) return;
+
+    setUploadingKey(itemKey);
+    try {
+      const uploaded = await uploadMediaFile(file, { folder: `student-docs/${uid}` });
+      const url = uploaded?.url || uploaded?.secure_url || '';
+      if (!url) throw new Error('Upload failed.');
+
+      const nextDocs = {
+        ...docs,
+        [itemKey]: {
+          title: item.label,
+          url,
+          fileName: file.name,
+          uploaded: true,
+          uploadedAt: Date.now(),
+        },
+      };
+
+      // Also sync legacy marksheet urls
+      const legacy = {};
+      if (itemKey === 'marksheet10') legacy.marksheet10Url = url;
+      if (itemKey === 'marksheet12') legacy.marksheet12Url = url;
+
+      await persistDocs(nextDocs, null);
+
+      if (Object.keys(legacy).length && db && uid) {
+        await update(ref(db, `users/${uid}`), { ...legacy, updatedAt: Date.now() });
+      }
+
+      toast.success(`${item.label} uploaded.`);
+      onNotify?.(`${item.label} uploaded.`);
+    } catch (err) {
+      toast.error(err?.message || 'Upload failed');
+      onNotify?.(err?.message || 'Upload failed');
+    } finally {
+      setUploadingKey('');
     }
   }
 
@@ -285,7 +392,9 @@ export default function StudentDocumentsSection({
             checked={r.checked}
             actionLabel="View"
             busy={savingKey === r.key}
+            uploading={uploadingKey === r.key}
             onToggle={() => toggleDoc(r.key)}
+            onUpload={(file) => uploadDocForRow(r.key, file)}
             onOpen={setPreviewDoc}
           />
         ))}
