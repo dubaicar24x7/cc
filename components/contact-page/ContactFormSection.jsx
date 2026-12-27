@@ -172,15 +172,15 @@ export default function ContactFormSection({
     <section
       id="contact"
       ref={sectionRef}
-      className="py-5 px-3 position-relative overflow-hidden"
+      className="py-4 py-md-5 px-0 px-sm-3 position-relative overflow-hidden"
       style={{
         background:
           'linear-gradient(180deg, #eff6ff 0%, #f8fafc 45%, #ffffff 100%)',
       }}
     >
-      <div className="container position-relative" style={{ maxWidth: 1100, zIndex: 1 }}>
+      <div className="container-fluid container-lg position-relative px-0 px-sm-3" style={{ maxWidth: 1120, zIndex: 1 }}>
         {/* Section Header */}
-        <div className="text-center mx-auto mb-4 mb-md-5" style={{ maxWidth: 640 }}>
+        <div className="text-center mx-auto mb-3 mb-md-5 px-3 px-sm-0" style={{ maxWidth: 640 }}>
           <div data-anim="fade-up">
             <span
               className="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill fw-semibold mb-2"
@@ -202,7 +202,7 @@ export default function ContactFormSection({
             className="fw-bolder mb-2"
             style={{
               color: '#0f172a',
-              fontSize: 'clamp(1.65rem, 3vw, 2.25rem)',
+              fontSize: 'clamp(1.6rem, 3vw, 2.25rem)',
               letterSpacing: '-0.02em',
             }}
           >
@@ -213,26 +213,29 @@ export default function ContactFormSection({
             data-anim="subtitle-up"
             data-delay="2"
             className="text-secondary mb-0"
-            style={{ fontSize: '0.96rem', lineHeight: 1.6 }}
+            style={{ fontSize: '0.95rem', lineHeight: 1.6 }}
           >
             Have questions about courses, cutoffs, or scholarships? Drop us a message and our counselors will guide you step by step.
           </p>
         </div>
 
-        {/* Main Card Container */}
+        {/* Main Card Container — full-bleed & sharp on mobile, elevated card on sm+ */}
         <div
           data-anim="zoom-in"
           data-delay="1"
-          className="rounded-4 overflow-hidden bg-white"
+          className="rounded-0 rounded-sm-4 overflow-hidden bg-white"
           style={{
-            border: '1px solid #e2e8f0',
+            borderTop: '1px solid #e2e8f0',
+            borderBottom: '1px solid #e2e8f0',
+            borderLeft: 'none',
+            borderRight: 'none',
             boxShadow: '0 24px 48px -16px rgba(15, 23, 42, 0.1)',
           }}
         >
           <div className="row g-0">
             {/* LEFT COLUMN: Form */}
-            <div className="col-lg-7 p-4 p-md-5">
-              <div data-anim="fade-right" data-delay="1" className="mb-4">
+            <div className="col-lg-7 px-3 py-4 px-sm-4 p-md-5">
+              <div data-anim="fade-right" data-delay="1" className="mb-3 mb-md-4">
                 <h3 className="fw-bold mb-1" style={{ fontSize: '1.25rem', color: '#0f172a' }}>
                   Send Us a Message
                 </h3>
@@ -258,7 +261,7 @@ export default function ContactFormSection({
                         {field.label} {field.required && <span className="text-danger">*</span>}
                       </label>
                       <div
-                        className="d-flex align-items-center gap-2 px-3 py-2 rounded-3"
+                        className="d-flex align-items-center gap-2 px-3 py-2 py-sm-2 rounded-2 rounded-sm-3"
                         style={getFieldBoxStyle(field.key)}
                       >
                         <i
@@ -271,7 +274,7 @@ export default function ContactFormSection({
                           name={field.key}
                           type={field.type}
                           className="form-control border-0 bg-transparent p-0 shadow-none"
-                          style={{ fontSize: '0.88rem', lineHeight: 1.45, color: '#0f172a' }}
+                          style={{ fontSize: '0.92rem', lineHeight: 1.45, color: '#0f172a' }}
                           placeholder={field.placeholder}
                           value={form[field.key]}
                           onChange={setField(field.key)}
@@ -294,7 +297,7 @@ export default function ContactFormSection({
                     Area of Interest
                   </label>
                   <div
-                    className="d-flex align-items-center gap-2 px-3 py-2 rounded-3"
+                    className="d-flex align-items-center gap-2 px-3 py-2 rounded-2 rounded-sm-3"
                     style={getFieldBoxStyle('subject')}
                   >
                     <i
@@ -307,7 +310,7 @@ export default function ContactFormSection({
                       name="subject"
                       className="form-select border-0 bg-transparent p-0 shadow-none"
                       style={{
-                        fontSize: '0.88rem',
+                        fontSize: '0.92rem',
                         lineHeight: 1.45,
                         color: form.subject ? '#0f172a' : '#64748b',
                         cursor: 'pointer',
@@ -337,7 +340,7 @@ export default function ContactFormSection({
                     Your Message <span className="text-danger">*</span>
                   </label>
                   <div
-                    className="d-flex align-items-start gap-2 px-3 py-2 rounded-3"
+                    className="d-flex align-items-start gap-2 px-3 py-2 rounded-2 rounded-sm-3"
                     style={getFieldBoxStyle('message')}
                   >
                     <i
@@ -351,7 +354,7 @@ export default function ContactFormSection({
                       rows={4}
                       className="form-control border-0 bg-transparent p-0 shadow-none"
                       style={{
-                        fontSize: '0.88rem',
+                        fontSize: '0.92rem',
                         lineHeight: 1.5,
                         color: '#0f172a',
                         resize: 'none',
@@ -366,21 +369,22 @@ export default function ContactFormSection({
                   </div>
                 </div>
 
-                {/* Actions */}
+                {/* Actions — full-width stacked on mobile, inline on sm+ */}
                 <div
-                  className="col-12 pt-2 d-flex flex-wrap align-items-center gap-2"
+                  className="col-12 pt-2 d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2"
                   data-anim="fade-up"
                   data-delay="4"
                 >
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="btn rounded-3 px-4 py-2 fw-semibold border-0 d-inline-flex align-items-center gap-2"
+                    className="btn rounded-2 rounded-sm-3 px-4 py-2.5 py-sm-2 fw-semibold border-0 d-inline-flex align-items-center justify-content-center gap-2 flex-sm-grow-0"
                     style={{
                       background:
                         'linear-gradient(135deg, #2563eb 0%, #1d4ed8 60%, #1e3a8a 100%)',
                       color: '#ffffff',
-                      fontSize: '0.88rem',
+                      fontSize: '0.9rem',
+                      minHeight: 44,
                       boxShadow: '0 8px 20px -6px rgba(37, 99, 235, 0.55)',
                     }}
                   >
@@ -396,12 +400,13 @@ export default function ContactFormSection({
                       setForm(EMPTY_FORM);
                       setStatusNote('');
                     }}
-                    className="btn rounded-3 px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2"
+                    className="btn rounded-2 rounded-sm-3 px-3 py-2.5 py-sm-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2"
                     style={{
                       backgroundColor: '#f8fafc',
                       color: '#475569',
                       border: '1.5px solid #e2e8f0',
-                      fontSize: '0.88rem',
+                      fontSize: '0.9rem',
+                      minHeight: 44,
                     }}
                   >
                     <i className="bi bi-arrow-counterclockwise" aria-hidden="true" />
@@ -413,16 +418,13 @@ export default function ContactFormSection({
 
             {/* RIGHT COLUMN: Contact Info Panel */}
             <div
-              className="col-lg-5 p-4 p-md-5 text-white d-flex flex-column justify-content-center position-relative overflow-hidden"
+              className="col-lg-5 px-3 py-4 px-sm-4 p-md-5 text-white d-flex flex-column justify-content-center position-relative overflow-hidden"
               style={{
                 background:
                   'linear-gradient(150deg, #0f172a 0%, #1e3a8a 45%, #2563eb 100%)',
               }}
             >
-              <div
-                className="position-relative"
-                style={{ zIndex: 1 }}
-              >
+              <div className="position-relative" style={{ zIndex: 1 }}>
                 <div data-anim="fade-left" data-delay="1">
                   <span
                     className="d-inline-block px-2 py-1 rounded-2 fw-semibold mb-2"
@@ -446,7 +448,7 @@ export default function ContactFormSection({
                   </p>
                 </div>
 
-                <div className="d-flex flex-column gap-3">
+                <div className="d-flex flex-column gap-2.5 gap-sm-3">
                   {CONTACT_INFO.map((item, idx) => {
                     const Wrapper = item.href ? 'a' : 'div';
                     const cardStyle = {
@@ -462,7 +464,7 @@ export default function ContactFormSection({
                       >
                         <Wrapper
                           {...(item.href ? { href: item.href } : {})}
-                          className="d-flex align-items-center justify-content-between gap-3 p-3 rounded-3 text-decoration-none text-white"
+                          className="d-flex align-items-center justify-content-between gap-3 p-3 rounded-2 rounded-sm-3 text-decoration-none text-white w-100"
                           style={cardStyle}
                         >
                           <div className="d-flex align-items-start gap-3 min-w-0">
