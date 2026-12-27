@@ -14,7 +14,7 @@ const ITEMS = [
     side: 'left',
     angle: 330,
     icon: 'bi-shield-check',
-    title: 'Direct Admission, No Donation',
+    title: 'Zero Donation & Direct Fee Policy',
     desc: 'No false promises, no hidden charges—just a straightforward admission process.',
     accent: '#2563eb',
     grad: 'linear-gradient(135deg, #38bdf8, #2563eb)',

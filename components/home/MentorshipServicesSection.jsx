@@ -56,13 +56,13 @@ const SERVICES = [
     detail: 'Prevents last-minute rejections during physical or online reporting.',
   },
   {
-    id: 'exams',
+    id: 'low-fees',
     theme: 'orange',
-    icon: 'bi-book-half',
-    title: 'Entrance Exam Guidance',
-    summary: 'Understand cutoffs, counseling timelines, and backup options for major exams.',
-    points: ['Cutoff Trends & Analysis', 'Choice Filling Strategy', 'Alternative Backup Colleges'],
-    detail: 'Practical planning for JEE Main, NEET, CUET, CAT, and state-level admissions.',
+    icon: 'bi-wallet2',
+    title: 'Low-Fee Colleges & Budget Options',
+    summary: 'Shortlist affordable government, aided, and low-tuition campuses within your budget.',
+    points: ['Low-Fee College Shortlist', 'Hostel & Mess Cost Check', 'Flexible Installment Options'],
+    detail: 'Practical budget planning so tuition and living costs stay predictable.',
   },
 ];
 
@@ -72,6 +72,9 @@ export default function MentorshipServicesSection({ counselingHref = '/counselin
 
   const toggleCard = (id) => setOpenIds((prev) => ({ ...prev, [id]: !prev[id] }));
 
+  const setAll = (open) =>
+    setOpenIds(open ? Object.fromEntries(SERVICES.map((s) => [s.id, true])) : {});
+
   const goCounseling = (serviceId) => {
     const target = serviceId
       ? `${counselingHref}?topic=${encodeURIComponent(serviceId)}`
@@ -79,22 +82,46 @@ export default function MentorshipServicesSection({ counselingHref = '/counselin
     router.push(target);
   };
 
+  const openCount = SERVICES.filter((s) => openIds[s.id]).length;
+
   return (
-    <section id="mentorship-services" className="py-5 ms-section">
+    <section id="mentorship-services" className="py-4 py-md-5 ms-section">
       <div className="container">
-        <div className="text-center mb-4 mb-md-5">
-          <span className="badge rounded-pill bg-primary-subtle text-primary px-3 py-2 mb-2">
-            Mentorship Services
-          </span>
-          <h2 className="h3 fw-bold mb-1 ms-heading">
-            Our Specialized Mentorship Services
-          </h2>
-          <p className="text-secondary small mb-0">
-            Expand any card to view included checkpoints and guidance scope
-          </p>
+        <div className="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-3 mb-md-4 pb-2 border-bottom">
+          <div>
+            <div className="d-flex align-items-center gap-2 mb-1">
+              <span className="badge rounded-pill bg-primary-subtle text-primary px-3 py-1">
+                Mentorship Services
+              </span>
+              <span className="small text-muted">6 Modules • 1-on-1 Guidance</span>
+            </div>
+            <h2 className="h3 fw-bold mb-1 ms-heading">
+              Our Specialized Mentorship Services
+            </h2>
+            <p className="text-secondary small mb-0">
+              Click More on any service header to view checkpoints and budget guidance
+            </p>
+          </div>
+
+          <div className="d-flex align-items-center gap-2 flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => setAll(openCount !== SERVICES.length)}
+              className="btn btn-sm btn-outline-secondary rounded-pill px-3"
+            >
+              {openCount === SERVICES.length ? 'Collapse All' : 'Expand All'}
+            </button>
+            <button
+              type="button"
+              onClick={() => goCounseling('low-fees')}
+              className="btn btn-sm btn-primary rounded-pill px-3 fw-semibold"
+            >
+              Free Counseling
+            </button>
+          </div>
         </div>
 
-        <div className="row g-3 g-md-4">
+        <div className="row g-3 align-items-start">
           {SERVICES.map((srv, idx) => {
             const isOpen = Boolean(openIds[srv.id]);
             const palette = SERVICE_THEMES[srv.theme] || SERVICE_THEMES.navy;
@@ -102,11 +129,11 @@ export default function MentorshipServicesSection({ counselingHref = '/counselin
             return (
               <div key={srv.id} className="col-12 col-md-6 col-lg-4">
                 <article
-                  className="ms-card h-100 d-flex flex-column"
+                  className="ms-card"
                   style={{
                     '--ms-hdr': palette.hdr,
                     '--ms-accent': palette.accent,
-                    '--ms-delay': `${idx * 70}ms`,
+                    '--ms-delay': `${idx * 60}ms`,
                   }}
                 >
                   <div className="ms-card-head d-flex align-items-center justify-content-between gap-2">
@@ -128,36 +155,42 @@ export default function MentorshipServicesSection({ counselingHref = '/counselin
                     </button>
                   </div>
 
-                  <div className="ms-card-body d-flex flex-column gap-3 flex-grow-1">
-                    <p className="small text-secondary mb-0">{srv.summary}</p>
+                  <div className={`ms-collapse ${isOpen ? 'is-open' : ''}`}>
+                    <div className="ms-collapse-inner">
+                      <div className="ms-card-body d-flex flex-column gap-3">
+                        <p className="small text-secondary mb-0">{srv.summary}</p>
 
-                    <div className="ms-subbox">
-                      <div className="ms-sublabel mb-1.5">Key Areas Included</div>
-                      <ul className="list-unstyled small text-dark mb-0 d-flex flex-column gap-1">
-                        {srv.points.map((pt) => (
-                          <li key={pt} className="d-flex align-items-center gap-2">
-                            <span className="ms-dot flex-shrink-0" />
-                            <span>{pt}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                        <div className="ms-subbox">
+                          <div className="ms-sublabel mb-1.5">Key Areas Included</div>
+                          <ul className="list-unstyled small text-dark mb-0 d-flex flex-column gap-1">
+                            {srv.points.map((pt) => (
+                              <li key={pt} className="d-flex align-items-center gap-2">
+                                <span className="ms-dot flex-shrink-0" />
+                                <span>{pt}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
 
-                    <div className={`ms-collapse ${isOpen ? 'is-open' : ''}`}>
-                      <div className="ms-collapse-inner">
                         <div className="ms-detail-box small text-secondary">{srv.detail}</div>
-                      </div>
-                    </div>
 
-                    <div className="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
-                      <button
-                        type="button"
-                        onClick={() => goCounseling(srv.id)}
-                        className="btn btn-link p-0 ms-cta small fw-semibold"
-                      >
-                        Book Session <i className="bi bi-arrow-right ms-1" />
-                      </button>
-                      <span className="small text-muted">{isOpen ? 'Expanded' : 'Tap More'}</span>
+                        <div className="pt-2 border-top d-flex justify-content-between align-items-center">
+                          <button
+                            type="button"
+                            onClick={() => goCounseling(srv.id)}
+                            className="btn btn-link p-0 ms-cta small fw-semibold"
+                          >
+                            Book Session <i className="bi bi-arrow-right ms-1" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleCard(srv.id)}
+                            className="btn btn-link p-0 small text-muted text-decoration-none"
+                          >
+                            Close
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </article>
@@ -184,7 +217,7 @@ export default function MentorshipServicesSection({ counselingHref = '/counselin
           transition: transform 0.25s ease, box-shadow 0.25s ease;
         }
         .ms-card:hover {
-          transform: translateY(-5px);
+          transform: translateY(-4px);
           box-shadow: 0 18px 34px -18px rgba(11, 37, 69, 0.55);
         }
         .ms-card-head {

@@ -12,6 +12,7 @@ import ContactFormSection from '@/components/contact-page/ContactFormSection';
 import HomePageWhyChoose from '../components/home/HomePageWhyChoose';
 import AiCounselingChat from '@/components/home/AiCounselingChat';
 import MentorshipServicesSection from '@/components/home/MentorshipServicesSection';
+import AdmissionJourneySection from '@/components/home/AdmissionJourneySection';
 
 const WHATSAPP_URL =
   'https://wa.me/917500100206?text=Hello%20CareerCounselor%2C%20I%20need%20admission%20guidance.';
@@ -51,6 +52,7 @@ export default function HomePage() {
       <CutoffMatcher colleges={colleges} />
       <TopRankingCourse colleges={colleges} />
       <Testimonials />
+      <AdmissionJourneySection />
       <EntranceExamsGrid limit={3} showSyllabus={false} viewAllHref="/exams" />
       <ContactFormSection />
       <AiCounselingChat />
