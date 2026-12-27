@@ -1,520 +1,459 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { push, ref, set } from 'firebase/database';
+import { useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { get, ref } from 'firebase/database';
 import { toast } from 'sonner';
-import { db } from '@/services/firebase';
+import { auth, db } from '@/services/firebase';
+import { submitAdmissionLead } from '@/services/collegesDb';
 
-const EMPTY_FORM = {
-  name: '',
-  email: '',
+const CONTACT_EMAIL = 'Careercounselor1001@gmail.com';
+const WHATSAPP_DIRECT_URL = 'https://wa.me/917500100206';
+const WHATSAPP_COMMUNITY_URL = 'https://chat.whatsapp.com/EhlaEB60AcECULSwd7mDfa';
+const INSTAGRAM_URL =
+  'https://www.instagram.com/my_careercounselor?hvrq=MWdlMmZnc3Zod2c2bA==';
+
+const CHANNELS = [
+  {
+    id: 'email',
+    label: 'Email Support',
+    value: CONTACT_EMAIL,
+    href: `mailto:${CONTACT_EMAIL}`,
+    icon: 'bi-envelope-fill',
+    accent: '#0b2545',
+    badgeBg: '#e2e8f0',
+    cardBg: '#f8fafc',
+    cta: 'Mail',
+    external: false,
+    copyValue: CONTACT_EMAIL,
+  },
+  {
+    id: 'wa-direct',
+    label: 'Message Career Counselor',
+    value: '+91 75001 00206',
+    href: WHATSAPP_DIRECT_URL,
+    icon: 'bi-whatsapp',
+    accent: '#15803d',
+    badgeBg: '#bbf7d0',
+    cardBg: '#f0fdf4',
+    cta: 'Chat',
+    external: true,
+  },
+  {
+    id: 'wa-community',
+    label: 'WhatsApp Community',
+    value: 'Join Student Group',
+    href: WHATSAPP_COMMUNITY_URL,
+    icon: 'bi-people-fill',
+    accent: '#0f766e',
+    badgeBg: '#99f6e4',
+    cardBg: '#f0fdfa',
+    cta: 'Join',
+    external: true,
+  },
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    value: '@my_careercounselor',
+    href: INSTAGRAM_URL,
+    icon: 'bi-instagram',
+    accent: '#d97706',
+    badgeBg: '#fde68a',
+    cardBg: '#fffbeb',
+    cta: 'Follow',
+    external: true,
+  },
+];
+
+const INITIAL_FORM = {
+  fullName: '',
   phone: '',
-  subject: '',
+  email: '',
+  city: '',
+  course: 'B.Tech / Engineering',
   message: '',
 };
 
-const SUBJECT_OPTIONS = [
-  'Admission / Counseling / Enquiry',
-  'B.Tech / Engineering Guidance',
-  'MBBS / Medical & Allied',
-  'MBA / PGDM / Management',
-  'Scholarship & Cutoff Check',
-];
-
-const FORM_FIELDS = [
-  {
-    key: 'name',
-    id: 'cfName',
-    label: 'Full Name',
-    icon: 'bi-person-fill',
-    type: 'text',
-    placeholder: 'Enter your full name',
-    required: true,
-    colClass: 'col-12 col-sm-6',
-  },
-  {
-    key: 'email',
-    id: 'cfEmail',
-    label: 'Email Address',
-    icon: 'bi-envelope-fill',
-    type: 'email',
-    placeholder: 'you@example.com',
-    required: true,
-    colClass: 'col-12 col-sm-6',
-  },
-  {
-    key: 'phone',
-    id: 'cfPhone',
-    label: 'Phone Number',
-    icon: 'bi-telephone-fill',
-    type: 'tel',
-    placeholder: '+91 75001 00206',
-    required: false,
-    colClass: 'col-12 col-sm-6',
-  },
-];
-
-const CONTACT_INFO = [
-  {
-    icon: 'bi-geo-alt-fill',
-    title: 'Admissions Desk',
-    detail: 'Uttar Pradesh, India',
-    subtext: 'In-person & virtual counseling available',
-    href: '#counseling',
-  },
-  {
-    icon: 'bi-telephone-fill',
-    title: 'Direct Helpline',
-    detail: '+91 75001 00206',
-    subtext: 'Call or WhatsApp for quick queries',
-    href: 'tel:+917500100206',
-  },
-  {
-    icon: 'bi-clock-fill',
-    title: 'Working Hours',
-    detail: 'Mon – Sat • 9:30 AM – 7:00 PM',
-    subtext: 'Sunday by prior appointment',
-    href: null,
-  },
-];
-
-export default function ContactFormSection({
-  nodePath = 'contacts',
-  onSubmitted,
-  onNotify,
-}) {
-  const [form, setForm] = useState(EMPTY_FORM);
+export default function GetInTouchSection() {
+  const [form, setForm] = useState(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
-  const [focusedField, setFocusedField] = useState(null);
-  const [statusNote, setStatusNote] = useState('');
-  const sectionRef = useRef(null);
+  const [autoFilledFrom, setAutoFilledFrom] = useState('');
 
   useEffect(() => {
-    const root = sectionRef.current;
-    if (!root || typeof IntersectionObserver === 'undefined') return;
+    if (!auth) return undefined;
 
-    const targets = root.querySelectorAll('[data-anim]');
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.14 }
-    );
+    return onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setAutoFilledFrom('');
+        return;
+      }
 
-    targets.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+      let profile = {};
+      if (db) {
+        try {
+          const snap = await get(ref(db, `users/${user.uid}`));
+          if (snap.exists()) profile = snap.val() || {};
+        } catch {
+          // Ignore profile read failure; fallback to auth fields
+        }
+      }
+
+      const nextName = profile.fullName || profile.name || user.displayName || '';
+      const nextEmail = profile.email || user.email || '';
+      const nextPhone = profile.phone || profile.mobile || user.phoneNumber || '';
+      const nextCity = profile.city || '';
+      const nextCourse = profile.course || profile.stream || '';
+
+      setForm((prev) => ({
+        ...prev,
+        fullName: prev.fullName || nextName,
+        email: prev.email || nextEmail,
+        phone: prev.phone || nextPhone,
+        city: prev.city || nextCity,
+        course: nextCourse || prev.course,
+      }));
+
+      if (nextName || nextEmail || nextPhone) {
+        setAutoFilledFrom(nextEmail || nextName || 'Account');
+      }
+    });
   }, []);
 
-  const setField = (key) => (e) =>
-    setForm((prev) => ({ ...prev, [key]: e.target.value }));
-
-  const notify = (msg, isError = false) => {
-    (isError ? toast.error : toast.success)(msg);
-    setStatusNote(msg);
-    onNotify?.(msg);
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (submitting) return;
-
-    const cleanPhone = form.phone.trim();
-    if (cleanPhone && !/^[+\d\s()-]{7,20}$/.test(cleanPhone)) {
-      notify('Please enter a valid phone number.', true);
-      return;
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
+      toast.success('Email copied to clipboard');
+    } catch {
+      toast.info(CONTACT_EMAIL);
     }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.fullName.trim() || !form.phone.trim() || submitting) return;
 
     setSubmitting(true);
     try {
-      const payload = {
-        name: form.name.trim(),
+      await submitAdmissionLead({
+        studentName: form.fullName.trim(),
+        phone: form.phone.trim(),
         email: form.email.trim(),
-        phone: cleanPhone,
-        subject: form.subject.trim() || SUBJECT_OPTIONS[0],
-        message: form.message.trim(),
-        status: 'new',
-        createdAt: Date.now(),
-      };
-
-      let savedId = null;
-      if (db) {
-        const newRef = push(ref(db, nodePath));
-        await set(newRef, payload);
-        savedId = newRef.key;
-      }
-
-      onSubmitted?.({ id: savedId, ...payload });
-      setForm(EMPTY_FORM);
-      notify('Message sent successfully. Our counselor will reach out soon!');
+        city: form.city.trim(),
+        stream: form.course,
+        notes: form.message.trim(),
+        source: 'Get In Touch Section',
+      });
+      toast.success('Inquiry sent! Our counselor will contact you shortly.');
+      setForm((prev) => ({ ...INITIAL_FORM, fullName: prev.fullName, email: prev.email, phone: prev.phone, city: prev.city, course: prev.course }));
     } catch (err) {
-      notify(err?.message || 'Could not send message', true);
+      toast.error(err?.message || 'Could not send inquiry. Please try WhatsApp.');
     } finally {
       setSubmitting(false);
     }
-  }
-
-  const getFieldBoxStyle = (fieldName) => {
-    const isFocused = focusedField === fieldName;
-    return {
-      backgroundColor: isFocused ? '#ffffff' : '#f8fafc',
-      border: isFocused ? '1.5px solid #2563eb' : '1.5px solid #e2e8f0',
-      boxShadow: isFocused ? '0 0 0 4px rgba(37, 99, 235, 0.12)' : 'none',
-      transition: 'background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
-    };
   };
 
   return (
-    <section
-      id="contact"
-      ref={sectionRef}
-      className="py-4 py-md-5 px-0 px-sm-3 position-relative overflow-hidden"
-      style={{
-        background:
-          'linear-gradient(180deg, #eff6ff 0%, #f8fafc 45%, #ffffff 100%)',
-      }}
-    >
-      <div className="container-fluid container-lg position-relative px-0 px-sm-3" style={{ maxWidth: 1120, zIndex: 1 }}>
-        {/* Section Header */}
-        <div className="text-center mx-auto mb-3 mb-md-5 px-3 px-sm-0" style={{ maxWidth: 640 }}>
-          <div data-anim="fade-up">
-            <span
-              className="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill fw-semibold mb-2"
-              style={{
-                backgroundColor: '#dbeafe',
-                color: '#1d4ed8',
-                fontSize: '0.8rem',
-                border: '1px solid #bfdbfe',
-              }}
-            >
-              <i className="bi bi-headset" aria-hidden="true" />
-              Get in Touch
-            </span>
+    <section id="get-in-touch" className="py-5 git-section">
+      <div className="container">
+        <div className="git-banner rounded-4 p-4 p-md-5 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div>
+            <span className="git-banner-pill d-inline-block mb-2">Get In Touch</span>
+            <h2 className="h3 fw-bold text-white mb-1">Talk to Career Counselor</h2>
+            <p className="small mb-0 git-banner-sub">
+              Direct admission, cutoff &amp; scholarship support — zero donation policy.
+            </p>
           </div>
-
-          <h2
-            data-anim="heading-down"
-            data-delay="1"
-            className="fw-bolder mb-2"
-            style={{
-              color: '#0f172a',
-              fontSize: 'clamp(1.6rem, 3vw, 2.25rem)',
-              letterSpacing: '-0.02em',
-            }}
-          >
-            Start Your <span style={{ color: '#2563eb' }}>Admission Journey</span>
-          </h2>
-
-          <p
-            data-anim="subtitle-up"
-            data-delay="2"
-            className="text-secondary mb-0"
-            style={{ fontSize: '0.95rem', lineHeight: 1.6 }}
-          >
-            Have questions about courses, cutoffs, or scholarships? Drop us a message and our counselors will guide you step by step.
-          </p>
+          <div className="d-flex flex-wrap gap-2">
+            <a
+              href={WHATSAPP_DIRECT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn git-amber-btn rounded-pill px-4 py-2 fw-bold"
+            >
+              <i className="bi bi-whatsapp me-1.5" />
+              WhatsApp Now
+            </a>
+            <a
+              href={WHATSAPP_COMMUNITY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn git-outline-light rounded-pill px-4 py-2 fw-semibold"
+            >
+              <i className="bi bi-people-fill me-1.5" />
+              Join Community
+            </a>
+          </div>
         </div>
 
-        {/* Main Card Container — full-bleed & sharp on mobile, elevated card on sm+ */}
-        <div
-          data-anim="zoom-in"
-          data-delay="1"
-          className="rounded-0 rounded-sm-4 overflow-hidden bg-white"
-          style={{
-            borderTop: '1px solid #e2e8f0',
-            borderBottom: '1px solid #e2e8f0',
-            borderLeft: 'none',
-            borderRight: 'none',
-            boxShadow: '0 24px 48px -16px rgba(15, 23, 42, 0.1)',
-          }}
-        >
-          <div className="row g-0">
-            {/* LEFT COLUMN: Form */}
-            <div className="col-lg-7 px-3 py-4 px-sm-4 p-md-5">
-              <div data-anim="fade-right" data-delay="1" className="mb-3 mb-md-4">
-                <h3 className="fw-bold mb-1" style={{ fontSize: '1.25rem', color: '#0f172a' }}>
-                  Send Us a Message
-                </h3>
-                <p className="text-secondary mb-0" style={{ fontSize: '0.84rem' }}>
-                  Fill out the form below and we&apos;ll connect you with an admissions advisor.
-                </p>
-              </div>
+        <div className="row g-4 align-items-stretch">
+          <div className="col-lg-5 d-flex flex-column gap-3">
+            {CHANNELS.map((ch) => (
+              <div
+                key={ch.id}
+                className="git-channel-card d-flex align-items-center justify-content-between gap-3"
+                style={{
+                  '--git-accent': ch.accent,
+                  '--git-bg': ch.badgeBg,
+                  '--git-card-bg': ch.cardBg,
+                }}
+              >
+                <a
+                  href={ch.href}
+                  target={ch.external ? '_blank' : undefined}
+                  rel={ch.external ? 'noopener noreferrer' : undefined}
+                  className="d-flex align-items-center gap-3 text-decoration-none min-w-0 flex-grow-1"
+                >
+                  <span className="git-icon flex-shrink-0">
+                    <i className={`bi ${ch.icon}`} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="small fw-semibold text-secondary">{ch.label}</div>
+                    <div className="fw-bold git-heading text-truncate">{ch.value}</div>
+                  </div>
+                </a>
 
-              <div className="visually-hidden" role="status" aria-live="polite">
-                {statusNote}
-              </div>
-
-              <form onSubmit={handleSubmit} className="row g-3" noValidate>
-                {FORM_FIELDS.map((field, idx) => {
-                  const isFocused = focusedField === field.key;
-                  return (
-                    <div key={field.key} className={field.colClass} data-anim="fade-up" data-delay={String(Math.min(idx + 1, 3))}>
-                      <label
-                        htmlFor={field.id}
-                        className="form-label fw-semibold mb-1"
-                        style={{ fontSize: '0.82rem', color: '#1e293b' }}
-                      >
-                        {field.label} {field.required && <span className="text-danger">*</span>}
-                      </label>
-                      <div
-                        className="d-flex align-items-center gap-2 px-3 py-2 py-sm-2 rounded-2 rounded-sm-3"
-                        style={getFieldBoxStyle(field.key)}
-                      >
-                        <i
-                          className={`bi ${field.icon} flex-shrink-0`}
-                          aria-hidden="true"
-                          style={{ color: isFocused ? '#2563eb' : '#64748b' }}
-                        />
-                        <input
-                          id={field.id}
-                          name={field.key}
-                          type={field.type}
-                          className="form-control border-0 bg-transparent p-0 shadow-none"
-                          style={{ fontSize: '0.92rem', lineHeight: 1.45, color: '#0f172a' }}
-                          placeholder={field.placeholder}
-                          value={form[field.key]}
-                          onChange={setField(field.key)}
-                          onFocus={() => setFocusedField(field.key)}
-                          onBlur={() => setFocusedField(null)}
-                          required={field.required}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {/* Subject */}
-                <div className="col-12 col-sm-6" data-anim="fade-up" data-delay="3">
-                  <label
-                    htmlFor="cfSubject"
-                    className="form-label fw-semibold mb-1"
-                    style={{ fontSize: '0.82rem', color: '#1e293b' }}
+                <div className="d-flex align-items-center gap-1.5 flex-shrink-0">
+                  {ch.copyValue && (
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      className="btn btn-sm git-copy-btn"
+                      title="Copy email"
+                      aria-label="Copy email address"
+                    >
+                      <i className="bi bi-clipboard" />
+                    </button>
+                  )}
+                  <a
+                    href={ch.href}
+                    target={ch.external ? '_blank' : undefined}
+                    rel={ch.external ? 'noopener noreferrer' : undefined}
+                    className="btn btn-sm git-chip-btn fw-bold"
                   >
-                    Area of Interest
+                    {ch.cta}
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="col-lg-7">
+            <form onSubmit={handleSubmit} className="git-form-card rounded-4 p-4 h-100 d-flex flex-column">
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h3 className="h6 fw-bold git-heading mb-0">Request a Free Callback</h3>
+                <span className="badge rounded-pill git-autofill-badge">
+                  {autoFilledFrom ? `Auto-filled: ${autoFilledFrom}` : 'Browser Auto-fill Ready'}
+                </span>
+              </div>
+
+              <div className="row g-3">
+                <div className="col-sm-6">
+                  <label htmlFor="gitName" className="form-label small fw-bold git-heading">
+                    Full Name *
                   </label>
-                  <div
-                    className="d-flex align-items-center gap-2 px-3 py-2 rounded-2 rounded-sm-3"
-                    style={getFieldBoxStyle('subject')}
-                  >
-                    <i
-                      className="bi bi-mortarboard-fill flex-shrink-0"
-                      aria-hidden="true"
-                      style={{ color: focusedField === 'subject' ? '#2563eb' : '#64748b' }}
+                  <input
+                    id="gitName"
+                    name="fullName"
+                    type="text"
+                    autoComplete="name"
+                    className="form-control git-input"
+                    placeholder="e.g. Aryan Sharma"
+                    value={form.fullName}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+
+                <div className="col-sm-6">
+                  <label htmlFor="gitPhone" className="form-label small fw-bold git-heading">
+                    WhatsApp Number *
+                  </label>
+                  <input
+                    id="gitPhone"
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    className="form-control git-input"
+                    placeholder="+91 75001 00206"
+                    value={form.phone}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+
+                <div className="col-sm-6">
+                  <label htmlFor="gitEmail" className="form-label small fw-bold git-heading">
+                    Email
+                  </label>
+                  <input
+                    id="gitEmail"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    className="form-control git-input"
+                    placeholder="student@example.com"
+                    value={form.email}
+                    onChange={handleChange}
+                  />
+                </div>
+
+                <div className="col-sm-6">
+                  <label htmlFor="gitCity" className="form-label small fw-bold git-heading">
+                    City &amp; Stream
+                  </label>
+                  <div className="input-group">
+                    <input
+                      id="gitCity"
+                      name="city"
+                      type="text"
+                      autoComplete="address-level2"
+                      className="form-control git-input"
+                      placeholder="City"
+                      value={form.city}
+                      onChange={handleChange}
                     />
                     <select
-                      id="cfSubject"
-                      name="subject"
-                      className="form-select border-0 bg-transparent p-0 shadow-none"
-                      style={{
-                        fontSize: '0.92rem',
-                        lineHeight: 1.45,
-                        color: form.subject ? '#0f172a' : '#64748b',
-                        cursor: 'pointer',
-                      }}
-                      value={form.subject}
-                      onChange={setField('subject')}
-                      onFocus={() => setFocusedField('subject')}
-                      onBlur={() => setFocusedField(null)}
+                      name="course"
+                      aria-label="Preferred Stream"
+                      className="form-select git-input"
+                      value={form.course}
+                      onChange={handleChange}
                     >
-                      <option value="">Select a topic</option>
-                      {SUBJECT_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt} style={{ color: '#0f172a' }}>
-                          {opt}
-                        </option>
-                      ))}
+                      <option value="B.Tech / Engineering">B.Tech</option>
+                      <option value="MBA / PGDM / Management">MBA</option>
+                      <option value="MBBS / Medical & Allied">Medical</option>
+                      <option value="BCA / MCA">BCA / MCA</option>
+                      <option value="BA LLB / Law">Law</option>
                     </select>
                   </div>
                 </div>
 
-                {/* Message */}
-                <div className="col-12" data-anim="fade-up" data-delay="3">
-                  <label
-                    htmlFor="cfMessage"
-                    className="form-label fw-semibold mb-1"
-                    style={{ fontSize: '0.82rem', color: '#1e293b' }}
-                  >
-                    Your Message <span className="text-danger">*</span>
+                <div className="col-12">
+                  <label htmlFor="gitMessage" className="form-label small fw-bold git-heading">
+                    Marks / Budget / Query
                   </label>
-                  <div
-                    className="d-flex align-items-start gap-2 px-3 py-2 rounded-2 rounded-sm-3"
-                    style={getFieldBoxStyle('message')}
-                  >
-                    <i
-                      className="bi bi-chat-dots-fill flex-shrink-0 mt-1"
-                      aria-hidden="true"
-                      style={{ color: focusedField === 'message' ? '#2563eb' : '#64748b' }}
-                    />
-                    <textarea
-                      id="cfMessage"
-                      name="message"
-                      rows={4}
-                      className="form-control border-0 bg-transparent p-0 shadow-none"
-                      style={{
-                        fontSize: '0.92rem',
-                        lineHeight: 1.5,
-                        color: '#0f172a',
-                        resize: 'none',
-                      }}
-                      placeholder="Tell us about your preferred course, college, or query..."
-                      value={form.message}
-                      onChange={setField('message')}
-                      onFocus={() => setFocusedField('message')}
-                      onBlur={() => setFocusedField(null)}
-                      required
-                    />
-                  </div>
-                </div>
-
-                {/* Actions — full-width stacked on mobile, inline on sm+ */}
-                <div
-                  className="col-12 pt-2 d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2"
-                  data-anim="fade-up"
-                  data-delay="4"
-                >
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="btn rounded-2 rounded-sm-3 px-4 py-2.5 py-sm-2 fw-semibold border-0 d-inline-flex align-items-center justify-content-center gap-2 flex-sm-grow-0"
-                    style={{
-                      background:
-                        'linear-gradient(135deg, #2563eb 0%, #1d4ed8 60%, #1e3a8a 100%)',
-                      color: '#ffffff',
-                      fontSize: '0.9rem',
-                      minHeight: 44,
-                      boxShadow: '0 8px 20px -6px rgba(37, 99, 235, 0.55)',
-                    }}
-                  >
-                    <i className="bi bi-send-fill" aria-hidden="true" style={{ fontSize: '0.8rem' }} />
-                    <span>{submitting ? 'Sending...' : 'Submit Message'}</span>
-                    <i className="bi bi-arrow-right" aria-hidden="true" style={{ fontSize: '0.82rem' }} />
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => {
-                      setForm(EMPTY_FORM);
-                      setStatusNote('');
-                    }}
-                    className="btn rounded-2 rounded-sm-3 px-3 py-2.5 py-sm-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2"
-                    style={{
-                      backgroundColor: '#f8fafc',
-                      color: '#475569',
-                      border: '1.5px solid #e2e8f0',
-                      fontSize: '0.9rem',
-                      minHeight: 44,
-                    }}
-                  >
-                    <i className="bi bi-arrow-counterclockwise" aria-hidden="true" />
-                    <span>Reset</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            {/* RIGHT COLUMN: Contact Info Panel */}
-            <div
-              className="col-lg-5 px-3 py-4 px-sm-4 p-md-5 text-white d-flex flex-column justify-content-center position-relative overflow-hidden"
-              style={{
-                background:
-                  'linear-gradient(150deg, #0f172a 0%, #1e3a8a 45%, #2563eb 100%)',
-              }}
-            >
-              <div className="position-relative" style={{ zIndex: 1 }}>
-                <div data-anim="fade-left" data-delay="1">
-                  <span
-                    className="d-inline-block px-2 py-1 rounded-2 fw-semibold mb-2"
-                    style={{
-                      fontSize: '0.72rem',
-                      backgroundColor: 'rgba(255, 255, 255, 0.14)',
-                      color: '#bfdbfe',
-                      letterSpacing: '0.03em',
-                    }}
-                  >
-                    DIRECT SUPPORT
-                  </span>
-                  <h3 className="fw-bold mb-2" style={{ fontSize: '1.4rem' }}>
-                    Contact Information
-                  </h3>
-                  <p
-                    className="mb-4"
-                    style={{ color: '#dbeafe', fontSize: '0.88rem', lineHeight: 1.55 }}
-                  >
-                    Prefer speaking directly with an admissions counselor? Reach out through any of the channels below.
-                  </p>
-                </div>
-
-                <div className="d-flex flex-column gap-2.5 gap-sm-3">
-                  {CONTACT_INFO.map((item, idx) => {
-                    const Wrapper = item.href ? 'a' : 'div';
-                    const cardStyle = {
-                      backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                      border: '1px solid rgba(255, 255, 255, 0.18)',
-                    };
-
-                    return (
-                      <div
-                        key={item.title}
-                        data-anim="fade-left"
-                        data-delay={String(idx + 2)}
-                      >
-                        <Wrapper
-                          {...(item.href ? { href: item.href } : {})}
-                          className="d-flex align-items-center justify-content-between gap-3 p-3 rounded-2 rounded-sm-3 text-decoration-none text-white w-100"
-                          style={cardStyle}
-                        >
-                          <div className="d-flex align-items-start gap-3 min-w-0">
-                            <span
-                              className="rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0"
-                              style={{
-                                width: 40,
-                                height: 40,
-                                backgroundColor: 'rgba(255, 255, 255, 0.18)',
-                              }}
-                            >
-                              <i className={`bi ${item.icon}`} aria-hidden="true" style={{ fontSize: '1.05rem' }} />
-                            </span>
-                            <div className="min-w-0">
-                              <div
-                                className="fw-semibold text-uppercase"
-                                style={{
-                                  fontSize: '0.7rem',
-                                  letterSpacing: '0.05em',
-                                  color: '#93c5fd',
-                                }}
-                              >
-                                {item.title}
-                              </div>
-                              <div className="fw-bold" style={{ fontSize: '0.94rem' }}>
-                                {item.detail}
-                              </div>
-                              <div style={{ fontSize: '0.76rem', color: '#dbeafe' }}>
-                                {item.subtext}
-                              </div>
-                            </div>
-                          </div>
-
-                          {item.href && (
-                            <i
-                              className="bi bi-chevron-right flex-shrink-0"
-                              aria-hidden="true"
-                              style={{ color: '#bfdbfe' }}
-                            />
-                          )}
-                        </Wrapper>
-                      </div>
-                    );
-                  })}
+                  <textarea
+                    id="gitMessage"
+                    name="message"
+                    rows={3}
+                    className="form-control git-input"
+                    placeholder="e.g. 12th PCM 68%, looking for direct admission colleges in NCR..."
+                    value={form.message}
+                    onChange={handleChange}
+                  />
                 </div>
               </div>
-            </div>
+
+              <div className="mt-auto pt-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span className="small text-secondary">
+                  <i className="bi bi-lock-fill text-warning me-1" />
+                  100% Privacy Guaranteed.
+                </span>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="btn git-amber-btn rounded-pill px-4 py-2 fw-bold"
+                >
+                  {submitting ? 'Sending...' : 'Send Inquiry'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       </div>
+
+      <style jsx>{`
+        .git-section {
+          background-color: #f8fafc;
+          border-top: 1px solid #e2e8f0;
+        }
+        .git-heading {
+          color: #0b2545;
+        }
+        .git-banner {
+          background-color: #0b2545;
+          border: 1px solid #1e3a5f;
+          border-bottom: 4px solid #f59e0b;
+        }
+        .git-banner-pill {
+          background-color: #163d6e;
+          color: #fde68a;
+          border: 1px solid #2b5892;
+          font-size: 0.72rem;
+          font-weight: 700;
+          padding: 4px 12px;
+          border-radius: 999px;
+        }
+        .git-banner-sub {
+          color: #cbd5e1;
+        }
+        .git-outline-light {
+          color: #ffffff;
+          border: 1px solid #64748b;
+          background-color: transparent;
+        }
+        .git-channel-card {
+          background-color: var(--git-card-bg, #ffffff);
+          border: 1px solid #cbd5e1;
+          border-left: 5px solid var(--git-accent);
+          border-radius: 14px;
+          padding: 14px 16px;
+        }
+        .git-icon {
+          width: 42px;
+          height: 42px;
+          border-radius: 11px;
+          background-color: var(--git-bg);
+          color: var(--git-accent);
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.15rem;
+        }
+        .git-copy-btn {
+          background-color: #ffffff;
+          color: #0b2545;
+          border: 1px solid #cbd5e1;
+          border-radius: 9px;
+        }
+        .git-chip-btn {
+          background-color: var(--git-accent, #0b2545);
+          color: #ffffff;
+          border: 1px solid var(--git-accent, #0b2545);
+          border-radius: 9px;
+          padding: 5px 11px;
+          font-size: 0.78rem;
+        }
+        .git-form-card {
+          background-color: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-top: 4px solid #0b2545;
+        }
+        .git-autofill-badge {
+          background-color: #dbeafe;
+          color: #1d4ed8;
+          border: 1px solid #93c5fd;
+          font-weight: 700;
+          padding: 5px 10px;
+        }
+        .git-input {
+          background-color: #f8fafc;
+          border: 1px solid #cbd5e1;
+          color: #0f172a;
+          font-size: 0.88rem;
+          border-radius: 10px;
+        }
+        .git-amber-btn {
+          background-color: #f59e0b;
+          color: #0b2545;
+          border: 1px solid #d97706;
+        }
+      `}</style>
     </section>
   );
 }

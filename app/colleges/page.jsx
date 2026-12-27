@@ -17,42 +17,10 @@ const FALLBACK_IMG =
   'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=900&q=80';
 
 const CARD_THEMES = [
-  {
-    top: 'linear-gradient(90deg, #2563eb, #06b6d4)',
-    badgeBg: 'rgba(37, 99, 235, 0.14)',
-    badgeColor: '#1d4ed8',
-    accent: '#2563eb',
-    btnGrad: 'linear-gradient(135deg, #2563eb, #0284c7)',
-    statsBg: 'linear-gradient(135deg, #eff6ff 0%, #f0f9ff 100%)',
-    statsBorder: '#bfdbfe',
-  },
-  {
-    top: 'linear-gradient(90deg, #f97316, #eab308)',
-    badgeBg: 'rgba(249, 115, 22, 0.14)',
-    badgeColor: '#c2410c',
-    accent: '#f97316',
-    btnGrad: 'linear-gradient(135deg, #f97316, #ea580c)',
-    statsBg: 'linear-gradient(135deg, #fff7ed 0%, #fefce8 100%)',
-    statsBorder: '#fed7aa',
-  },
-  {
-    top: 'linear-gradient(90deg, #ec4899, #8b5cf6)',
-    badgeBg: 'rgba(236, 72, 153, 0.14)',
-    badgeColor: '#be185d',
-    accent: '#8b5cf6',
-    btnGrad: 'linear-gradient(135deg, #7c3aed, #db2777)',
-    statsBg: 'linear-gradient(135deg, #fdf2f8 0%, #f5f3ff 100%)',
-    statsBorder: '#fbcfe8',
-  },
-  {
-    top: 'linear-gradient(90deg, #10b981, #0ea5e9)',
-    badgeBg: 'rgba(16, 185, 129, 0.14)',
-    badgeColor: '#047857',
-    accent: '#059669',
-    btnGrad: 'linear-gradient(135deg, #059669, #0284c7)',
-    statsBg: 'linear-gradient(135deg, #ecfdf5 0%, #f0f9ff 100%)',
-    statsBorder: '#a7f3d0',
-  },
+  { top: '#0b2545', badgeBg: '#e2e8f0', badgeColor: '#0b2545', accent: '#1d4ed8', statsBg: '#f8fafc', statsBorder: '#cbd5e1' },
+  { top: '#d97706', badgeBg: '#fef3c7', badgeColor: '#92400e', accent: '#d97706', statsBg: '#fffbeb', statsBorder: '#fde68a' },
+  { top: '#6d28d9', badgeBg: '#ede9fe', badgeColor: '#5b21b6', accent: '#6d28d9', statsBg: '#f5f3ff', statsBorder: '#ddd6fe' },
+  { top: '#15803d', badgeBg: '#dcfce7', badgeColor: '#166534', accent: '#15803d', statsBg: '#f0fdf4', statsBorder: '#bbf7d0' },
 ];
 
 const toNum = (v, fb = 0) => {
@@ -192,8 +160,8 @@ function CollegesDirectoryContent() {
           {compareIds.length > 0 && (
             <Link
               href="/compare"
-              className="btn btn-sm rounded-pill px-3 py-2 fw-bold shadow-sm"
-              style={{ background: 'linear-gradient(135deg, #f59e0b, #f97316)', color: '#fff' }}
+              className="btn btn-sm rounded-pill px-3 py-2 fw-bold"
+              style={{ backgroundColor: '#f59e0b', color: '#0b2545', border: '1px solid #d97706' }}
             >
               Compare ({compareIds.length})
             </Link>
@@ -208,7 +176,7 @@ function CollegesDirectoryContent() {
                 <button
                   type="button"
                   className="btn btn-link btn-sm p-0 text-decoration-none fw-bold"
-                  style={{ color: '#ea580c', fontSize: '0.78rem' }}
+                  style={{ color: '#d97706', fontSize: '0.78rem' }}
                   onClick={clearAll}
                 >
                   CLEAR ALL
@@ -262,7 +230,7 @@ function CollegesDirectoryContent() {
                   type="button"
                   onClick={() => setMobileFilterOpen((v) => !v)}
                   className="btn btn-sm d-lg-none fw-bold rounded-pill px-3"
-                  style={{ background: 'linear-gradient(135deg, #2563eb, #4f46e5)', color: '#fff' }}
+                  style={{ backgroundColor: '#0b2545', color: '#fff' }}
                 >
                   Filters
                 </button>
@@ -316,8 +284,8 @@ function CollegesDirectoryContent() {
                 <h5 className="fw-bold mb-2">No colleges found</h5>
                 <button
                   type="button"
-                  className="btn btn-sm fw-bold text-white rounded-pill px-4"
-                  style={{ background: 'linear-gradient(135deg, #f97316, #ea580c)' }}
+                  className="btn btn-sm fw-bold rounded-pill px-4"
+                  style={{ backgroundColor: '#f59e0b', color: '#0b2545' }}
                   onClick={clearAll}
                 >
                   Reset Filters
@@ -334,7 +302,7 @@ function CollegesDirectoryContent() {
                         style={{ cursor: 'pointer' }}
                         onClick={() => router.push(detailHref(col))}
                       >
-                        <div style={{ height: 5, width: '100%', background: theme.top }} />
+                        <div style={{ height: 5, width: '100%', backgroundColor: theme.top }} />
                         <div className="dir-banner-wrap position-relative">
                           <img src={col.image} alt={col.name} className="dir-banner-img" loading="lazy" />
                           <span className="dir-nirf-tag">{col.nirfBadge}</span>
@@ -383,13 +351,22 @@ function CollegesDirectoryContent() {
                           <div
                             className="dir-stats-box mb-3"
                             style={{
-                              background: theme.statsBg,
+                              backgroundColor: theme.statsBg,
                               borderColor: theme.statsBorder,
                             }}
                           >
                             <div>
                               <div className="dir-stat-k">Fees</div>
-                              <div className="dir-stat-v">{col.firstYearFees}</div>
+                              <div
+                                className="dir-stat-v"
+                                style={{
+                                  filter: 'blur(5px)',
+                                  userSelect: 'none',
+                                }}
+                                title="Login or request brochure to view fees"
+                              >
+                                {col.firstYearFees}
+                              </div>
                             </div>
                             <div>
                               <div className="dir-stat-k">Avg</div>
@@ -430,7 +407,7 @@ function CollegesDirectoryContent() {
                             <Link
                               href={detailHref(col)}
                               className="dir-btn-view flex-fill"
-                              style={{ background: theme.btnGrad }}
+                              style={{ backgroundColor: theme.accent }}
                             >
                               {isLoggedIn ? 'View Details' : 'Login for Details'}
                             </Link>

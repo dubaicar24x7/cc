@@ -148,7 +148,13 @@ export default function TopRankingCourse() {
                       <div className="col-6">
                         <div className="p-2 rounded-2 h-100 top-collge-metric top-collge-metric--neutral">
                           <div className="text-uppercase fw-bold top-collge-label">Annual Fees</div>
-                          <div className="fw-bold small mt-1">{fees}</div>
+                          <div
+                            className="fw-bold small mt-1"
+                            style={{ filter: 'blur(5px)', userSelect: 'none' }}
+                            title="Request brochure to view annual fees"
+                          >
+                            {fees}
+                          </div>
                         </div>
                       </div>
                       <div className="col-6">

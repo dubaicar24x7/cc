@@ -31,15 +31,14 @@ const ITEMS = [
     grad: 'linear-gradient(135deg, #22d3ee, #0891b2)',
   },
   {
-    id: 'real-comparisons',
+    id: 'low-marks-support',
     num: '03',
     side: 'left',
     angle: 210,
-    icon: 'bi-columns-gap',
-    title: 'Real College Comparisons',
-    desc: 'Honest pros and cons across fees, placements, and daily commuting.',
+    icon: 'bi-life-preserver',
+    title: 'Low Marks & Back-Year Support',
+    desc: 'Practical options for low scores, gap years, or backlogs—without losing a year.',
     accent: '#7c3aed',
-    grad: 'linear-gradient(135deg, #a78bfa, #7c3aed)',
   },
   {
     id: 'one-on-one',
@@ -194,9 +193,9 @@ export default function HomePageWhyChoose({
     >
       <div className="cc-wc-wrap px-3 px-md-4 px-xl-5 position-relative">
         <header className="text-center mx-auto mb-4 mb-lg-5" style={{ maxWidth: 740 }}>
-          <h2 className="cc-wc-heading cc-wc-anim cc-wc-anim--down" style={{ '--delay': '0ms' }}>
-            WHY CHOOSE US
-          </h2>
+        <h2 className="cc-wc-heading cc-wc-anim cc-wc-anim--down" style={{ '--delay': '0ms' }}>
+  HOW WE ARE DIFFERENT FROM OTHERS
+</h2>
           <div className="cc-wc-divider mx-auto my-2 cc-wc-anim cc-wc-anim--zoom" style={{ '--delay': '80ms' }} />
           <p className="cc-wc-subtitle mb-3 cc-wc-anim cc-wc-anim--up" style={{ '--delay': '140ms' }}>
             We help you choose smart, not fast.
@@ -294,7 +293,7 @@ export default function HomePageWhyChoose({
         .cc-wc-heading {
           color: #0b4f8a;
           font-weight: 900;
-          font-size: clamp(1.85rem, 3.6vw, 2.65rem);
+          font-size: clamp(2rem, 2.9vw, 1.8rem);
           letter-spacing: 0.05em;
           line-height: 1.15;
         }
