@@ -38,10 +38,7 @@ export default function FreelancerChatSection({
   const bottomRef = useRef(null);
 
   const assignedIds = useMemo(
-    () =>
-      (assignedStudents || [])
-        .map((s) => s.uid || s.userId || '')
-        .filter(Boolean),
+    () => (assignedStudents || []).map((s) => s.uid || s.userId || '').filter(Boolean),
     [assignedStudents]
   );
 
@@ -51,9 +48,7 @@ export default function FreelancerChatSection({
       userEmail,
       (list) => {
         setThreads(list);
-        if (list.length && !activeUserId) {
-          setActiveUserId(list[0].userId);
-        }
+        if (list.length && !activeUserId) setActiveUserId(list[0].userId);
       },
       assignedIds
     );
@@ -96,7 +91,7 @@ export default function FreelancerChatSection({
       await sendChatMessage({
         userId: activeThread.userId,
         senderRole: 'freelancer',
-        senderName: userName || userEmail || 'Counselor',
+        senderName: userName || userEmail || 'Freelancer',
         senderEmail: userEmail,
         text: reply.trim(),
       });
@@ -111,21 +106,16 @@ export default function FreelancerChatSection({
   return (
     <div className="card border-0 shadow-sm rounded-4 overflow-hidden fc-chat-card">
       <div className="row g-0" style={{ minHeight: 500 }}>
-        {/* Left Sidebar (Admin-style structure) */}
         <div className="col-12 col-md-4 border-end bg-white d-flex flex-column">
           <div className="p-3 fc-navy-bar text-white d-flex align-items-center justify-content-between gap-2">
             <div className="d-flex align-items-center gap-2 min-w-0">
               <span className="fc-brand-icon flex-shrink-0" style={{ width: 32, height: 32 }}>
                 <i className="bi bi-chat-dots-fill small" />
               </span>
-              <span className="fw-bold small text-truncate">
-                Assigned Chats ({threads.length})
-              </span>
+              <span className="fw-bold small text-truncate">Assigned Chats ({threads.length})</span>
             </div>
             <div className="d-flex align-items-center gap-1 flex-shrink-0">
-              {totalUnread > 0 && (
-                <span className="badge rounded-pill fc-amber-badge">{totalUnread}</span>
-              )}
+              {totalUnread > 0 && <span className="badge rounded-pill fc-amber-badge">{totalUnread}</span>}
               <span className="badge rounded-pill text-bg-success-subtle text-success border border-success-subtle">
                 <i className="bi bi-broadcast me-1" />Live
               </span>
@@ -160,10 +150,7 @@ export default function FreelancerChatSection({
                       isSelected ? 'active fc-active-thread' : ''
                     }`}
                   >
-                    <span
-                      className="fc-avatar flex-shrink-0"
-                      style={{ width: 34, height: 34 }}
-                    >
+                    <span className="fc-avatar flex-shrink-0" style={{ width: 34, height: 34 }}>
                       {getInitials(t.studentName)}
                     </span>
                     <div className="min-w-0 flex-grow-1">
@@ -186,7 +173,6 @@ export default function FreelancerChatSection({
           </div>
         </div>
 
-        {/* Right Chat Pane (Admin-style structure) */}
         <div className="col-12 col-md-8 d-flex flex-column">
           {!activeThread ? (
             <div className="m-auto text-center text-muted p-4 small">
@@ -196,10 +182,7 @@ export default function FreelancerChatSection({
             <>
               <div className="px-3 py-2 fc-navy-bar text-white d-flex justify-content-between align-items-center gap-2">
                 <div className="d-flex align-items-center gap-2 lh-sm min-w-0">
-                  <span
-                    className="fc-avatar flex-shrink-0"
-                    style={{ width: 34, height: 34 }}
-                  >
+                  <span className="fc-avatar flex-shrink-0" style={{ width: 34, height: 34 }}>
                     {getInitials(activeThread.studentName)}
                   </span>
                   <div className="min-w-0">
@@ -214,36 +197,21 @@ export default function FreelancerChatSection({
                 </span>
               </div>
 
-              <div
-                className="flex-grow-1 p-3 d-flex flex-column gap-2 overflow-y-auto fc-messages-bg"
-                style={{ maxHeight: 370 }}
-              >
+              <div className="flex-grow-1 p-3 d-flex flex-column gap-2 overflow-y-auto fc-messages-bg" style={{ maxHeight: 370 }}>
                 {(activeThread.messages || []).map((msg) => {
                   const mine = msg.senderRole === 'freelancer';
                   const time = formatTime(msg.createdAt || msg.timestamp);
                   return (
-                    <div
-                      key={msg.id}
-                      className={`d-flex flex-column ${mine ? 'align-items-end' : 'align-items-start'}`}
-                    >
+                    <div key={msg.id} className={`d-flex flex-column ${mine ? 'align-items-end' : 'align-items-start'}`}>
                       <div
-                        className={`rounded-4 px-3 py-2 shadow-sm ${
-                          mine ? 'fc-bubble-mine' : 'bg-white text-dark border'
-                        }`}
+                        className={`rounded-4 px-3 py-2 shadow-sm ${mine ? 'fc-bubble-mine' : 'bg-white text-dark border'}`}
                         style={{ maxWidth: '80%' }}
                       >
-                        <div
-                          className={`fw-bold mb-1 ${mine ? 'text-warning' : 'text-primary'}`}
-                          style={{ fontSize: '0.7rem' }}
-                        >
+                        <div className={`fw-bold mb-1 ${mine ? 'text-warning' : 'text-primary'}`} style={{ fontSize: '0.7rem' }}>
                           {mine ? 'You' : msg.senderName}
                         </div>
                         <div className="small text-break">{msg.text}</div>
-                        {time && (
-                          <div className="text-end mt-1" style={{ fontSize: '0.66rem', opacity: 0.72 }}>
-                            {time}
-                          </div>
-                        )}
+                        {time && <div className="text-end mt-1" style={{ fontSize: '0.66rem', opacity: 0.72 }}>{time}</div>}
                       </div>
                     </div>
                   );
@@ -276,38 +244,14 @@ export default function FreelancerChatSection({
       </div>
 
       <style jsx>{`
-        .fc-chat-card {
-          border: 1px solid #cbd5e1 !important;
-        }
-        .fc-navy-bar {
-          background-color: #0b2545;
-          border-bottom: 1px solid #1e3a5f;
-        }
-        .fc-active-thread {
-          background-color: #0b2545 !important;
-          border-color: #0b2545 !important;
-          color: #ffffff !important;
-        }
-        .fc-amber-badge {
-          background-color: #f59e0b;
-          color: #0b2545;
-          font-weight: 700;
-        }
-        .fc-messages-bg {
-          background-color: #f8fafc;
-        }
-        .fc-bubble-mine {
-          background-color: #0b2545;
-          color: #ffffff;
-        }
-        .fc-send-btn {
-          background-color: #f59e0b;
-          color: #0b2545;
-          border: 1px solid #d97706;
-        }
-        .fc-send-btn:disabled {
-          opacity: 0.6;
-        }
+        .fc-chat-card { border: 1px solid #cbd5e1 !important; }
+        .fc-navy-bar { background-color: #0b2545; border-bottom: 1px solid #1e3a5f; }
+        .fc-active-thread { background-color: #0b2545 !important; border-color: #0b2545 !important; color: #ffffff !important; }
+        .fc-amber-badge { background-color: #f59e0b; color: #0b2545; font-weight: 700; }
+        .fc-messages-bg { background-color: #f8fafc; }
+        .fc-bubble-mine { background-color: #0b2545; color: #ffffff; }
+        .fc-send-btn { background-color: #f59e0b; color: #0b2545; border: 1px solid #d97706; }
+        .fc-send-btn:disabled { opacity: 0.6; }
       `}</style>
     </div>
   );

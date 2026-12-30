@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { onAuthStateChanged } from 'firebase/auth';
 import BrochureModal from './BrochureModal';
+import { auth } from '@/services/firebase';
 import { getCachedColleges, subscribeColleges } from '@/services/collegesDb';
 import { optimizeMediaUrl } from '@/services/cloudinaryUpload';
 import './TopRankingCourse.css';
@@ -18,10 +20,16 @@ const NAV = [
 export default function TopRankingCourse() {
   const [colleges, setColleges] = useState(getCachedColleges);
   const [brochureCollege, setBrochureCollege] = useState(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const sectionRef = useRef(null);
   const trackRef = useRef(null);
 
   useEffect(() => subscribeColleges(setColleges), []);
+
+  useEffect(
+    () => (auth ? onAuthStateChanged(auth, (u) => setIsLoggedIn(Boolean(u))) : undefined),
+    []
+  );
 
   useEffect(() => {
     const root = sectionRef.current;
@@ -54,6 +62,11 @@ export default function TopRankingCourse() {
       left: dir === 'next' ? 340 : -340,
       behavior: 'smooth',
     });
+  };
+
+  const detailHref = (col) => {
+    const path = `/colleges/${col.slug || col.id}`;
+    return isLoggedIn ? path : `/auth/login?redirect=${encodeURIComponent(path)}`;
   };
 
   return (
@@ -100,7 +113,7 @@ export default function TopRankingCourse() {
         ) : (
           <div ref={trackRef} className="top-collge-track">
             {colleges.map((col, idx) => {
-              const slug = col.slug || col.id;
+              const href = detailHref(col);
               const badge = col.nirfBadge || col.stream || 'General';
               const pkg = col.highestPackage || `Min ${col.minScore ?? 50}%`;
               const fees = col.fees || col.firstYearFees || '—';
@@ -115,7 +128,7 @@ export default function TopRankingCourse() {
                   data-delay={delay}
                 >
                   <div className="position-relative top-collge-media">
-                    <Link href={`/colleges/${slug}`} className="d-block h-100">
+                    <Link href={href} className="d-block h-100">
                       <img
                         src={optimizeMediaUrl(col.image || DEFAULT_IMG, 480)}
                         alt={col.name}
@@ -139,7 +152,7 @@ export default function TopRankingCourse() {
                     </div>
 
                     <h3 className="card-title fs-6 fw-bold mb-2 top-collge-title">
-                      <Link href={`/colleges/${slug}`} className="text-decoration-none">
+                      <Link href={href} className="text-decoration-none">
                         {col.name}
                       </Link>
                     </h3>
@@ -148,13 +161,19 @@ export default function TopRankingCourse() {
                       <div className="col-6">
                         <div className="p-2 rounded-2 h-100 top-collge-metric top-collge-metric--neutral">
                           <div className="text-uppercase fw-bold top-collge-label">Annual Fees</div>
-                          <div
-                            className="fw-bold small mt-1"
-                            style={{ filter: 'blur(5px)', userSelect: 'none' }}
-                            title="Request brochure to view annual fees"
-                          >
-                            {fees}
-                          </div>
+                          {isLoggedIn ? (
+                            <div className="fw-bold small mt-1">{fees}</div>
+                          ) : (
+                            <Link
+                              href={href}
+                              className="fw-bold small mt-1 d-inline-block text-decoration-none text-dark"
+                              style={{ filter: 'blur(5px)', userSelect: 'none' }}
+                              title="Login to view annual fees"
+                              aria-label="Login to view annual fees"
+                            >
+                              {fees}
+                            </Link>
+                          )}
                         </div>
                       </div>
                       <div className="col-6">
@@ -174,10 +193,10 @@ export default function TopRankingCourse() {
                         Brochure
                       </button>
                       <Link
-                        href={`/colleges/${slug}`}
+                        href={href}
                         className="btn top-collge-btn top-collge-btn--blue flex-fill"
                       >
-                        View Details
+                        {isLoggedIn ? 'View Details' : 'Login for Details'}
                       </Link>
                     </div>
                   </div>

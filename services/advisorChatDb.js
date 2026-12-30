@@ -1,3 +1,4 @@
+// services/advisorChatDb.js
 import { onValue, push, ref, remove, set, update } from 'firebase/database';
 import { db } from '@/services/firebase';
 
@@ -11,16 +12,25 @@ const mapByCreatedAt = (obj) =>
 const normEmail = (v) => String(v || '').trim().toLowerCase();
 
 export function subscribeStudentChat(userId, callback) {
-  if (!db || !userId) return callback([]), () => {};
+  if (!db || !userId) {
+    callback([]);
+    return () => {};
+  }
   return onValue(ref(db, `advisorChats/${userId}/messages`), (snap) => {
     callback(snap.exists() ? mapByCreatedAt(snap.val()) : []);
   });
 }
 
 export function subscribeAllChatThreads(callback) {
-  if (!db) return callback([]), () => {};
+  if (!db) {
+    callback([]);
+    return () => {};
+  }
   return onValue(ref(db, 'advisorChats'), (snap) => {
-    if (!snap.exists()) return callback([]);
+    if (!snap.exists()) {
+      callback([]);
+      return;
+    }
     const threads = Object.entries(snap.val())
       .map(([userId, val]) => {
         const messages = mapByCreatedAt(val?.messages);
@@ -49,9 +59,16 @@ export function subscribeAllChatThreads(callback) {
  * Freelancer ke liye sirf unhi students ki chats subscribe karta hai
  * jo `assignedStudentIds` mein hain ya jinke `meta.assignedTo` mein freelancer ka email match ho.
  */
-export function subscribeFreelancerChatThreads(freelancerEmail, callback, assignedStudentIds = []) {
+export function subscribeFreelancerChatThreads(
+  freelancerEmail,
+  callback,
+  assignedStudentIds = []
+) {
   const email = normEmail(freelancerEmail);
-  if (!db || !email) return callback([]), () => {};
+  if (!db || !email) {
+    callback([]);
+    return () => {};
+  }
 
   const idSet = new Set((assignedStudentIds || []).filter(Boolean));
 
@@ -75,7 +92,7 @@ export async function syncChatAssignmentMeta(userId, assignedToEmail, assignedTo
 
 export async function sendChatMessage({
   userId,
-  senderRole, // 'student' | 'admin' | 'freelancer'
+  senderRole, // 'student' | 'superadmin' | 'admin' | 'freelancer'
   senderName,
   senderEmail = '',
   text,
@@ -86,13 +103,20 @@ export async function sendChatMessage({
   const now = Date.now();
   const isStudent = senderRole === 'student';
   const isFreelancer = senderRole === 'freelancer';
+  const isAdmin = senderRole === 'superadmin' || senderRole === 'admin';
 
   await Promise.all([
     set(push(ref(db, `advisorChats/${userId}/messages`)), {
       senderRole,
       senderName:
         senderName ||
-        (isStudent ? 'Student' : isFreelancer ? 'Counselor' : 'Advisor'),
+        (isStudent
+          ? 'Student'
+          : isFreelancer
+          ? 'Freelancer'
+          : isAdmin
+          ? 'SuperAdmin'
+          : 'Advisor'),
       senderEmail: normEmail(senderEmail),
       text: cleanText,
       createdAt: now,
@@ -141,7 +165,7 @@ export async function clearAllChatThreads() {
 export async function markThreadRead(userId, readerRole) {
   if (!db || !userId) return;
   const field =
-    readerRole === 'admin'
+    readerRole === 'superadmin' || readerRole === 'admin'
       ? 'unreadByAdmin'
       : readerRole === 'freelancer'
       ? 'unreadByFreelancer'

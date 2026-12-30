@@ -33,6 +33,8 @@ import AdminAdmissionStepsModal from './AdminAdmissionStepsModal';
 import './AdminDashboard.css';
 
 const ADMIN_EMAILS = ['admin@careercounselor.co.in', 'carreecaousel24x7@gmail.com'];
+const EXPORT_NODES = ['colleges', 'exams', 'inquiries', 'leads', 'users'];
+const FORMULA_PREFIX = /^[=+\-@\t\r]/;
 
 const MENU = [
   { id: 'overview', label: 'Dashboard', short: 'Home', icon: 'bi-grid-1x2-fill' },
@@ -41,7 +43,7 @@ const MENU = [
   { id: 'counseling', label: 'Counseling Requests', short: 'Counseling', icon: 'bi-calendar2-check-fill' },
   { id: 'admissions', label: 'Admission Finalize', short: 'Admissions', icon: 'bi-patch-check-fill' },
   { id: 'leads', label: 'Contact & Enquiries', short: 'Leads', icon: 'bi-chat-left-text-fill' },
-  { id: 'freelancers', label: 'Freelancers / Counselors', short: 'Counselors', icon: 'bi-person-workspace' },
+  { id: 'freelancers', label: 'Counselors', short: 'Counselors', icon: 'bi-person-workspace' },
   { id: 'chats', label: 'Advisor Chats', short: 'Chats', icon: 'bi-whatsapp' },
   { id: 'students', label: 'Users List', short: 'Students', icon: 'bi-people-fill' },
   { id: 'courses', label: 'Courses & Fees', short: 'Courses', icon: 'bi-journal-bookmark-fill' },
@@ -51,6 +53,91 @@ const MENU = [
 
 const MOBILE_DOCK = [MENU[0], MENU[1], MENU[3], MENU[6], MENU[10]];
 
+function formatIsoTimestamp(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) return '';
+  const ms = num < 1e12 ? num * 1000 : num;
+  const date = new Date(ms);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+}
+
+function escapeCsvCell(value, { neutralizeFormula = true } = {}) {
+  let str = String(value ?? '');
+  if (neutralizeFormula && FORMULA_PREFIX.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
+function flattenForImport(obj, prefix = '', out = {}) {
+  if (obj === null || obj === undefined) {
+    if (prefix) out[prefix] = '';
+    return out;
+  }
+
+  if (typeof obj !== 'object') {
+    out[prefix || 'value'] = String(obj);
+    return out;
+  }
+
+  if (Array.isArray(obj)) {
+    out[prefix || 'items'] = JSON.stringify(obj);
+    return out;
+  }
+
+  const keys = Object.keys(obj);
+  if (!keys.length && prefix) {
+    out[prefix] = '{}';
+    return out;
+  }
+
+  for (const key of keys) {
+    const nextKey = prefix ? `${prefix}.${key}` : key;
+    flattenForImport(obj[key], nextKey, out);
+  }
+  return out;
+}
+
+function buildImportReadyCsv(snapshotData) {
+  const rows = [];
+  const headers = new Set(['node', 'id', 'createdAt_iso', 'updatedAt_iso', '_json']);
+
+  for (const [node, records] of Object.entries(snapshotData)) {
+    if (!records || typeof records !== 'object') continue;
+    for (const [id, record] of Object.entries(records)) {
+      const flat = flattenForImport(record);
+      const row = {
+        node: String(node),
+        id: String(id),
+        ...flat,
+        createdAt_iso: record?.createdAt ? formatIsoTimestamp(record.createdAt) : '',
+        updatedAt_iso: record?.updatedAt ? formatIsoTimestamp(record.updatedAt) : '',
+        _json: JSON.stringify(record ?? {}),
+      };
+      Object.keys(row).forEach((k) => headers.add(k));
+      rows.push(row);
+    }
+  }
+
+  const cols = Array.from(headers);
+  const lines = [cols.map((c) => escapeCsvCell(c, { neutralizeFormula: false })).join(',')];
+
+  for (const row of rows) {
+    lines.push(
+      cols
+        .map((col) =>
+          escapeCsvCell(row[col], {
+            // Keep _json raw so JSON.parse works directly on re-import
+            neutralizeFormula: col !== '_json',
+          })
+        )
+        .join(',')
+    );
+  }
+
+  return lines.join('\n');
+}
+
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
@@ -59,6 +146,7 @@ export default function AdminDashboardPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [search, setSearch] = useState('');
+  const [exportingCsv, setExportingCsv] = useState(false);
   const [activeAdmissionRecord, setActiveAdmissionRecord] = useState(null);
 
   const [colleges, setColleges] = useState(getCachedColleges);
@@ -70,16 +158,50 @@ export default function AdminDashboardPage() {
     if (message) toast(message);
   };
 
+  async function handleExportAllCsv() {
+    if (!db || exportingCsv) return;
+    setExportingCsv(true);
+
+    try {
+      const snapshotData = {};
+      await Promise.all(
+        EXPORT_NODES.map(async (node) => {
+          const snap = await get(ref(db, node));
+          snapshotData[node] = snap.exists() ? snap.val() : {};
+        })
+      );
+
+      const csv = buildImportReadyCsv(snapshotData);
+      const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const stamp = new Date().toISOString().slice(0, 10);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `careercounselor-import-ready-${stamp}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      toast.success('Import-ready CSV export ho gaya.');
+    } catch (err) {
+      toast.error(err?.message || 'CSV export failed.');
+    } finally {
+      setExportingCsv(false);
+    }
+  }
+
   useEffect(() => {
     if (!auth) {
       router.replace('/auth/login');
       return;
     }
 
-    let unsubC = () => { };
-    let unsubE = () => { };
-    let unsubL = () => { };
-    let unsubU = () => { };
+    let unsubC = () => {};
+    let unsubE = () => {};
+    let unsubL = () => {};
+    let unsubU = () => {};
 
     const unsubAuth = onAuthStateChanged(auth, async (u) => {
       if (!u) {
@@ -101,7 +223,7 @@ export default function AdminDashboardPage() {
             role = isWhitelisted ? 'admin' : p.role || 'user';
             name = p.name || name;
           }
-        } catch { }
+        } catch {}
       }
 
       if (role !== 'admin') {
@@ -152,8 +274,8 @@ export default function AdminDashboardPage() {
     () =>
       q
         ? colleges.filter((c) =>
-          [c.name, c.location, c.stream].some((v) => (v || '').toLowerCase().includes(q))
-        )
+            [c.name, c.location, c.stream].some((v) => (v || '').toLowerCase().includes(q))
+          )
         : colleges,
     [colleges, q]
   );
@@ -162,10 +284,10 @@ export default function AdminDashboardPage() {
     () =>
       q
         ? exams.filter((item) =>
-          [item.title, item.stream, item.status].some((v) =>
-            (v || '').toLowerCase().includes(q)
+            [item.title, item.stream, item.status].some((v) =>
+              (v || '').toLowerCase().includes(q)
+            )
           )
-        )
         : exams,
     [exams, q]
   );
@@ -174,10 +296,10 @@ export default function AdminDashboardPage() {
     () =>
       q
         ? leads.filter((l) =>
-          [l.studentName, l.name, l.phone, l.notes, l.status, l.city, l.stream].some((v) =>
-            (v || '').toLowerCase().includes(q)
+            [l.studentName, l.name, l.phone, l.notes, l.status, l.city, l.stream].some((v) =>
+              (v || '').toLowerCase().includes(q)
+            )
           )
-        )
         : leads,
     [leads, q]
   );
@@ -319,6 +441,24 @@ export default function AdminDashboardPage() {
 
             <button
               type="button"
+              onClick={handleExportAllCsv}
+              disabled={exportingCsv}
+              className="btn btn-sm fw-bold rounded-pill px-3 py-2 flex-shrink-0"
+              style={{
+                backgroundColor: '#0b2545',
+                color: '#ffffff',
+                border: '1px solid #0b2545',
+              }}
+              title="Export import-ready CSV backup"
+            >
+              <i className={`bi ${exportingCsv ? 'bi-arrow-repeat' : 'bi-filetype-csv'} me-1`} />
+              <span className="d-none d-sm-inline">
+                {exportingCsv ? 'Exporting...' : 'Export All CSV'}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setTab('profile')}
               className="cc-profile-chip flex-shrink-0 border-0 text-start"
               title="Open Admin Profile"
@@ -406,8 +546,9 @@ export default function AdminDashboardPage() {
 
                         <div className="d-flex align-items-center gap-2">
                           <span
-                            className={`badge rounded-pill ${isFinal ? 'bg-success text-white' : 'bg-primary-subtle text-primary'
-                              }`}
+                            className={`badge rounded-pill ${
+                              isFinal ? 'bg-success text-white' : 'bg-primary-subtle text-primary'
+                            }`}
                           >
                             {isFinal ? '✓ Finalized' : `${doneSteps}/4 Steps Done`}
                           </span>
@@ -431,7 +572,9 @@ export default function AdminDashboardPage() {
             <ContactLeadsSection leads={filteredLeads} onNotify={notify} />
           )}
 
-          {tab === 'freelancers' && (<Createfreelancer leads={filteredLeads} users={users} />)}
+          {tab === 'freelancers' && (
+            <Createfreelancer leads={filteredLeads} users={users} />
+          )}
 
           {tab === 'chats' && (
             <AdminAdvisorChatSection adminName={admin?.name || 'Admin Counselor'} />
